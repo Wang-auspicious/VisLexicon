@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-7663658b8e560d50
-revision: 6536ae5ab91bef0120231bf59cb00655c2571307c5955ce43e7280acebc378a2
+releaseId: release-11abf1b55b9f5193
+revision: 94cadeefa706ac5acef6fa5d9fb29b6db8c5cb81fa08086c680186646e37ae6c
 status: APPROVED
 name: "Base UI"
 description: "装一套无样式 React 组件，样式自己接"

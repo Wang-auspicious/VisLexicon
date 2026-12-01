@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-7663658b8e560d50
-revision: 22d329544b59cee8006103329a2578e441d1d959b0dbfaeccb9c08dd1fa82507
+releaseId: release-11abf1b55b9f5193
+revision: 64e5d66f0655dfa661dd2d622731df11bb4f52e0fcb85a12e75bba472525cccd
 status: APPROVED
 name: Pixelarticons
 # —— 以下为 VisLexicon 扩展，规范未定义但不冲突

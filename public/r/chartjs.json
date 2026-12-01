@@ -1,9 +1,9 @@
 {
   "$schema": "https://vislexicon.com/schema/registry-item.json",
-  "releaseId": "release-7663658b8e560d50",
-  "revision": "a6309bd6dd49dd9494825caadc9ca3951226eb81ddc8826c259d476f7f11fa41",
+  "releaseId": "release-11abf1b55b9f5193",
+  "revision": "ce7d7460a7f1de8dcd47842e47d8e4799cfcf1f368e0dbc186a3b838d145eb76",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-01T17:39:18.652Z",
+  "generatedAt": "2026-12-01T19:29:35.763Z",
   "entryId": "chartjs",
   "entityId": "entity-chartjs",
   "status": "APPROVED",
@@ -39,7 +39,7 @@
         "evidenceUrl": "https://www.chartjs.org/docs/latest/charts/bar.html"
       }
     ],
-    "confirmedAt": "2026-12-01T16:36:44.141Z",
+    "confirmedAt": "2026-12-01T19:27:19.943Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -171,6 +171,47 @@
       "confidence": 1,
       "scope": "公开仓库内按该许可证发布的项目源码",
       "quote": "Permission is hereby granted, free of charge"
+    }
+  ],
+  "offers": [
+    {
+      "id": "chartjs/repository-source",
+      "name": "Chart.js 源码包",
+      "sourceUrl": "https://raw.githubusercontent.com/chartjs/Chart.js/a896869e8a29e47f187fd099eb27a34051c1cc8b/src/core/core.controller.js",
+      "scope": "chartjs/Chart.js repository source code at a896869e8a29",
+      "subject": "repository-source",
+      "pricing": {
+        "value": "free",
+        "sourceUrl": "https://raw.githubusercontent.com/chartjs/Chart.js/a896869e8a29e47f187fd099eb27a34051c1cc8b/src/core/core.controller.js",
+        "quote": "function positionIsHorizontal(position, axis) {",
+        "evidence": "匿名 HTTPS 请求取得完整源文件，HTTP 200；仅计该公开源码包。",
+        "scope": "chartjs/Chart.js repository source code at a896869e8a29",
+        "sourceSha256": "1b088efee2f39a88daa22b0664ee8d643839a077bf0df3a5d200fc37bc0c695f"
+      },
+      "sourceCode": {
+        "value": "open",
+        "sourceUrl": "https://raw.githubusercontent.com/chartjs/Chart.js/a896869e8a29e47f187fd099eb27a34051c1cc8b/src/core/core.controller.js",
+        "quote": "function positionIsHorizontal(position, axis) {",
+        "evidence": "已从项目的公开提交读取源码文件并复算 Git blob。",
+        "scope": "chartjs/Chart.js repository source code at a896869e8a29",
+        "sourceSha256": "1b088efee2f39a88daa22b0664ee8d643839a077bf0df3a5d200fc37bc0c695f"
+      },
+      "license": {
+        "value": "MIT",
+        "sourceUrl": "https://raw.githubusercontent.com/chartjs/Chart.js/a896869e8a29e47f187fd099eb27a34051c1cc8b/LICENSE.md",
+        "quote": "Permission is hereby granted, free of charge",
+        "evidence": "仓库相同提交中的根 LICENSE 原文和 Git blob 已核验。",
+        "scope": "chartjs/Chart.js repository source code at a896869e8a29",
+        "sourceSha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce"
+      },
+      "commercial": {
+        "value": "allowed",
+        "sourceUrl": "https://raw.githubusercontent.com/chartjs/Chart.js/a896869e8a29e47f187fd099eb27a34051c1cc8b/LICENSE.md",
+        "quote": "sell copies of the Software",
+        "evidence": "许可证明确允许销售该软件副本，须依原文保留版权及许可声明。",
+        "scope": "chartjs/Chart.js repository source code at a896869e8a29",
+        "sourceSha256": "41a84aa2caba645f966a18d9c2056b73e6d3a81d80bc0046bc0011a2634d4cce"
+      }
     }
   ],
   "curation": {

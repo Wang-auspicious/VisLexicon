@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-7663658b8e560d50
-revision: 3210616255096d7f66b452cce020f5b6b820587d85c3389c3955f1c5d66b98d4
+releaseId: release-11abf1b55b9f5193
+revision: 8f10057e11a1463dd7b9f2fecffd83b4484071e75e8d046ed4f3d00896c04602
 status: APPROVED
 name: AutoAnimate
 description: "给列表父节点挂上 useAutoAnimate"

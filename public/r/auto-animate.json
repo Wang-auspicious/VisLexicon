@@ -1,9 +1,9 @@
 {
   "$schema": "https://vislexicon.com/schema/registry-item.json",
-  "releaseId": "release-7663658b8e560d50",
-  "revision": "3210616255096d7f66b452cce020f5b6b820587d85c3389c3955f1c5d66b98d4",
+  "releaseId": "release-11abf1b55b9f5193",
+  "revision": "8f10057e11a1463dd7b9f2fecffd83b4484071e75e8d046ed4f3d00896c04602",
   "schemaVersion": 3,
-  "generatedAt": "2026-12-01T17:39:18.652Z",
+  "generatedAt": "2026-12-01T19:29:35.763Z",
   "entryId": "auto-animate",
   "entityId": "entity-auto-animate",
   "status": "APPROVED",
@@ -39,7 +39,7 @@
         "evidenceUrl": "https://auto-animate.formkit.com/#usage-react"
       }
     ],
-    "confirmedAt": "2026-12-01T16:36:44.141Z",
+    "confirmedAt": "2026-12-01T19:27:19.943Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -181,6 +181,47 @@
       "sourceUrl": "https://auto-animate.formkit.com/#usage-react",
       "evidence": "React hook 文档写 import { useAutoAnimate } from '@formkit/auto-animate/react'。package.json name 为 @formkit/auto-animate，version 0.10.0。",
       "confidence": 1
+    }
+  ],
+  "offers": [
+    {
+      "id": "auto-animate/repository-source",
+      "name": "AutoAnimate 源码包",
+      "sourceUrl": "https://raw.githubusercontent.com/formkit/auto-animate/cdaef5660220f562770f84fec6733a13b97438e8/src/index.ts",
+      "scope": "formkit/auto-animate repository source code at cdaef5660220",
+      "subject": "repository-source",
+      "pricing": {
+        "value": "free",
+        "sourceUrl": "https://raw.githubusercontent.com/formkit/auto-animate/cdaef5660220f562770f84fec6733a13b97438e8/src/index.ts",
+        "quote": "export interface AnimationController<P = unknown> {",
+        "evidence": "匿名 HTTPS 请求取得完整源文件，HTTP 200；仅计该公开源码包。",
+        "scope": "formkit/auto-animate repository source code at cdaef5660220",
+        "sourceSha256": "c19787a5b6a79a0c4db956b5826f114e7e799a80f0fedbd8a74fa72530a1cd78"
+      },
+      "sourceCode": {
+        "value": "open",
+        "sourceUrl": "https://raw.githubusercontent.com/formkit/auto-animate/cdaef5660220f562770f84fec6733a13b97438e8/src/index.ts",
+        "quote": "export interface AnimationController<P = unknown> {",
+        "evidence": "已从项目的公开提交读取源码文件并复算 Git blob。",
+        "scope": "formkit/auto-animate repository source code at cdaef5660220",
+        "sourceSha256": "c19787a5b6a79a0c4db956b5826f114e7e799a80f0fedbd8a74fa72530a1cd78"
+      },
+      "license": {
+        "value": "MIT",
+        "sourceUrl": "https://raw.githubusercontent.com/formkit/auto-animate/cdaef5660220f562770f84fec6733a13b97438e8/LICENSE",
+        "quote": "Permission is hereby granted, free of charge",
+        "evidence": "仓库相同提交中的根 LICENSE 原文和 Git blob 已核验。",
+        "scope": "formkit/auto-animate repository source code at cdaef5660220",
+        "sourceSha256": "02d5eb6ab7b888ccff93e1c59b9a4dd4f97b5ac219f4f25cbf12fd5dd538bf3d"
+      },
+      "commercial": {
+        "value": "allowed",
+        "sourceUrl": "https://raw.githubusercontent.com/formkit/auto-animate/cdaef5660220f562770f84fec6733a13b97438e8/LICENSE",
+        "quote": "sell copies of the Software",
+        "evidence": "许可证明确允许销售该软件副本，须依原文保留版权及许可声明。",
+        "scope": "formkit/auto-animate repository source code at cdaef5660220",
+        "sourceSha256": "02d5eb6ab7b888ccff93e1c59b9a4dd4f97b5ac219f4f25cbf12fd5dd538bf3d"
+      }
     }
   ],
   "curation": {

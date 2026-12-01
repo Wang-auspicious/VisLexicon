@@ -1,9 +1,9 @@
 {
-  "releaseId": "release-7663658b8e560d50",
-  "revision": "c12b72a2daac87a8ce4859ec13ecf76d3189b6b8d01ae50e259489b39e8524b2",
+  "releaseId": "release-11abf1b55b9f5193",
+  "revision": "7b685214b54a5639b9f5277192f5d62e41124c0be4bdcc4c697c9fecc8a96031",
   "schemaVersion": 3,
   "reviewedFacets": true,
-  "generatedAt": "2026-12-01T17:39:18.652Z",
+  "generatedAt": "2026-12-01T19:29:35.763Z",
   "entryId": "babylonjs",
   "entityId": "entity-babylonjs",
   "status": "APPROVED",
@@ -40,7 +40,7 @@
         "evidenceUrl": "https://doc.babylonjs.com/features/introductionToFeatures/chap1/first_scene/"
       }
     ],
-    "confirmedAt": "2026-12-01T16:43:27.984Z",
+    "confirmedAt": "2026-12-01T19:27:19.943Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -232,6 +232,39 @@
       "sourceUrl": "https://www.babylonjs.com/",
       "evidence": "首页写 Babylon.js 9.0。packages/public/umd/babylonjs/package.json name 为 babylonjs，version 9.25.0。",
       "confidence": 1
+    }
+  ],
+  "offers": [
+    {
+      "id": "babylonjs/repository-source",
+      "name": "Babylon.js 源码包",
+      "sourceUrl": "https://raw.githubusercontent.com/BabylonJS/Babylon.js/e251fc24b1a1ce891a9d244b00f3760fefe3c348/packages/dev/core/src/scene.ts",
+      "scope": "BabylonJS/Babylon.js repository source code at e251fc24b1a1",
+      "subject": "repository-source",
+      "pricing": {
+        "value": "free",
+        "sourceUrl": "https://raw.githubusercontent.com/BabylonJS/Babylon.js/e251fc24b1a1ce891a9d244b00f3760fefe3c348/packages/dev/core/src/scene.ts",
+        "quote": "export * from \"./scene.pure\";",
+        "evidence": "匿名 HTTPS 请求取得完整源文件，HTTP 200；仅计该公开源码包。",
+        "scope": "BabylonJS/Babylon.js repository source code at e251fc24b1a1",
+        "sourceSha256": "46ab8552e085599e2acf613167f88fe6b79d7b869eed9184a449b8cf99034af0"
+      },
+      "sourceCode": {
+        "value": "open",
+        "sourceUrl": "https://raw.githubusercontent.com/BabylonJS/Babylon.js/e251fc24b1a1ce891a9d244b00f3760fefe3c348/packages/dev/core/src/scene.ts",
+        "quote": "export * from \"./scene.pure\";",
+        "evidence": "已从项目的公开提交读取源码文件并复算 Git blob。",
+        "scope": "BabylonJS/Babylon.js repository source code at e251fc24b1a1",
+        "sourceSha256": "46ab8552e085599e2acf613167f88fe6b79d7b869eed9184a449b8cf99034af0"
+      },
+      "license": {
+        "value": "Apache-2.0",
+        "sourceUrl": "https://raw.githubusercontent.com/BabylonJS/Babylon.js/e251fc24b1a1ce891a9d244b00f3760fefe3c348/license.md",
+        "quote": "no-charge, royalty-free",
+        "evidence": "仓库相同提交中的根 LICENSE 原文和 Git blob 已核验。",
+        "scope": "BabylonJS/Babylon.js repository source code at e251fc24b1a1",
+        "sourceSha256": "9362ea9ea17cb221a20cbbd63f404710834cc273d2a9a7b60314fd68ab702cd6"
+      }
     }
   ],
   "curation": {

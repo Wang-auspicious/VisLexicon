@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-7663658b8e560d50
-revision: a6309bd6dd49dd9494825caadc9ca3951226eb81ddc8826c259d476f7f11fa41
+releaseId: release-11abf1b55b9f5193
+revision: ce7d7460a7f1de8dcd47842e47d8e4799cfcf1f368e0dbc186a3b838d145eb76
 status: APPROVED
 name: Chart.js
 description: "在 canvas 上画柱状图，配置即出图"

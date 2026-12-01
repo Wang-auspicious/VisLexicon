@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-7663658b8e560d50
-revision: c12b72a2daac87a8ce4859ec13ecf76d3189b6b8d01ae50e259489b39e8524b2
+releaseId: release-11abf1b55b9f5193
+revision: 7b685214b54a5639b9f5277192f5d62e41124c0be4bdcc4c697c9fecc8a96031
 status: APPROVED
 name: Babylon.js
 description: "建 Scene、相机与灯光，再放网格"

@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-7663658b8e560d50
-revision: 1304404eca85b760d06369e47fa4f242ceb83b948940c3467b94b7da7dee240d
+releaseId: release-11abf1b55b9f5193
+revision: 4a332f1c269c8ed2167815aa82121245576c35471f26874b5957bfe40a61543f
 status: APPROVED
 name: 3dicons
 # —— 以下为 VisLexicon 扩展，规范未定义但不冲突
