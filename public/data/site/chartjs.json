@@ -1,8 +1,9 @@
 {
-  "releaseId": "release-5ebaec04e50ae8ef",
-  "revision": "0df81ba30ac3ba899908fcf5201c0077a2b7314ec516a79926651a974e629f06",
+  "releaseId": "release-7663658b8e560d50",
+  "revision": "a6309bd6dd49dd9494825caadc9ca3951226eb81ddc8826c259d476f7f11fa41",
   "schemaVersion": 3,
-  "generatedAt": "2026-10-31T12:47:41.638Z",
+  "reviewedFacets": true,
+  "generatedAt": "2026-12-01T17:39:18.652Z",
   "entryId": "chartjs",
   "entityId": "entity-chartjs",
   "status": "APPROVED",
@@ -15,12 +16,12 @@
   },
   "editorial": {
     "name": "Chart.js",
-    "descriptionZh": "社区维护的开源 HTML5 Canvas 图表库，内置柱状、折线、饼图等类型，可用 npm 包 chart.js 安装。文档与 LICENSE 均标 MIT。",
+    "descriptionZh": "Chart.js 在 HTML Canvas 上绘制柱状图、折线图和饼图。Bar Chart 示例把图形与配置放在同一页，可以对照数据集、刻度和图表类型调整显示。",
     "descriptionEn": null,
     "takeawayZh": "在 canvas 上画柱状图，配置即出图",
-    "noteZh": "我们进首页，粉字标题下面四个按钮。文档总览把图表类型、插件、canvas 渲染讲清楚。我们打开 Bar Chart：上面是柱状图，下面是 type bar 的 config。适合要 canvas 图表、按类型抄配置的人。MIT，社区维护，没有付费档。别把它当成 React 组件库，坐标轴要自己配。",
+    "noteZh": "用 npm 安装 chart.js，按示例中的 datasets 结构传入数据。",
     "recommendation": null,
-    "pricing": "Free",
+    "pricing": "可免费取得仓库源码",
     "pricingNote": null
   },
   "classification": {
@@ -39,7 +40,7 @@
         "evidenceUrl": "https://www.chartjs.org/docs/latest/charts/bar.html"
       }
     ],
-    "confirmedAt": "2026-09-06T14:00:00.000Z",
+    "confirmedAt": "2026-12-01T16:36:44.141Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -98,11 +99,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 83368,
-        "alt": "Chart.js 首页粉字标题 Simple yet flexible JavaScript charting library，下方 Get Started、Samples、Ecosystem、GitHub 四钮",
-        "display": {
-          "full": "/shots/chartjs/v2-identity.webp",
-          "card": "/shots/chartjs/v2-identity.card.webp"
-        }
+        "alt": "Chart.js 首页粉字标题 Simple yet flexible JavaScript charting library，下方 Get Started、Samples、Ecosystem、GitHub 四钮"
       }
     },
     {
@@ -117,11 +114,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 93405,
-        "alt": "Chart.js 文档首页 Why Chart.js，左侧 Chart Types 与 Axes，正文写 MIT license",
-        "display": {
-          "full": "/shots/chartjs/v2-breadth.webp",
-          "card": "/shots/chartjs/v2-breadth.card.webp"
-        }
+        "alt": "Chart.js 文档首页 Why Chart.js，左侧 Chart Types 与 Axes，正文写 MIT license"
       }
     },
     {
@@ -136,11 +129,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 58584,
-        "alt": "Chart.js Bar Chart 页，彩色柱状图预览下方是 type: 'bar' 的 config 代码",
-        "display": {
-          "full": "/shots/chartjs/v2-proof.webp",
-          "card": "/shots/chartjs/v2-proof.card.webp"
-        }
+        "alt": "Chart.js Bar Chart 页，彩色柱状图预览下方是 type: 'bar' 的 config 代码"
       }
     }
   ],
@@ -218,15 +207,19 @@
       "field": "license",
       "value": "MIT",
       "sourceUrl": "https://github.com/chartjs/Chart.js/blob/master/LICENSE.md",
-      "evidence": "LICENSE.md 以 The MIT License (MIT) 开头，Copyright (c) 2014-2024 Chart.js Contributors。文档 Why Chart.js 写 licensed under the very permissive MIT license。package.json 的 license 字段为 MIT。该许可覆盖 Chart.js 仓库源码。",
-      "confidence": 1
+      "evidence": "Permission is hereby granted, free of charge",
+      "confidence": 1,
+      "scope": "公开仓库内按该许可证发布的项目源码",
+      "quote": "Permission is hereby granted, free of charge"
     },
     {
       "field": "pricing",
-      "value": "Free",
-      "sourceUrl": "https://www.chartjs.org/docs/latest/",
-      "evidence": "文档写 It's open-source, licensed under the very permissive MIT license。文档与示例公开可读，未见付费墙。",
-      "confidence": 1
+      "value": "可免费取得仓库源码",
+      "sourceUrl": "https://github.com/chartjs/Chart.js/blob/master/LICENSE.md",
+      "evidence": "Permission is hereby granted, free of charge",
+      "confidence": 1,
+      "scope": "公开仓库内按该许可证发布的项目源码",
+      "quote": "Permission is hereby granted, free of charge"
     }
   ],
   "curation": {

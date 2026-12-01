@@ -183,10 +183,10 @@ export default function DossierHead({ data }) {
   const locale = useLocale()
   const facets = data.facets || {}
   const facts = data.facts ?? []
-  const voice = entryVoice(data.entryId)
-  const summary = voiceText(data.entryId, 'summary', locale)
+  const voice = data.reviewedFacets ? null : entryVoice(data.entryId)
+  const summary = (!data.reviewedFacets && voiceText(data.entryId, 'summary', locale))
     || (locale === 'zh' ? data.editorial?.descriptionZh : englishText(data.editorial?.descriptionEn))
-    || voiceText(data.entryId, 'lede', locale)
+    || (!data.reviewedFacets && voiceText(data.entryId, 'lede', locale))
 
   const techOverride = voice?.tech?.[locale]
   const tech = unique(
@@ -214,7 +214,7 @@ export default function DossierHead({ data }) {
     ...mediaPills,
   ])
 
-  const catalog = catalogNames(data.entryId, locale)
+  const catalog = catalogNames(data.entryId, locale, data.reviewedFacets)
   const styles = siteStylePills(data.entryId, locale)
   const colon = locale === 'zh' ? '：' : ':'
   const empty = t('unspecified')

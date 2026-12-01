@@ -61,7 +61,8 @@ test('catalog snapshot rows carry a source url and capture date', async () => {
   assert.ok(rows.length > 0, 'snapshot is empty — run npm run build:catalog')
   for (const [entryId, row] of rows) {
     assert.match(row.source, /^https:\/\//, `${entryId} source must be an https url`)
-    assert.match(row.capturedAt, /^\d{4}-\d{2}-\d{2}$/, `${entryId} needs a capture date`)
+    assert.match(row.capturedAt, /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2}))?$/, `${entryId} needs a capture date`)
+    assert.ok(Number.isFinite(Date.parse(row.capturedAt)), `${entryId} invalid capture date`)
     assert.ok(['registry', 'sitemap', 'curated-list'].includes(row.kind), `${entryId} has an unknown kind`)
     assert.ok(row.names.length >= 5, `${entryId} has too few names to be a real catalog`)
     /* 每个名字都要能定位到它在源站的页面：没单列的走 `source`（精度门禁靠这一栏）。 */

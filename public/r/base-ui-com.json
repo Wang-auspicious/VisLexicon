@@ -1,9 +1,9 @@
 {
   "$schema": "https://vislexicon.com/schema/registry-item.json",
-  "releaseId": "release-5ebaec04e50ae8ef",
-  "revision": "38bee569a2f04aa6dae8b23e37d064f5cf2b48e5a6f99efdaf9fac6dcdc3a2ec",
+  "releaseId": "release-7663658b8e560d50",
+  "revision": "6536ae5ab91bef0120231bf59cb00655c2571307c5955ce43e7280acebc378a2",
   "schemaVersion": 3,
-  "generatedAt": "2026-11-01T01:34:32.488Z",
+  "generatedAt": "2026-12-01T17:39:18.652Z",
   "entryId": "base-ui-com",
   "entityId": "entity-base-ui-com",
   "status": "APPROVED",
@@ -15,12 +15,12 @@
   },
   "editorial": {
     "name": "Base UI",
-    "descriptionZh": "Radix、Floating UI 和 Material UI 的原班人马做的无样式 React 组件库，把可访问性行为做进组件、视觉样式全部留给使用方自己接。",
+    "descriptionZh": "Base UI 提供不带默认样式的 React 组件。文档目录列出各个交互原语，Accordion 页用可展开的条目演示触发区域与内容区如何配合。",
     "descriptionEn": null,
     "takeawayZh": "装一套无样式 React 组件，样式自己接",
-    "noteZh": "首屏只有一行大标题 Unstyled UI components for building accessible user interfaces，下面挂一个 Documentation 链接，其余留白。顶栏只有 X、GitHub、Discord 三个图标位和 Search (Ctrl+k)。往下第一段写明 From the creators of Radix, Floating UI, and Material UI，再下面依次是 Made for the makers 的人名列表（Colm Tuite、Marija Najdova、Flavien Delangle 等）和 The fine print 里的 FAQ——How does Base UI differ from Radix UI?、Can I use Base UI without React?、Is Base UI free for commercial use?。",
+    "noteZh": "对照 Accordion 的部件结构，在项目中为触发器和内容区添加自己的样式。",
     "recommendation": null,
-    "pricing": "Free",
+    "pricing": "可免费取得仓库源码",
     "pricingNote": null
   },
   "classification": {
@@ -39,7 +39,7 @@
         "evidenceUrl": "https://base-ui.com/"
       }
     ],
-    "confirmedAt": "2026-10-31T12:00:00.000Z",
+    "confirmedAt": "2026-12-01T16:56:19.959Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -77,7 +77,7 @@
       "open-source"
     ],
     "licenses": [
-      "unknown"
+      "MIT"
     ],
     "contentOrganization": [
       "standards-documentation"
@@ -99,11 +99,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 73330,
-        "alt": "Base UI 首页",
-        "display": {
-          "full": "https://vislexicon.com/shots/base-ui-com/v2-identity.webp",
-          "card": "https://vislexicon.com/shots/base-ui-com/v2-identity.card.webp"
-        }
+        "alt": "Base UI 首页"
       }
     },
     {
@@ -118,11 +114,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 85068,
-        "alt": "Base UI 目录页",
-        "display": {
-          "full": "https://vislexicon.com/shots/base-ui-com/v2-breadth.webp",
-          "card": "https://vislexicon.com/shots/base-ui-com/v2-breadth.card.webp"
-        }
+        "alt": "Base UI 目录页"
       }
     },
     {
@@ -137,11 +129,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 103272,
-        "alt": "Base UI 详情页",
-        "display": {
-          "full": "https://vislexicon.com/shots/base-ui-com/v2-proof.webp",
-          "card": "https://vislexicon.com/shots/base-ui-com/v2-proof.card.webp"
-        }
+        "alt": "Base UI 详情页"
       }
     }
   ],
@@ -169,10 +157,20 @@
     },
     {
       "field": "license",
-      "value": "unknown",
-      "sourceUrl": "https://base-ui.com/",
-      "evidence": "页面只以 FAQ 形式提到 Is Base UI free for commercial use?，没有列出许可证名称，故记 unknown",
-      "confidence": 1
+      "value": "MIT",
+      "sourceUrl": "https://github.com/mui/base-ui/blob/master/LICENSE",
+      "evidence": "Permission is hereby granted, free of charge",
+      "confidence": 1,
+      "scope": "公开仓库内按该许可证发布的项目源码",
+      "quote": "Permission is hereby granted, free of charge"
+    },
+    {
+      "field": "pricing",
+      "value": "可免费取得仓库源码",
+      "sourceUrl": "https://github.com/mui/base-ui/blob/master/LICENSE",
+      "evidence": "Permission is hereby granted, free of charge",
+      "scope": "公开仓库内按该许可证发布的项目源码",
+      "quote": "Permission is hereby granted, free of charge"
     }
   ],
   "curation": {
@@ -181,12 +179,10 @@
     "atlasTermsStatus": "editor-draft"
   },
   "agentGuidance": {
-    "safeToRedistributeCode": null,
-    "requiresAttribution": null,
-    "licenseMachineReadable": false,
-    "cautions": [
-      "站点上未找到明确的许可声明，本条记录按 v3 规格记为 unknown；再分发或商用前必须自行确认。"
-    ],
+    "safeToRedistributeCode": true,
+    "requiresAttribution": true,
+    "licenseMachineReadable": true,
+    "cautions": [],
     "recheckAfter": "2027-03-14",
     "recheckPolicy": "checkedAt + P180D",
     "basis": "由 facets.licenses、facets.access 与 facts[field=license] 机械推导；未经法务判断，null 表示数据不足以判定。"
@@ -195,6 +191,6 @@
     "vislexiconUrl": "https://vislexicon.com/#/site/base-ui-com",
     "designMdUrl": "https://vislexicon.com/site/base-ui-com.md",
     "checkedAt": "2026-09-15T11:37:32.441Z",
-    "license": "unknown"
+    "license": "MIT"
   }
 }

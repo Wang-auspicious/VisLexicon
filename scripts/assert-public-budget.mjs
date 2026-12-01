@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import {verifiedCurationAllowance} from './verified-curation-budget.mjs'
+import {assertSiteSample} from './site-sample-budget.mjs'
 
 const root = process.cwd()
 const readJson = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'))
@@ -13,13 +13,17 @@ if (prompts.some(item => /xhs[-_]|小红书/iu.test(JSON.stringify(item)))) fail
 const release = readJson('public/release.json')
 const siteIndex = readJson('public/data/site-index.json')
 if (!Array.isArray(siteIndex.items)) fail('site items missing')
-const verified = verifiedCurationAllowance(root, siteIndex, release)
-if (siteIndex.items.filter(item => !verified.has(item.entryId)).length > 6) fail(`unbatched site examples: ${siteIndex.items.length - verified.size}`)
+assertSiteSample(siteIndex, release)
 
 for (const scope of ['curation', 'atlas', 'skills', 'ppt', 'science', 'graphics']) {
   const index = readJson(`public/data/discovery/scopes/${scope}.json`)
-  if (!Array.isArray(index.units) || index.units.filter(item => scope !== 'curation' || !verified.has(item.entryId)).length > 12) fail(`${scope} discovery examples: ${index.units?.length}`)
-  if (index.units.length > 12 + (scope === 'curation' ? verified.size : 0)) fail(`${scope} repeated batch entries`)
+  if (!Array.isArray(index.units)) fail(`${scope} discovery units missing`)
+  const siteIds = new Set(siteIndex.items.map(item => item.entryId))
+  const siteUnits = index.units.filter(item => item.kind === 'curated-site')
+  if (scope === 'curation' && (siteUnits.length !== siteIds.size ||
+      new Set(siteUnits.map(item => item.entryId)).size !== siteIds.size ||
+      siteUnits.some(item => !siteIds.has(item.entryId)))) fail('Discovery site sample does not match the release')
+  if (index.units.length - (scope === 'curation' ? siteUnits.length : 0) > 12) fail(`${scope} discovery examples exceed the sample budget`)
 }
 
 const forbidden = [
@@ -37,4 +41,4 @@ const imageDir = path.join(root, 'public/images/image-prompts')
 const imageCount = fs.existsSync(imageDir) ? fs.readdirSync(imageDir).length : 0
 if (imageCount > 24) fail(`image prompt assets: ${imageCount}`)
 
-console.log(`Public budget verified: ${prompts.length} prompts, ${siteIndex.items.length} sites (${verified.size} independently reviewed additions), <=12 unbatched examples per discovery scope, ${imageCount} prompt images.`)
+console.log(`Public sample verified: ${prompts.length} prompts, ${siteIndex.items.length} sites, ${imageCount} prompt images.`)

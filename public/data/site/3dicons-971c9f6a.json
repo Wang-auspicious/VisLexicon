@@ -1,26 +1,27 @@
 {
-  "releaseId": "release-5ebaec04e50ae8ef",
-  "revision": "dd1a708db6ea243ff2827eb955bb2541d52142c6bad8e427a7583ed1601baf02",
+  "releaseId": "release-7663658b8e560d50",
+  "revision": "1304404eca85b760d06369e47fa4f242ceb83b948940c3467b94b7da7dee240d",
   "schemaVersion": 3,
-  "generatedAt": "2026-10-15T13:14:30.162Z",
+  "reviewedFacets": true,
+  "generatedAt": "2026-12-01T17:39:18.652Z",
   "entryId": "3dicons-971c9f6a",
   "entityId": "entity-3dicons",
   "status": "APPROVED",
-  "voiceStatus": "written",
+  "voiceStatus": null,
   "domain": "3dicons.co",
   "official": {
-    "inputUrl": "https://3dicons.co",
+    "checkedAt": "2026-10-14T00:25:33.934Z",
     "finalUrl": "https://3dicons.co/",
-    "checkedAt": "2026-10-14T00:25:33.934Z"
+    "inputUrl": "https://3dicons.co"
   },
   "editorial": {
-    "name": "3DICONS",
-    "descriptionZh": "vijay verma 制作的三维图标素材库，官网提供图标目录、颜色与视角预览和下载入口。初始 V1 明确以 CC0 发布；新版与 Pro 的范围和价格需分别确认，本次尚未完成下载文件核验。",
-    "descriptionEn": "A 3D icon library by vijay verma with an icon catalogue, color and angle previews, and download links. The initial V1 is explicitly released under CC0. Newer and Pro offers require separate verification; downloaded files have not been verified in this visit.",
-    "takeawayZh": "按颜色和视角挑选立体图标",
-    "noteZh": "我们点开 Explore，先看到日历、幽灵和南瓜排在同一张图标网格里。建议再开 Calendar，把左侧紫色日历与右侧颜色、视角选项对照着看，下载入口就在下面；页面把它标成 CC0，但这个结论只覆盖实际声明的图标或初始 V1，不能延伸到付费 Pro。我们尚未完成下载文件核验，选好图后仍要核对具体版本和可取得的文件。",
+    "name": "3dicons",
+    "descriptionZh": "3dicons 提供可浏览和下载的立体图标。Explore 以网格展示图标造型；Calendar 单项页提供多种配色预览、角度控制及下载入口。初版开放授权，Pro 内容另行供应。",
+    "descriptionEn": null,
+    "takeawayZh": null,
+    "noteZh": null,
     "recommendation": null,
-    "pricing": "unknown",
+    "pricing": null,
     "pricingNote": null
   },
   "classification": {
@@ -31,11 +32,15 @@
     "alternatives": [],
     "reasons": [
       {
-        "statement": "官网提供可下载的3D图标素材；Explore展示图标目录，Calendar独立详情有实际图标与下载控件。",
-        "evidenceUrl": "https://3dicons.co/icons/781f28-calendar"
+        "evidenceUrl": "https://3dicons.co/",
+        "statement": "首页概括立体图标的素材类型，并提供下载初版的入口。"
+      },
+      {
+        "evidenceUrl": "https://3dicons.co/icons/781f28-calendar",
+        "statement": "Calendar 单项页显示日历模型和可切换的外观选项。"
       }
     ],
-    "confirmedAt": "2026-10-14T00:47:05.736Z",
+    "confirmedAt": "2026-12-01T17:00:43.815Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -59,7 +64,10 @@
       "web",
       "figma"
     ],
-    "technologies": [],
+    "technologies": [
+      "javascript",
+      "css"
+    ],
     "workflowStages": [
       "discovery",
       "design"
@@ -68,7 +76,9 @@
       "designer",
       "content-creator"
     ],
-    "access": [],
+    "access": [
+      "free"
+    ],
     "licenses": [
       "CC0-1.0"
     ],
@@ -86,14 +96,14 @@
       "sourceUrl": "https://3dicons.co/",
       "finalUrl": "https://3dicons.co/",
       "title": "3dicons - Open Source & Free Premium 3D Icon Library",
-      "selectionRationale": "先从 Explore 进目录，Download V1 是另一项具体版本入口。",
+      "selectionRationale": "首页概括立体图标的素材类型，并提供下载初版的入口。",
       "shot": {
-        "sha256": "047097f81dcb4f825ff8c67f5e0e59be0d9528f3538c5f0666fe849dca7f32d9",
-        "width": 1280,
-        "height": 800,
+        "alt": "3dicons 首页的免费与高级立体图标说明和 Download V1 入口",
         "bytes": 44694,
+        "height": 800,
+        "sha256": "047097f81dcb4f825ff8c67f5e0e59be0d9528f3538c5f0666fe849dca7f32d9",
         "src": "/shots/extra-200-20261013/3dicons-971c9f6a/identity-6f4685b96d.webp",
-        "alt": "页面中央显示三维图标库标题和 Download all V1，底部露出彩色 Pro 宣传区"
+        "width": 1280
       }
     },
     {
@@ -101,14 +111,14 @@
       "sourceUrl": "https://3dicons.co/explore",
       "finalUrl": "https://3dicons.co/explore",
       "title": "Explore - 3dicons",
-      "selectionRationale": "先看同一排图标的造型，再按顶部颜色和视角选项筛。",
+      "selectionRationale": "Explore 将不同立体图标按缩略图排列，便于按造型挑选。",
       "shot": {
-        "sha256": "4964fdcacc4b09d5b95d4b3f6411f8705b99a8b6dbee7598728d6a881917fc5f",
-        "width": 1280,
-        "height": 800,
+        "alt": "Explore 网格中的日历、糖果和骷髅等图标",
         "bytes": 36650,
+        "height": 800,
+        "sha256": "4964fdcacc4b09d5b95d4b3f6411f8705b99a8b6dbee7598728d6a881917fc5f",
         "src": "/shots/extra-200-20261013/3dicons-971c9f6a/breadth-e78c7c772b.webp",
-        "alt": "白色图标网格排列日历、幽灵、墓碑、糖果、僵尸和南瓜，顶部有颜色与视角按钮"
+        "width": 1280
       }
     },
     {
@@ -116,14 +126,14 @@
       "sourceUrl": "https://3dicons.co/icons/781f28-calendar",
       "finalUrl": "https://3dicons.co/icons/781f28-calendar",
       "title": "Calendar 3d icon - 3dicons",
-      "selectionRationale": "对照左侧日历和右侧颜色、视角选项，下载前核对该图标的许可。",
+      "selectionRationale": "Calendar 单项页显示日历模型和可切换的外观选项。",
       "shot": {
-        "sha256": "c2e3ac59854db014e456499682e7b45899905cd2613e1df1b5417f1f89dcb5eb",
-        "width": 1280,
-        "height": 800,
+        "alt": "紫色 Calendar 图标、右侧配色预览与下载控件",
         "bytes": 30338,
+        "height": 800,
+        "sha256": "c2e3ac59854db014e456499682e7b45899905cd2613e1df1b5417f1f89dcb5eb",
         "src": "/shots/extra-200-20261013/3dicons-971c9f6a/proof-a0445b9ff9.webp",
-        "alt": "左侧是紫色底和金色数字的立体日历，右侧显示 Calendar、CC0、颜色和视角选项及下载按钮"
+        "width": 1280
       }
     }
   ],
@@ -143,10 +153,10 @@
       {
         "role": "identity",
         "sourceUrl": "https://3dicons.co/",
-        "selectionRationale": "先从 Explore 进目录，Download V1 是另一项具体版本入口。",
+        "selectionRationale": "首页概括立体图标的素材类型，并提供下载初版的入口。",
         "shot": {
           "src": "/shots/extra-200-20261013/3dicons-971c9f6a/identity-6f4685b96d.webp",
-          "alt": "页面中央显示三维图标库标题和 Download all V1，底部露出彩色 Pro 宣传区",
+          "alt": "3dicons 首页的免费与高级立体图标说明和 Download V1 入口",
           "width": 1280,
           "height": 800
         }
@@ -154,10 +164,10 @@
       {
         "role": "breadth",
         "sourceUrl": "https://3dicons.co/explore",
-        "selectionRationale": "先看同一排图标的造型，再按顶部颜色和视角选项筛。",
+        "selectionRationale": "Explore 将不同立体图标按缩略图排列，便于按造型挑选。",
         "shot": {
           "src": "/shots/extra-200-20261013/3dicons-971c9f6a/breadth-e78c7c772b.webp",
-          "alt": "白色图标网格排列日历、幽灵、墓碑、糖果、僵尸和南瓜，顶部有颜色与视角按钮",
+          "alt": "Explore 网格中的日历、糖果和骷髅等图标",
           "width": 1280,
           "height": 800
         }
@@ -165,10 +175,10 @@
       {
         "role": "proof",
         "sourceUrl": "https://3dicons.co/icons/781f28-calendar",
-        "selectionRationale": "对照左侧日历和右侧颜色、视角选项，下载前核对该图标的许可。",
+        "selectionRationale": "Calendar 单项页显示日历模型和可切换的外观选项。",
         "shot": {
           "src": "/shots/extra-200-20261013/3dicons-971c9f6a/proof-a0445b9ff9.webp",
-          "alt": "左侧是紫色底和金色数字的立体日历，右侧显示 Calendar、CC0、颜色和视角选项及下载按钮",
+          "alt": "紫色 Calendar 图标、右侧配色预览与下载控件",
           "width": 1280,
           "height": 800
         }
@@ -177,117 +187,28 @@
   },
   "facts": [
     {
-      "field": "author",
-      "value": "vijay verma",
-      "sourceUrl": "https://3dicons.co",
-      "quote": "3dicons.co is crafted and developed by me (vijay verma)",
-      "evidence": "官网FAQ明确作者名字。",
-      "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-      "sourceSha256": "431e012d92cff64a1bfb66e7ed28bcc196aee6e5e998996ba212c6c1bc2efc83",
-      "confidence": 1
+      "field": "technology",
+      "value": "javascript",
+      "sourceUrl": "https://3dicons.co/",
+      "evidence": "https://3dicons.co/_next/static/chunks/4bd1b696-a12de3e985547f4e.js"
     },
     {
-      "field": "organization",
-      "value": "Overlayz Studio",
-      "sourceUrl": "https://3dicons.co",
-      "quote": "© 2021 - 2026 Overlayz Studio, All rights reserved.",
-      "evidence": "官网版权行组织名；不将其推断为特定公司注册形式。",
-      "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-      "sourceSha256": "431e012d92cff64a1bfb66e7ed28bcc196aee6e5e998996ba212c6c1bc2efc83",
-      "confidence": 1
-    },
-    {
-      "field": "repository",
-      "value": "unknown",
-      "sourceUrl": "https://3dicons.co",
-      "quote": "",
-      "evidence": "首页/About未找到官方公开代码仓库链接，不把资源开源称呼当代码仓库证据。",
-      "scope": "此入口代码仓库。",
-      "confidence": 0
+      "field": "technology",
+      "value": "css",
+      "sourceUrl": "https://3dicons.co/",
+      "evidence": "https://3dicons.co/_next/static/css/4bb1431d90ee6b28.css"
     },
     {
       "field": "license",
-      "value": "CC0-1.0",
+      "value": "日历条目标示 CC0；初版采用 CC0-1.0",
+      "sourceUrl": "https://3dicons.co/icons/781f28-calendar",
+      "evidence": "CC0"
+    },
+    {
+      "field": "access",
+      "value": "初版可免费用于个人与商业项目",
       "sourceUrl": "https://3dicons.co/about",
-      "quote": "It has been released under a Creative Commons CC0  license initially",
-      "evidence": "官方About明确初始版本CC0；详情页亦显示CC0。",
-      "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-      "sourceSha256": "12ddb404119b4b6943587af1cd0ed0b0dd5f1dbb8bf2f54721bb2a9d0ee90ba6",
-      "confidence": 1
-    },
-    {
-      "field": "pricing",
-      "value": "unknown",
-      "sourceUrl": "https://3dicons.co",
-      "quote": "",
-      "evidence": "初始版本明确免费，首页同时有premium与Early Access；未核实全部付费offer，整站价格模型保留unknown。",
-      "scope": "整个入口多项offer；初始版本另记录free。",
-      "confidence": 0
-    },
-    {
-      "field": "sourceCode",
-      "value": "unknown",
-      "sourceUrl": "https://3dicons.co",
-      "quote": "",
-      "evidence": "作者分享Blender资源文件是设计源文件；没有确认网站或生成器源码公开。",
-      "scope": "软件源码公开程度。",
-      "confidence": 0
-    },
-    {
-      "field": "commercial",
-      "value": "allowed",
-      "sourceUrl": "https://3dicons.co/about",
-      "quote": "the initial version is free to use for personal and commercial projects, as well as copying, editing, remixing, sharing, and redrawing.",
-      "evidence": "官方明确初始版本允许个人和商业项目，以及编辑与分享。",
-      "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-      "sourceSha256": "12ddb404119b4b6943587af1cd0ed0b0dd5f1dbb8bf2f54721bb2a9d0ee90ba6",
-      "confidence": 1
-    },
-    {
-      "field": "repositoryLicense",
-      "value": "unknown",
-      "sourceUrl": "https://3dicons.co",
-      "quote": "",
-      "evidence": "未确认本入口公开代码仓库与代码许可。素材许可不代表代码许可。",
-      "scope": "本入口网站或生成器代码。",
-      "confidence": 0
-    }
-  ],
-  "offers": [
-    {
-      "id": "3dicons-v1",
-      "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-      "pricing": {
-        "value": "free",
-        "sourceUrl": "https://3dicons.co/about",
-        "quote": "the initial version is free to use for personal and commercial projects",
-        "evidence": "官方明确初始版本免费使用。",
-        "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-        "sourceSha256": "12ddb404119b4b6943587af1cd0ed0b0dd5f1dbb8bf2f54721bb2a9d0ee90ba6"
-      },
-      "sourceCode": {
-        "value": "unknown",
-        "sourceUrl": "https://3dicons.co",
-        "quote": "",
-        "evidence": "作者分享Blender资源文件是设计源文件；没有确认网站或生成器源码公开。",
-        "scope": "软件源码公开程度。"
-      },
-      "license": {
-        "value": "CC0-1.0",
-        "sourceUrl": "https://3dicons.co/about",
-        "quote": "It has been released under a Creative Commons CC0  license initially",
-        "evidence": "官方About明确初始版本CC0；详情页亦显示CC0。",
-        "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-        "sourceSha256": "12ddb404119b4b6943587af1cd0ed0b0dd5f1dbb8bf2f54721bb2a9d0ee90ba6"
-      },
-      "commercial": {
-        "value": "allowed",
-        "sourceUrl": "https://3dicons.co/about",
-        "quote": "the initial version is free to use for personal and commercial projects, as well as copying, editing, remixing, sharing, and redrawing.",
-        "evidence": "官方明确初始版本允许个人和商业项目，以及编辑与分享。",
-        "scope": "3DICONS初始版本/V1图标素材；不自动延伸至premium新增资源、网站代码或其他作者素材。",
-        "sourceSha256": "12ddb404119b4b6943587af1cd0ed0b0dd5f1dbb8bf2f54721bb2a9d0ee90ba6"
-      }
+      "evidence": "license initially, and hence the initial version is free to use for personal and commercial projects, as well as copying, editing, remixing, sharing, and redrawing. This resource will make it easier for designers and content creators to produce beautiful and effective designs in less time. Although all icons are designed and rendered with a few color options to meet most of your production-ready needs, you can use these images as placeholders until you are ready to outsource a 3D illustrator."
     }
   ],
   "curation": {

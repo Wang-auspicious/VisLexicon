@@ -18,7 +18,8 @@
     "social:verify": "node scripts/social-discovery.mjs verify",
     "site:graph": "node scripts/site-graph/cli.mjs",
     "build:bench": "node scripts/build-component-bench.mjs",
-    "predev": "npm run build:bench && node scripts/ingest-v6/seed-native.mjs"
+    "predev": "npm run build:bench && node scripts/ingest-v6/seed-native.mjs",
+    "validate:sites": "node scripts/validate-public-release.mjs && node scripts/validate-site-images.mjs --strict-production"
   },
   "dependencies": {
     "react": "^19.2.8",

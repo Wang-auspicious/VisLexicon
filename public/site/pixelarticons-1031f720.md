@@ -1,26 +1,23 @@
 ---
 version: "3"
-releaseId: release-5ebaec04e50ae8ef
-revision: 1f629b95fbe29d8aeef8da7ddc854889e1d695cad28ca38b3515252802c2390a
+releaseId: release-7663658b8e560d50
+revision: 22d329544b59cee8006103329a2578e441d1d959b0dbfaeccb9c08dd1fa82507
 status: APPROVED
 name: Pixelarticons
-description: "先比像素轮廓，再分免费与付费样式"
 # —— 以下为 VisLexicon 扩展，规范未定义但不冲突
 source: https://pixelarticons.com/
-checkedAt: 2026-10-14T19:01:34.387Z
-license: MIT
-licenseEvidence: https://github.com/halfmage/pixelarticons/blob/master/LICENSE
-confidence: 1
+checkedAt: 2026-12-01T16:59:17.227636+00:00
+license: "免费集合采用 MIT；另售图标不在本授权范围"
+licenseEvidence: https://pixelarticons.com/free/
 independentlyReviewed: true
 vislexiconUrl: "https://vislexicon.com/#/site/pixelarticons-1031f720"
 ---
 
 ## Overview
 
-像素风界面图标入口，免费Base图稿与Pro图标集分别提供。官方免费包的Heart SVG及React生成脚本已实际读取，MIT要求保留版权与许可声明；Pro按独立购买及再分发条款使用，尚未安装包或付费购买。
+Pixelarticons 将图标画在固定像素网格上，轮廓转折呈阶梯状。免费目录可逐个复制 SVG；Heart 详情提供多档放大预览，便于看清每一格如何形成心形。
 
 ## Do's and Don'ts
 
-- 许可不是通用宽松协议，逐条确认条款后再使用。MIT：实际解码并校验Git blob原始LICENSE；需保留版权与许可声明，Pro不是此免费包授权。
-- 该条目登记了多个许可值（mit / custom），目录之间可能不同，逐目录确认。
-- 许可原始记录 MIT：实际解码并校验Git blob原始LICENSE；需保留版权与许可声明，Pro不是此免费包授权。（证据：https://github.com/halfmage/pixelarticons/blob/master/LICENSE）
+- 许可登记为 MIT（宽松 SPDX），再分发时须保留版权与许可声明。
+- 许可原始记录 免费集合采用 MIT；另售图标不在本授权范围：The complete free set, MIT licensed, every style variant included. Use them in personal and commercial work, no attribution needed. Hover an icon to copy its SVG or open its details.（证据：https://pixelarticons.com/free/）

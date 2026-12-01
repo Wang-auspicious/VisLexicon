@@ -1,5 +1,16 @@
 export const PUBLIC_RELEASE_SCHEMA = 'vislexicon.public-release.v1'
 
+export function siteReleaseMode(release, requested = process.env.VISLEXICON_BUILD_MODE) {
+  const built = release.buildMode === undefined ? 'legacy' : release.buildMode
+  const modes = ['legacy', 'production', 'sample']
+  if (!modes.includes(built)) throw new Error(`Unknown site release mode: ${built}`)
+  if (requested !== undefined && !modes.includes(requested)) throw new Error(`Unknown site release mode: ${requested}`)
+  if (requested && built !== requested) {
+    throw new Error(`Site release was built in ${built} mode, requested ${requested}`)
+  }
+  return built
+}
+
 export const FORBIDDEN_PUBLIC_KEYS = Object.freeze([
   'attemptId',
   'curatorId',

@@ -1,7 +1,7 @@
 ---
 version: "3"
-releaseId: release-5ebaec04e50ae8ef
-revision: 0df81ba30ac3ba899908fcf5201c0077a2b7314ec516a79926651a974e629f06
+releaseId: release-7663658b8e560d50
+revision: a6309bd6dd49dd9494825caadc9ca3951226eb81ddc8826c259d476f7f11fa41
 status: APPROVED
 name: Chart.js
 description: "在 canvas 上画柱状图，配置即出图"
@@ -17,9 +17,9 @@ vislexiconUrl: "https://vislexicon.com/#/site/chartjs"
 
 ## Overview
 
-社区维护的开源 HTML5 Canvas 图表库，内置柱状、折线、饼图等类型，可用 npm 包 chart.js 安装。文档与 LICENSE 均标 MIT。
+Chart.js 在 HTML Canvas 上绘制柱状图、折线图和饼图。Bar Chart 示例把图形与配置放在同一页，可以对照数据集、刻度和图表类型调整显示。
 
 ## Do's and Don'ts
 
 - 许可登记为 MIT（宽松 SPDX），再分发时须保留版权与许可声明。
-- 许可原始记录 MIT：LICENSE.md 以 The MIT License (MIT) 开头，Copyright (c) 2014-2024 Chart.js Contributors。文档 Why Chart.js 写 licensed under the very permissive MIT license。package.json 的 license 字段为 MIT。该许可覆盖 Chart.js 仓库源码。（证据：https://github.com/chartjs/Chart.js/blob/master/LICENSE.md）
+- 许可原始记录 MIT：Permission is hereby granted, free of charge（证据：https://github.com/chartjs/Chart.js/blob/master/LICENSE.md）

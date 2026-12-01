@@ -1,8 +1,9 @@
 {
-  "releaseId": "release-5ebaec04e50ae8ef",
-  "revision": "ebdab31bfa0db6a9e84174cfea69fba8b01ab605aa6475c31394b59e1fae14ca",
+  "releaseId": "release-7663658b8e560d50",
+  "revision": "3210616255096d7f66b452cce020f5b6b820587d85c3389c3955f1c5d66b98d4",
   "schemaVersion": 3,
-  "generatedAt": "2026-10-31T12:47:41.638Z",
+  "reviewedFacets": true,
+  "generatedAt": "2026-12-01T17:39:18.652Z",
   "entryId": "auto-animate",
   "entityId": "entity-auto-animate",
   "status": "APPROVED",
@@ -15,12 +16,12 @@
   },
   "editorial": {
     "name": "AutoAnimate",
-    "descriptionZh": "FormKit 的零配置动效工具，一行代码即可在 React、Vue 等框架给 DOM 增删改加过渡。仓库 LICENSE 为 MIT，可免费用于个人与商业项目。",
+    "descriptionZh": "AutoAnimate 给已有 DOM 列表添加过渡。Usage 展示如何把 autoAnimate 绑到父节点，React 示例提供添加条目和停用动画的按钮，可直接比较两种状态。",
     "descriptionEn": null,
     "takeawayZh": "给列表父节点挂上 useAutoAnimate",
-    "noteZh": "打开 auto-animate.formkit.com，标题 Add motion to your apps with a single line of code，代码块 import { useAutoAnimate } from '@formkit/auto-animate/react'。Usage 节说明 autoAnimate 绑在父节点，子节点增删改时触发。React hook 页给出 useAutoAnimate 与 Add number / Disable。单页站点，#usage 与 #usage-react 才是真正不同的证据段。MIT。",
+    "noteZh": "把 useAutoAnimate 返回的 ref 绑到列表父节点，再增删子项观察位置变化。",
     "recommendation": null,
-    "pricing": "Free",
+    "pricing": "可免费取得仓库源码",
     "pricingNote": null
   },
   "classification": {
@@ -39,7 +40,7 @@
         "evidenceUrl": "https://auto-animate.formkit.com/#usage-react"
       }
     ],
-    "confirmedAt": "2026-09-06T18:45:00.000Z",
+    "confirmedAt": "2026-12-01T16:36:44.141Z",
     "independentlyReviewed": true
   },
   "facets": {
@@ -101,11 +102,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 564558,
-        "alt": "AutoAnimate 首页：标题 Add motion to your apps with a single line of code，代码 import { useAutoAnimate } from '@formkit/auto-animate/react'",
-        "display": {
-          "full": "/shots/auto-animate/v2-identity.webp",
-          "card": "/shots/auto-animate/v2-identity.card.webp"
-        }
+        "alt": "AutoAnimate 首页：标题 Add motion to your apps with a single line of code，代码 import { useAutoAnimate } from '@formkit/auto-animate/react'"
       }
     },
     {
@@ -120,11 +117,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 108854,
-        "alt": "AutoAnimate Usage：autoAnimate 接受父元素，子节点 added/removed/moved 时触发，示例 import autoAnimate from '@formkit/auto-animate'",
-        "display": {
-          "full": "/shots/auto-animate/v2-breadth.webp",
-          "card": "/shots/auto-animate/v2-breadth.card.webp"
-        }
+        "alt": "AutoAnimate Usage：autoAnimate 接受父元素，子节点 added/removed/moved 时触发，示例 import autoAnimate from '@formkit/auto-animate'"
       }
     },
     {
@@ -139,11 +132,7 @@
         "width": 1280,
         "height": 900,
         "bytes": 92547,
-        "alt": "AutoAnimate React hook：import { useAutoAnimate } from '@formkit/auto-animate/react'，下方 0/1/2 列表与 Add number、Disable 按钮",
-        "display": {
-          "full": "/shots/auto-animate/v2-proof.webp",
-          "card": "/shots/auto-animate/v2-proof.card.webp"
-        }
+        "alt": "AutoAnimate React hook：import { useAutoAnimate } from '@formkit/auto-animate/react'，下方 0/1/2 列表与 Add number、Disable 按钮"
       }
     }
   ],
@@ -221,15 +210,19 @@
       "field": "license",
       "value": "MIT",
       "sourceUrl": "https://github.com/formkit/auto-animate/blob/master/LICENSE",
-      "evidence": "LICENSE 为 MIT 许可正文，Copyright 2022 FormKit Inc。package.json license 字段为 MIT。覆盖 @formkit/auto-animate 源码。",
-      "confidence": 1
+      "evidence": "Permission is hereby granted, free of charge",
+      "confidence": 1,
+      "scope": "公开仓库内按该许可证发布的项目源码",
+      "quote": "Permission is hereby granted, free of charge"
     },
     {
       "field": "pricing",
-      "value": "Free",
-      "sourceUrl": "https://auto-animate.formkit.com/",
-      "evidence": "文档公开，安装为包管理器加入 @formkit/auto-animate。页脚提供 GitHub Sponsors，未见付费墙。",
-      "confidence": 1
+      "value": "可免费取得仓库源码",
+      "sourceUrl": "https://github.com/formkit/auto-animate/blob/master/LICENSE",
+      "evidence": "Permission is hereby granted, free of charge",
+      "confidence": 1,
+      "scope": "公开仓库内按该许可证发布的项目源码",
+      "quote": "Permission is hereby granted, free of charge"
     },
     {
       "field": "package",

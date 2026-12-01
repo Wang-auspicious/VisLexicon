@@ -97,13 +97,15 @@ function titleCaseSlug(value) {
 export function localizeComponentName(name, locale) {
   const raw = String(name || '').trim()
   if (!raw) return ''
-  if (locale === 'zh') return SLUG_ZH[raw] || raw
+  if (locale === 'zh' && SLUG_ZH[raw]) return SLUG_ZH[raw]
+  /* 没有中文名时两种语言都显示成组件名（Warp Background），不露出 warp-background 这种路径。 */
   if (raw.includes(' ') || /[A-Z]/.test(raw)) return raw
   return titleCaseSlug(raw)
 }
 
-export function catalogNames(entryId, locale) {
+export function catalogNames(entryId, locale, reviewedOnly = false) {
   const lang = locale === 'en' ? 'en' : 'zh'
+  if (reviewedOnly) return (snapshotNames(entryId) || []).map(name => localizeComponentName(name, lang)).filter(Boolean)
   const staticRows = STATIC[entryId]
   if (Array.isArray(staticRows) && staticRows.length > 0) {
     return staticRows.map((row) => row[lang]).filter(Boolean)
