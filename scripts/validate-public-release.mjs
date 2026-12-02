@@ -14,6 +14,7 @@ import {
   siteReleaseMode,
 } from '../src/lib/public-release.js'
 import { SITE_IMAGE_ROLES, siteEvidencePages, siteValidationOptions } from './validate-site-images.mjs'
+import { selectHomeHighlights } from './home-highlights.mjs'
 
 let PUBLIC
 const ORIGIN = new URL(process.env.VL_SITE_ORIGIN || 'https://vislexicon.com').origin
@@ -93,7 +94,8 @@ function assertPaginatedEndpoints(release, indexById, mode) {
   }
   const { siteCards, siteFirstPage, curationHome } = release.endpoints
   if (mode !== 'production' && siteCards === undefined && siteFirstPage === undefined && curationHome === undefined) return
-  assertIds(readPage(siteCards, 'site-list').items.map((item) => item.entryId), ids, 'siteCards')
+  const cards = readPage(siteCards, 'site-list').items
+  assertIds(cards.map((item) => item.entryId), ids, 'siteCards')
   const firstPage = readPage(siteFirstPage, 'site-first')
   const pagination = firstPage.pages.flatMap((url) => readPage(url, 'curation-page').items)
   assertIds([...firstPage.items, ...pagination].map((item) => item.entryId), ids, 'siteFirstPage + pages')
@@ -104,7 +106,9 @@ function assertPaginatedEndpoints(release, indexById, mode) {
     assertSame(entries.length, section.total, `${curationHome}:${section.id}.total`)
     return entries
   })
-  assertIds(home.items.map((item) => item.entryId), new Set(home.sections.flatMap((section) => section.first)), 'curationHome 初始条目')
+  const initialIds = new Set(home.sections.flatMap(section => section.first))
+  for (const item of selectHomeHighlights(cards)) initialIds.add(item.entryId)
+  assertIds(home.items.map(item => item.entryId), initialIds, 'curationHome 初始条目')
   assertIds(sectionIds, ids, 'curationHome 全部条目')
 }
 
