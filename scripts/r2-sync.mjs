@@ -19,7 +19,11 @@ import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const LIST = path.join(ROOT, 'data/deploy/r2-upload.tsv')
+const manifestIndex = process.argv.indexOf('--manifest')
+if (manifestIndex >= 0 && (!process.argv.includes('--dry-run') || !process.argv[manifestIndex + 1] || process.argv[manifestIndex + 1].startsWith('--'))) {
+  throw new Error('Use --dry-run --manifest <path> to check a staged R2 inventory')
+}
+const LIST = manifestIndex < 0 ? path.join(ROOT, 'data/deploy/r2-upload.tsv') : path.resolve(ROOT, process.argv[manifestIndex + 1])
 const LEDGER = path.join(ROOT, 'data/deploy/r2-uploaded.json')
 const CONCURRENCY = 16
 
@@ -57,8 +61,8 @@ async function s3(method, key, { body = Buffer.alloc(0), query = '', headers = {
   return response
 }
 
-if (!fs.existsSync(LIST)) throw new Error('data/deploy/r2-upload.tsv is missing; run node scripts/build-cloudflare.mjs first')
-const rows = fs.readFileSync(LIST, 'utf8').split('\n').filter(Boolean).map((line) => line.split('\t'))
+if (!fs.existsSync(LIST)) throw new Error('R2 inventory is missing: ' + LIST)
+const rows = fs.readFileSync(LIST, 'utf8').split(/\r?\n/u).filter(Boolean).map((line) => line.split('\t'))
 const ledger = fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')) : {}
 const pending = []
 for (const [file, key] of rows) {
