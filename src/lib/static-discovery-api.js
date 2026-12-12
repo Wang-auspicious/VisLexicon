@@ -17,10 +17,11 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
     return response.json()
   }
   let manifest = null
+  let catalog
+  const getManifest = () => manifest ??= json(`${base}/manifest.json`).catch(error => { manifest = null; throw error })
   const slimIds = new Set()
   const loader = async (scope) => {
-    manifest ??= json(`${base}/manifest.json`).catch((error) => { manifest = null; throw error })
-    const entry = (await manifest).scopes?.[scope]
+    const entry = (await getManifest()).scopes?.[scope]
     if (!entry) throw new Error('INVALID_SCOPE')
     const index = await json(`${base}/${entry.file}`)
     // Large scopes are split into parts (Pages caps files at 25 MiB); fetched in parallel.
@@ -51,11 +52,42 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
   const getIndex = createIndexContexts(loader)
   const handle = createDiscoveryHandler({ getIndex, ranker, hydrate, statusReader: async () => ({ mode: 'static', rankUrl }) })
 
+  async function browsePage(params, signal) {
+    if (params.get('source') || params.get('type') || params.get('q')) return null
+    const requested = Number(params.get('page') || 1)
+    const limit = Number(params.get('limit') || 24)
+    if (!Number.isSafeInteger(requested) || requested < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 48) return null
+    const entry = (await getManifest()).scopes?.curation?.browse
+    if (!entry) return null
+    catalog ??= json(`${base}/${entry.file}`).catch(error => { catalog = null; throw error })
+    const { size, files, ...info } = await catalog
+    signal?.throwIfAborted()
+    const pages = Math.max(1, Math.ceil(info.allCount / limit))
+    const page = Math.min(requested, pages)
+    const start = (page - 1) * limit
+    const chunks = files.slice(Math.floor(start / size), Math.ceil((start + limit) / size))
+    const data = await Promise.all(chunks.map(file => json(`${base}/${file}`)))
+    signal?.throwIfAborted()
+    const units = data.flat().slice(start % size, start % size + limit).map(guardLegacyScreenshot)
+    if (info.allCount !== entry.count || units.length !== Math.min(limit, info.allCount - start)) throw Error('INDEX_UNAVAILABLE')
+    return Response.json({ ...info, page, pages, limit, total: info.allCount, units })
+  }
+
   async function staticFetch(input, init = {}) {
     const request = input instanceof Request ? input : null
     const url = new URL(request ? request.url : String(input), globalThis.location?.origin || 'http://localhost')
     const signal = init.signal || request?.signal
     const method = (init.method || request?.method || 'GET').toUpperCase()
+    if (method === 'GET' && url.pathname === '/api/discovery/browse') {
+      signal?.throwIfAborted()
+      try {
+        const page = await browsePage(url.searchParams, signal)
+        if (page) return page
+      } catch {
+        signal?.throwIfAborted()
+        // During a rolling deploy an older index may be the only complete source.
+      }
+    }
     const body = init.body !== undefined ? String(init.body) : request && method !== 'GET' ? await request.text() : ''
     const headers = new Headers(init.headers || request?.headers)
     const result = await handle({ method, pathname: url.pathname, params: url.searchParams, body, contentType: headers.get('content-type') || '', signal, closed: () => Boolean(signal?.aborted) })

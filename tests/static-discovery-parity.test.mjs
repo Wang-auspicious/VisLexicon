@@ -37,6 +37,19 @@ const QUERIES = [
   ['curation', '登录页表单'], ['atlas', '弹簧回弹'], ['skills', '极简海报生图'],
 ]
 
+function overlap(a, b, k) {
+  if (!a.length || !b.length) return a.length === b.length ? 1 : 0
+  const head = new Set(a.slice(0, k))
+  return b.slice(0, k).filter(id => head.has(id)).length / Math.min(k, a.length)
+}
+
+test('empty pages agree only when both readers have no results', () => {
+  assert.equal(overlap([], [], 12), 1)
+  assert.equal(overlap([], ['item'], 12), 0)
+  assert.equal(overlap(['item'], [], 12), 0)
+  assert.equal(overlap(['a','b'], ['b','c'], 12), 0.5)
+})
+
 test('static search matches the local server for prepare, search, page and browse', { skip: !ready && 'build static search first' }, async () => {
   const server = createDiscoveryHandler({ getIndex: createIndexContexts((scope) => loadDiscoveryIndex(ROOT, scope, '')), ranker: fakeRanker })
   const staticFetch = createStaticDiscoveryApi({ fetchImpl: diskFetch })
@@ -46,7 +59,7 @@ test('static search matches the local server for prepare, search, page and brows
     return { status: response.status, body: await response.json() }
   }
   const ids = (body) => (body.units || []).map((unit) => unit.id)
-  const overlap = (a, b, k) => { const head = new Set(a.slice(0, k)); return b.slice(0, k).filter((id) => head.has(id)).length / Math.max(1, Math.min(k, a.length)) }
+
   for (const [scope, query] of QUERIES) {
     for (const route of ['/api/discovery/prepare', '/api/discovery/search']) {
       const request = post(route, { query, scope, theme: '', limit: 24 })

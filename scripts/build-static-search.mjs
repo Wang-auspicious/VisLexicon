@@ -18,6 +18,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { loadDiscoveryIndex } from '../server/discovery-index.mjs'
+import { writeComponentBrowse } from './static-component-browse.mjs'
 import { projectDiscoveryCard } from '../server/discovery-refinement.mjs'
 import { DISCOVERY_SCOPES } from '../src/lib/discovery-scopes.js'
 import { STATIC_SEARCH_BASE, unitFileName } from '../src/lib/static-search-paths.js'
@@ -77,6 +78,7 @@ for (const scope of Object.keys(DISCOVERY_SCOPES)) {
   } else fs.writeFileSync(path.join(OUT, file), body)
   if (lite) for (const unit of index.units) fs.writeFileSync(path.join(OUT, 'u', unitFileName(unit.id)), JSON.stringify(projectDiscoveryCard(unit)))
   manifest.scopes[scope] = { file, units: index.units.length, bytes: body.length, slimUnits: lite }
+  if (lite) manifest.scopes[scope].browse = writeComponentBrowse(OUT, index)
   console.log(`[static-search] ${scope}: ${index.units.length} units, ${(body.length / 1e6).toFixed(1)} MB${lite ? ' (slim) + per-unit cards' : ''}`)
 }
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2))
