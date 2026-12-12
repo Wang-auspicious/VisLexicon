@@ -1,12 +1,16 @@
 import { useId, useState } from 'react'
 import plan from '../assets/film/composer-plan.json'
-import { opticalSpecimen } from '../lib/optical-specimen.js'
 import { Control, Glyph } from './ComponentCodeDetail.jsx'
 import '../styles/film-inspector.css'
 
-const { prop, min, max, step, defaultValue } = opticalSpecimen
 const controls = {
-  [prop]: { labelEn: 'Hover strength', kind: 'slider', min, max, step, defaultValue },
+  sendSize: {labelEn:'Button size',kind:'slider',min:32,max:48,step:1,unit:' px',defaultValue:40},
+  sendRadius: {labelEn:'Corner radius',kind:'slider',min:0,max:24,step:1,unit:' px',defaultValue:20},
+  sendIconSize: {labelEn:'Icon size',kind:'slider',min:12,max:28,step:1,unit:' px',defaultValue:24},
+  surfaceRadius: {labelEn:'Panel corners',kind:'slider',min:0,max:32,step:1,unit:' px',defaultValue:20},
+  chipRadius: {labelEn:'Chip corners',kind:'slider',min:0,max:14,step:1,unit:' px',defaultValue:6},
+  attachIconSize: {labelEn:'Clip size',kind:'slider',min:12,max:32,step:1,unit:' px',defaultValue:23},
+  promptSize: {labelEn:'Text size',kind:'slider',min:14,max:24,step:1,unit:' px',defaultValue:19},
   showAttach: { labelEn: 'Show attachment', kind: 'toggle', defaultValue: true },
   autoGrow: { labelEn: 'Auto grow', kind: 'toggle', defaultValue: true },
   maxAutoGrowPx: { labelEn: 'Maximum height', kind: 'slider', min: 48, max: 400, step: 8, unit: ' px', defaultValue: 280 },
@@ -20,12 +24,11 @@ const controls = {
 
 // The slash command is projected content. Its host owns the editing state.
 const layerControls = {
-  lens: [prop],
-  surface: ['disabled', 'readOnly', 'autoGrow', 'showAttach'],
-  command: ['readOnly', 'disabled'],
-  field: ['placeholder', 'readOnly', 'autoGrow', 'maxAutoGrowPx'],
-  attachment: ['showAttach', 'disabled'],
-  send: ['isLoading', 'disabled'],
+  surface: ['surfaceRadius','disabled', 'readOnly', 'autoGrow', 'showAttach'],
+  command: ['chipRadius','readOnly', 'disabled'],
+  field: ['promptSize','placeholder', 'readOnly', 'autoGrow', 'maxAutoGrowPx'],
+  attachment: ['attachIconSize','showAttach', 'disabled'],
+  send: ['sendSize','sendRadius','sendIconSize','isLoading','disabled'],
 }
 
 function ignoreHint() {}
@@ -34,14 +37,14 @@ export default function FilmInspector({ layer, values = {}, onChange, onClose })
   const bodyId = useId()
   const [folded, setFolded] = useState(null)
   const node = plan.nodes.find(item => item.id === layer)
-  if (layer !== 'lens' && !node) return null
-  const title = node ? node.label : opticalSpecimen.title
+  if (!node) return null
+  const title = node.label
   const expanded = folded !== layer
   const renderControl = name => {
-    const control = controls[name]
+    const control = name==='sendRadius' ? {...controls[name],max:Math.floor((values.sendSize??40)/2)} : controls[name]
     if (name === 'maxAutoGrowPx' && values.autoGrow === false) return null
     return <Control key={name} control={{ key: name, ...control }} en
-      value={values[name] ?? control.defaultValue}
+      value={name==='sendRadius'?Math.min(values.sendRadius??20,control.max):values[name] ?? control.defaultValue}
       onChange={next => onChange(name, next)} onHint={ignoreHint} />
   }
 
@@ -62,9 +65,9 @@ export default function FilmInspector({ layer, values = {}, onChange, onClose })
           </button>
         </header>
         <div id={bodyId} className="dtl-ctls" hidden={!expanded} key={layer}>
-          <div className="dtl-group" role="group" aria-label={node ? 'Composer settings' : 'Lens settings'}>
+          <div className="dtl-group" role="group" aria-label="Composer settings">
             {node && <div className="film-inspector-caption">
-              <span>Composer</span><span>{node.w} × {node.h} px</span>
+              <span>Composer</span><span>{layer==='send'?values.sendSize??40:node.w} × {layer==='send'?values.sendSize??40:node.h} px</span>
             </div>}
             {layerControls[layer].map(renderControl)}
           </div>

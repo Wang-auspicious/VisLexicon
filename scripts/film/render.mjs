@@ -11,11 +11,12 @@ const gallery=JSON.parse(await readFile(join(root,'src/assets/film/gallery.json'
 const selection=JSON.parse(await readFile(join(root,'src/assets/film/component-index.json'),'utf8'))
 const plan=JSON.parse(await readFile(join(root,'src/assets/film/composer-plan.json'),'utf8'))
 const collection=JSON.parse(await readFile(join(root,'src/assets/film/collection/index.json'),'utf8'))
-const assets=[]
+const assets=['src/assets/film/pocket.webp']
 for (const {file} of gallery) assets.push('src/assets/film/gallery/'+file)
-for(const {file} of selection.rows)assets.push('src/assets/film/components/'+file)
+
 for(const {file} of collection)assets.push('src/assets/film/collection/'+file)
-const files = new Set(['collection-film','film-icons','gallery-camera','aqua-light','optical-specimen','composer-drawing','skill-sequence'].map(k=>'/src/lib/'+k+'.js'))
+const detailFiles=Array.from({length:15},(_,i)=>'move-'+i+'.jpg').concat('detail-2.jpg')
+const files = new Set(['collection-film','film-icons','gallery-camera','aqua-light','photo-search','composer-drawing','skill-sequence'].map(k=>'/src/lib/'+k+'.js'))
 const proof = process.argv.includes('--proof')
 const browser = await chromium.launch({
   channel: process.env.FILM_BROWSER || 'chrome',
@@ -48,20 +49,19 @@ try {
       await el.decode()
       return el
     }))
-    const works=gallery.map((g,i)=>({...g,image:images[i]}))
-    const rows=selection.rows.map((row,i)=>({...row,image:images[i+works.length]}))
-    const library=collection.map((row,i)=>({...row,image:images[i+works.length+rows.length]}))
-    const art={collection:library,works,plan,search:{...selection,rows}}
+    const works=gallery.map((g,i)=>({...g,image:images[i+1]}))
+    const library=collection.map((row,i)=>({...row,image:images[i+1+works.length]}))
+    const art={collection:library,works,plan,search:selection,pocket:images[0],detail:images.slice(1+works.length+library.length)}
     const frame=galleryCamera(canvas.getContext('2d',{alpha:false,willReadFrequently:true}),works,art)
     window.renderTime=t=>{
       frame(t)
       return canvas.toDataURL('image/jpeg',.963).split(',')[1]
     }
-  }, {gallery,plan,selection,collection,sources:await Promise.all(assets.map(async f=>'data:image/webp;base64,'+(await readFile(join(root,f))).toString('base64')))})
+  }, {gallery,plan,selection,collection,sources:await Promise.all([...assets.map(f=>join(root,f)),...detailFiles.map(f=>join(dir,f))].map(async f=>'data:image/'+(f.endsWith('.jpg')?'jpeg':'webp')+';base64,'+(await readFile(f)).toString('base64')))})
   const render = async t => Buffer.from(await page.evaluate(t=>window.renderTime(t),t),'base64')
   if(proof) {
     let number=0
-    for (const t of [2.28,3.8,5.6,6.48,10,11.65,13.24,14.91,18.6,21.85,24.75,28,30.67,32.72,36.28,38.08,39.44,42.2,45.28,49.3,53.6,58,59.55,62.88,66.65,70.45,74.33,78.17,82.34,86.45,90.24,94.08,98.25,102.63,104.95,106.62]) {
+    for (const t of [2.28,6.48,10,13.24,17.99,20.28,22.57,24.75,26.4,27.8,29.32,32.89,35.9,43.8,49.3,50.81,53.61,58.1,60.3,63.04,66.22,70.45,74.15,78.17,80.7,82.39,84.37,87.75,90.24,98.25,102.42,105.41,107.5,109.36,110.72,113.5]) {
       await writeFile(join(dir,'test-'+(number++)+'.jpg'),await render(t))
     }
   } else {
@@ -72,14 +72,14 @@ try {
       '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:v','libx264','-crf','15','-preset','fast',
       '-c:a','aac','-b:a','224k','-movflags','+faststart',join(dir,'Taste-Mode.mp4')],{stdio:['pipe','inherit','inherit']})
     const done=once(encode,'exit')
-    for (let i=0;i<2592;i++){
+    for (let i=0;i<2760;i++){
       if(!encode.stdin.write(await render(i/24))) await once(encode.stdin,'drain')
-      if(i%96===0) console.log('Rendered',i,'/ 2592')
+      if(i%96===0) console.log('Rendered',i,'/ 2760')
     }
     encode.stdin.end()
     if((await done)[0]!==0) throw Error('Master encode failed')
     const web=spawn('ffmpeg',['-loglevel','error','-y','-i',join(dir,'Taste-Mode.mp4'),'-vf','scale=1440:810:flags=lanczos',
-      '-c:v','libx264','-crf','21','-preset','fast','-c:a','copy','-movflags','+faststart',join(root,'src/assets/film/taste-mode.mp4')],{stdio:'inherit'})
+      '-c:v','libx264','-crf','23','-preset','fast','-c:a','copy','-movflags','+faststart',join(root,'src/assets/film/taste-mode.mp4')],{stdio:'inherit'})
     if((await once(web,'exit'))[0]!==0) throw Error('Web encode failed')
   }
 } finally {

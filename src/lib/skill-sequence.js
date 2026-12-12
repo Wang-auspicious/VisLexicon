@@ -5,13 +5,13 @@ const serif='"Anthropic Serif", Georgia, serif'
 const mix=(a,b,p)=>a+(b-a)*p
 export const skills=[
   ['mode','Taste Mode',32.72,'Help me shape a portfolio.'],
-  ['hunt','Search components',18.6,'Shader Lens Blur'],
+  ['hunt','Search components',18.6,'Before After Slider'],
   ['reframe','Explore the Atlas',62.88,'Input chip'],
   ['hone','Refine a detail',43.06,'Refine the attachment and send icons.'],
   ['blueprint','Inspect layers',58.27,'Show the layers of this composer.'],
   ['unslop','Edit the page',90.24,'Remove repeated labels from the collection.'],
   ['upgrade','Redesign a page',98.25,'Build an editorial homepage from these references.'],
-  ['rea','Study motion',66.65,'Trace the drawing of this icon.'],
+  ['rea','Study motion',66.65,'Study how the divider reveals the original photo.'],
   ['check','Compare the result',102.63,'Compare the two designs.'],
 ].map(([key,name,time,prompt])=>({command:'/taste-'+key,name,time,prompt}))
 
@@ -35,10 +35,10 @@ export function paintIcon(pen,name,x,y,size,progress=1,color=ink,weight=1.72){
   c.stroke(paths.get(name));c.restore()
 }
 
-export function commandChip(pen,x,y,w,h,text,f=1){
-  pen.rect(x,y,w,h,14-8*f,'#dff4f4')
+export function commandChip(pen,x,y,w,h,text,f=1,radius=6){
+  pen.rect(x,y,w,h,mix(14,radius,f),'#dff4f4')
   pen.layer(0,0,1,f,()=>{
-    pen.stroke(x,y,w,h,6,'#b1dcdd',.8)
+    pen.stroke(x,y,w,h,radius,'#b1dcdd',.8)
     paintIcon(pen,'sparkles',x+16,y+h/2,16,f,teal)
   })
   pen.type(text,x+12+17*f,y+h/2,15,serif,teal,'','left',-.01)
@@ -47,21 +47,34 @@ export function commandChip(pen,x,y,w,h,text,f=1){
 export function drawPolish(pen,o){
   const {ctx,layer,rect,stroke,plate,type,tile,title}=pen
   const {t,cy,cx,mobile,pop,step,show,art,input}=o
-  const bridge=step(30.24,31.73)
-  const enter=step(33.57,35.44)
-  const k=mobile?1.28:2.19
-  const width=mix(207,mobile?704:848,bridge)
-  const height=mix(207,187,bridge)
-  if(t<35.44){
-    const w=mix(width,k*560,enter),h=mix(height,k*174,enter)
-    layer(cx,cy,1,1-enter,()=>{
-      rect(-w/2,-h/2,w,h,mix(h/2,20*k,enter))
-      ctx.clip()
-      const src=art.search.rows[2].image
-      const r=1.4+.48*bridge
-      tile(src,-w*r/2,-h*r/2,w*r,h*r,0)
-      rect(-w/2,-h/2,w,h,0,'rgba(242,255,255,.53)')
-      layer(0,0,1,step(30.83,31.77),()=>title('Taste Mode',0,mix(135,0,bridge)-201*enter,mobile?93:120))
+  const enter=step(34.05,35.47)
+  const k=mobile?1.08:1.89
+  if(t<35.47){
+    const appear=pop(30.27,31.41)
+    const reveal=step(31.18,32.94)
+    const close=step(33.14,34.93)
+    layer(cx,cy,.72+.28*appear,appear*(1-enter),()=>{
+      const radius=mobile?60:112
+      const slots=skills.slice(1)
+      slots.forEach(({command},index)=>{
+        const angle=-Math.PI/2+index*Math.PI/4
+        const f=pop(31.01+index*.083,32.54+index*.083)*(1-close)
+        const w=mobile?216:341
+        const x=Math.cos(angle)*(mobile?283:641)*f
+        const y=Math.sin(angle)*(mobile?418:366)*f
+        if(f<=.08)return
+        layer(x,y,f,.96*f,()=>{
+          const shade=['#ddf0ed','#f0e8df','#e4e6f6','#e6efdf'][index%4]
+          rect(-w/2,-35,w,70,13,shade)
+          pen.center(command,0,1,mobile?24:35,ink)
+        },Math.sin(angle)*.064*(1-f))
+        o.hit(cx+x-w/2,cy+y-35,w,70,'skill',index+1)
+      })
+      const width=mix(248,mobile?485:711,appear)
+      const height=radius*1.5
+      rect(-width/2,-height/2,width,height,20,'#f5fdfc')
+      stroke(-width/2,-height/2,width,height,20,'#bcd8d8',1.4)
+      title('Taste Mode',0,0,(mobile?70:109)*(1-.08*reveal))
     })
   }
   if(t<33.57||input.editor)return
@@ -74,9 +87,9 @@ export function drawPolish(pen,o){
   const write=step(42.96,44.31)
   const zoom=k*(1+(mobile ? .06:.21)*focus)
   const h=174+76*attached
-  const x0=cx+focus*(mobile?0:47),y0=cy+(mobile?18:5)-focus*36
+  const x0=cx+focus*(mobile?0:47),y0=cy-focus*36
   const value=skills[0].prompt.slice(0,Math.floor(skills[0].prompt.length*write))
-  const exit=1-step(50.65,51.39)
+  const exit=t<50.81?1:0
   layer(x0,y0,zoom,enter*exit,()=>{
     ctx.translate(-280,-h/2)
     rect(0,0,560,h,6+14*ready,white)
@@ -129,7 +142,7 @@ export function drawPolish(pen,o){
 export function drawUpgrade(pen,o){
   const {layer,rect,type,center,tile,plate,ctx}=pen
   const {cx,cy,mobile,pop,show,step,input,hit,art,t,live}=o
-  const rise=pop(88.4,89.93),leave=step(104.11,105.51)
+  const rise=pop(88.4,89.93),leave=step(103.91,105.84)
   const w=mobile?736:1594,h=mobile?947:863
   const left=cx-w/2,top=cy-h/2+20
   const items=[art.works[12],art.works[0],art.works[3],art.works[4]]

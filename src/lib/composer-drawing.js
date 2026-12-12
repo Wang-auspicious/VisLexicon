@@ -41,19 +41,28 @@ function ruler(pen,viewport,t){
 
 export function drawComposerPlan(pen,o){
   const {ctx,layer,rect,stroke,plate,type,title,center,dot}=pen
-  const {cx,cy,mobile,t,step,pop,show,input,art,hit,live}=o
-  const {viewport,nodes}=art.plan
+  const {cx,cy,mobile,step,pop,show,input,art,hit,live}=o
+  const {viewport}=art.plan
   const {w,h}=viewport
-  const opacity=step(50.61,51.36)*(1-step(61.24,62.64))
+  const opacity=1-step(61.24,62.43)
   if(!opacity||input.editor)return
   const open=step(54.41,57.5)
   const filmSelect=show(58.18,59.06,60.52,61.5)
-  const amount=input.separation??(1-.27*show(59.5,60.44,60.66,61.55))
+  const amount=input.separation??1
+  const size=input.sendSize??(live?40:Math.round(40+8*step(58.6,59.23)))
+  const radius=Math.min(size/2,input.sendRadius??Math.round(20-(live?0:13)*step(59.2,59.81)))
+  const iconSize=input.sendIconSize??Math.round(24-(live?0:6)*step(59.9,60.46))
+  const nodes=art.plan.nodes.map(n=>{
+    if(n.id==='send')return {...n,x:523-size/2,y:137-size/2,w:size,h:size,radius}
+    if(n.id==='surface')return {...n,radius:input.surfaceRadius??20}
+    if(n.id==='command')return {...n,radius:input.chipRadius??6}
+    return n
+  })
   const spread=open*amount
   const selected=live?input.inspector:filmSelect>.5?'send':null
   const shift=live?(input.inspector?1:0):filmSelect
   const k=(mobile?1.08:1.89)*(1-(mobile ? .1:.245)*open)*(1-shift*(mobile ? .2:.18))
-  const x0=cx-(mobile?0:240)*shift,y0=cy+(mobile?23:20)-(mobile?178:0)*shift
+  const x0=cx-(mobile?0:240)*shift,y0=cy+(mobile?23:20)*open-(mobile?178:0)*shift
   const tilt=input.tilt??0
   const planes=nodes.map((n,i)=>{
     const a=(1-.182*open)*k,b=(-.205+.126*tilt)*open*k,c=.455*open*k,d=(1-.345*open)*k
@@ -63,7 +72,7 @@ export function drawComposerPlan(pen,o){
     return {n,point,apply:()=>ctx.transform(a,b,c,d,...point(0,0))}
   })
   layer(0,0,1,opacity,()=>{
-    if(!mobile||!shift)title('/taste-blueprint',x0,mobile?95:74,mobile?59:57)
+    if(!mobile||!shift)layer(x0,mobile?95:74,1,step(50.85,51.53),()=>title('/taste-blueprint',0,0,mobile?59:57))
     const guides=step(51.08,53.16)
     if(guides>0)layer(0,0,1,(1-open)*guides,()=>{
       planes[0].apply()
@@ -84,7 +93,7 @@ export function drawComposerPlan(pen,o){
       const active=selected===id||hover
       ctx.save()
       apply()
-      if(!n.layer)plate(0,0,w,h,20,.96)
+      if(!n.layer)plate(0,0,w,h,n.radius,.96)
       else if(open>0)layer(0,0,1,open,()=>{
         rect(0,0,w,h,12,active?'rgba(197,243,246,.56)':'rgba(217,245,247,.23)')
         stroke(0,0,w,h,12,active?blue:'#7eabad',active?1.65:.7)
@@ -95,21 +104,21 @@ export function drawComposerPlan(pen,o){
       })
       if(id==='field'){
         const value=input.placeholder||'Help me shape a portfolio.'
-        type(value.slice(0,46),x+3,y+16,19,serif,ink)
+        type(value.slice(0,46),x,y+15,input.promptSize??19,serif,ink)
       }
-      if(id==='command')commandChip(pen,x,y,nw,nh,input.command||'/taste-mode')
+      if(id==='command')commandChip(pen,x,y,nw,nh,input.command||'/taste-mode',1,n.radius)
       if(id==='attachment'&&input.showAttach!==false){
         dot(x+20,y+20,20,'#edf4f4')
-        paintIcon(pen,'paperclip',x+20,y+20,23)
+        paintIcon(pen,'paperclip',x+20,y+20,input.attachIconSize??23)
         paintIcon(pen,'at',x+65,y+20,22)
       }
       if(id==='send'){
-        const busy=input.isLoading??(filmSelect>.82&&t<60.14)
-        dot(x+20,y+20,20,input.disabled?'#b3c3c4':ink)
-        if(busy)layer(x+20,y+20,1,1,()=>{
+        const busy=input.isLoading
+        rect(x,y,nw,nh,radius,input.disabled?'#b3c3c4':ink)
+        if(busy)layer(523,137,1,1,()=>{
           ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,9,0,4.71);ctx.strokeStyle=white;ctx.stroke()
         },o.clock*5)
-        else paintIcon(pen,'arrow-up',x+20,y+20,24,1,white,2)
+        else paintIcon(pen,'arrow-up',523,137,iconSize,1,white,2)
       }
       contour(pen,n,pop(51.19+.36*n.layer,52.88+.36*n.layer),active?ink:blue,active?2:.82)
       ctx.restore()
@@ -137,17 +146,14 @@ export function drawComposerPlan(pen,o){
     if(!live&&filmSelect>0)layer(1580+258*(1-filmSelect),cy,1.5,filmSelect,()=>{
       plate(-150,-159,300,318,28,.97)
       type('Send',-126,-123,20)
-      for(const [i,label] of ['Loading','Disabled'].entries()){
-        const y=-63+i*54
-        const on=i===0&&t<60.14
-        type(label,-129,y,16)
-        rect(81,y-15,50,30,15,on?ink:'#e2e6e6')
-        dot(on?116:96,y,12,white)
+      const levels=[['Button size',size,32,48],['Corner radius',radius,0,24],['Icon size',iconSize,12,28]]
+      for(const [i,[label,value,min,max]] of levels.entries()){
+        const y=-81+i*69
+        rect(-131,y,262,49,10,'#edf0f0')
+        rect(-131,y,262*(value-min)/(max-min),49,10,'#cfdede')
+        type(label,-118,y+24,16)
+        type(value+' px',118,y+24,15,serif,ink,'','right')
       }
-      type('Drawing',-129,44,16)
-      rect(-131,71,262,44,10,'#edf0f0')
-      rect(-131,71,262*amount,44,10,'#d3dddd')
-      type('Separation',-118,93,15);type(amount.toFixed(2),118,93,14,serif,ink,'','right')
     })
   })
 }

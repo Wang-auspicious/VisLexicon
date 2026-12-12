@@ -1,4 +1,4 @@
-"""Render the film's 2,592-frame instrumental score and sound design with NumPy and SciPy.
+"""Render the film's 2,760-frame instrumental score and sound design with NumPy and SciPy.
 
 Run with Python 3.10+ from any directory. All sounds are synthesized here.
 """
@@ -12,7 +12,7 @@ from scipy.io import wavfile
 RATE = 48_000
 BEAT = 60 / 96
 BAR = BEAT * 4
-FRAMES = 2592 * (RATE // 24)
+FRAMES = 2760 * (RATE // 24)
 OUTPUT = Path(__file__).resolve().parents[2] / ".local" / "film" / "full-score.wav"
 TAU = 2 * np.pi
 rng = np.random.default_rng(96)
@@ -206,7 +206,7 @@ def compose():
             length = .74 if energy < .4 else (.46 if bright else .52)
             key(at+.017+BEAT*offset, note, length, level,
                 .2*np.sin(i*2.4+bar), bright)
-    # The wordmark takes the final three seconds, with no retrigger after landing.
+    # Resolve the main progression before the archive gathers.
     at = len(BARS)*BAR
     pulse(at, .70)
     bass(at+.012, 38, .91, .60, .08)
@@ -395,6 +395,21 @@ def site_and_wordmark():
     bass(104.62, 36, .39, .34, .63)
     brush(104.87, .102, .19, .213)
     droplet(105.14, 86, .33, .12)
+    for i, note in enumerate([50, 57, 62, 66, 69, 74]):
+        key(105.14+i*.275, note, 1.82, .28, (i-2)*.17, i>2)
+    for i in range(8):
+        page(105.14+i*.188, .45*np.cos(i*.785), .24)
+    for i,note in enumerate([47, 54, 59, 62, 66]):
+        key(107.58+i*.082,note,2.8,.27,(2-i)*.22)
+    bass(107.57,35,1.54,.37)
+    for i in range(6):
+        tap(108.29+i*.26,.19,.46*np.sin(i*1.22),1180-65*i)
+    sweep(109.18,1.68,.19,-.5)
+    click(110.81,.05)
+    for i,note in enumerate([38,45,54,61,66,74]):
+        key(111.64+i*.074,note,2.29,.35,(i-2)*.13,i>=4)
+    chime(112.52,81)
+
 
 
 def master():
@@ -411,7 +426,7 @@ def master():
     out = filtered(mix, 30, 17700)
     out = np.tanh(1.14 * out) * .76
     out[-2*RATE:] *= np.cos(np.linspace(0, np.pi/2, 2*RATE))[:, None] ** 2
-    assert out.shape == (5_184_000, 2) and np.isfinite(out).all()
+    assert out.shape == (FRAMES, 2) and np.isfinite(out).all()
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(OUTPUT, RATE, np.rint(out * 32767).astype("<i2"))
     print(f"{OUTPUT.name}  {FRAMES/RATE:.3f} s  peak {20*np.log10(abs(out).max()):.2f} dBFS")

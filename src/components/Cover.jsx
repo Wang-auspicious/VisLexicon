@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { chapters, galleryCamera } from '../lib/gallery-camera.js'
 import { createAquaLight } from '../lib/aqua-light.js'
-import { opticalSpecimen } from '../lib/optical-specimen.js'
+import ComponentCodeDetail from './ComponentCodeDetail.jsx'
+import comparison from '../assets/film/comparison.json'
+import folderUrl from '../assets/film/pocket.webp'
 import { skills } from '../lib/skill-sequence.js'
-import { atlasTerms } from '../lib/collection-film.js'
+import { atlasTerms,techniques,techniqueAt } from '../lib/collection-film.js'
 import FilmInspector from './FilmInspector.jsx'
 import PromptComposer from './PromptComposer.jsx'
 import gallery from '../assets/film/gallery.json'
@@ -14,7 +16,10 @@ import '../styles/cover.css'
 
 const film = new URL('../assets/film/taste-mode.mp4', import.meta.url).href
 const sites = import.meta.glob('../assets/film/gallery/*.webp', { eager:true, import:'default' })
-const posters = import.meta.glob('../assets/film/components/*.jpg', { eager:true, import:'default' })
+const demoUnit = {
+  id:comparison.id, nameEn:comparison.title, nameZh:comparison.title,
+  sourceUrl:comparison.sourceUrl, codeResource:{initialItem:comparison, sourceAvailable:true},
+}
 const resources = import.meta.glob('../assets/film/collection/*.{jpg,webp}',{eager:true,import:'default'})
 const START = chapters[0][0], END = chapters.at(-1)[0]
 const clamp = v => Math.max(0, Math.min(1, v))
@@ -34,9 +39,7 @@ function loadTextures() {
       ...work, image:await readImage(sites['../assets/film/gallery/'+work.file]),
     }))),
     Promise.all(collection.map(async row=>({...row,image:await readImage(resources['../assets/film/collection/'+row.file])}))),
-    Promise.all(search.rows.map(async row => ({
-      ...row, image:await readImage(posters['../assets/film/components/'+row.file]),
-    }))),
+    readImage(folderUrl),
     document.fonts.load('400 36px "Anthropic Serif"'),
     document.fonts.load('italic 400 36px "Anthropic Serif"'),
   ]).catch(error => { textures = null; throw error })
@@ -143,8 +146,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     else time+=(target-time)*speed
     const chapter=Math.max(0,chapters.findLastIndex(([at],i)=>time>=(i?(at+chapters[i-1][0])/2:0)))
     if(active!==chapter){
-      if(chapter===7)state.current.inspect('lens')
-      else if(chapter!==14&&chapter!==15)state.current.inspect(null)
+      if(chapter!==15&&chapter!==16)state.current.inspect(null)
       active=chapter
       screen.dataset.chapter=String(active)
       update(active)
@@ -163,6 +165,12 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     }
     lift+=((focus==='open'?1:0)-lift)*speed
     const editor=time>=48.51&&time<50.81
+    const detail=time>=25.6&&time<30.22
+    if(screen.dataset.detail!==String(detail)){
+      screen.dataset.detail=String(detail)
+      state.current.setDetail(detail)
+    }
+    if(editor)screen.style.setProperty('--editor-scale',String(zoom*(mobile?1.08:1.89)))
     if(screen.dataset.editor!==String(editor)){
       screen.dataset.editor=String(editor)
       state.current.toggleEditor(editor)
@@ -175,9 +183,13 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     ctx.translate(-W/2,-H/2)
     const {values,inspector}=state.current
     hits=draw(time,{live:true,lift,offset:x,vertical:y,drift,mobile,pointer:mouse,selected,clock,editor,
-      ...settings,...values,inspector,zoom,value:values.hoverStrength??opticalSpecimen.defaultValue})
+      ...settings,...values,inspector,zoom})
     ctx.restore()
     screen.dataset.time=time.toFixed(3)
+    if(chapter===22 && screen.dataset.slide!==String(techniqueAt(time))){
+      screen.dataset.slide=String(techniqueAt(time))
+      state.current.setSlide(techniqueAt(time))
+    }
     const action=find(mouse)?.action
     canvas.style.cursor=drag?'grabbing':action?'pointer':time<7.85?'grab':'default'
     if(time!==target||(!paused&&(time<9.5||(time>18&&time<30)||(time>85&&time<89)||(values.isLoading&&time>50&&time<62)))||Math.abs(x-mx)+Math.abs(y-my)>.005)request()
@@ -213,6 +225,11 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     request()
   }
   async function openResource(row) {
+    if(row.group==='image'){
+      const preview=art.collection.find(item=>item.href===row.href)
+      if(preview)state.current.setResource(preview)
+      return
+    }
     if(row.group==='skill'){
       const documents=await import('../data/design-documents.json').then(m=>m.default).catch(()=>[])
       if(!host.isConnected)return
@@ -231,15 +248,24 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     if(tap&&hit) {
       const i=hit.index
       switch(hit.action){
-        case 'feature':settings.subject=null;selected=i;jump(2);break
+        case 'feature':selected=i;jump(2);break
         case 'source':window.open(works[i].source,'_blank','noopener,noreferrer');break
-        case 'component':state.current.showStudy(art.search.rows[i]);break
+        case 'component':jump(art.search.rows[i].featured?8:Math.min(8,active+1));break
+        case 'skill':state.current.seek(skills[i].time);break
         case 'direction':settings.direction=i;break
         case 'layer':state.current.inspect(plan.nodes[i].id);break
         case 'resource':void openResource(art.collection[i]);break
+        case 'technique':{
+          const id=techniques[i][1]
+          void import('../data/presentation-resources.json').then(({default:rows})=>{
+            if(!host.isConnected||active!==22)return
+            if(rows.some(row=>row.id===id))window.location.hash='/ppt/'+id
+            else state.current.seek(techniques[(i+1)%techniques.length][2])
+          })
+          break
+        }
+        case 'system':void openResource({group:'skill',href:'/skills/design/skill-buildgreatproducts-design-system',source:'https://github.com/BuildGreatProducts/builder-os/blob/fb74cac0fc9d2d0ed920432ae64630b011029f9b/skills/design-system/SKILL.md'});break
         case 'compare':settings.compare=clamp((p.x-hit.x)/hit.w);state.current.setCompare(settings.compare);break
-        case 'filter':jump(i+4);break
-        case 'optical':if(time<25.95)jump(7);break
         case 'atlas':window.location.hash='/atlas/'+atlasTerms[i].key;break
         case 'library':jump(chapters.length);break
         default:jump(active+1)
@@ -251,9 +277,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
   function cancel(){drag=null;leave()}
   function manual(e){
     const {name,value}=e.detail
-    if(name==='subject')settings.subject=art.search.rows.find(r=>r.id===value)?.image
     if(name==='previous'||name==='next'){
-      settings.subject=null
       selected=(selected+works.length+(name==='next'?1:-1))%works.length
     }
     if(name==='compare')settings[name]=value
@@ -274,34 +298,35 @@ function mountStory(host,canvas,works,art,state,jump,update) {
   resize()
   return ()=>{
     io.disconnect();ro.disconnect();cancelAnimationFrame(frame)
-    draw.destroy()
     document.removeEventListener('visibilitychange',scroll)
     window.removeEventListener('scroll',scroll)
     for(const [key,fn] of Object.entries(events))canvas.removeEventListener(key,fn)
   }
 }
 
-function ComponentStudy({row,close,inspect}){
+function PromptStudy({item,close}){
   const ref=useRef(null)
+  const [copied,setCopied]=useState(false)
   useEffect(()=>{
-    const node=ref.current
-    node.showModal()
-    return ()=>node.close()
+    const el=ref.current
+    el.showModal()
+    return ()=>el.close()
   },[])
-  return <dialog ref={ref} className="cover-theater component-study" aria-label={row.name} onCancel={close}
-    onClick={e=>{if(e.target===e.currentTarget)close()}}>
-    <button type="button" aria-label="Close preview" onClick={close}>×</button>
-    <img src={posters['../assets/film/components/'+row.file]} alt={row.name}/>
-    <div className="study-caption">
-      <a href={row.url} target="_blank" rel="noreferrer">{row.name} · {row.library}</a>
-      <button type="button" onClick={inspect}>Try lens blur</button>
-    </div>
+  return <dialog ref={ref} className="prompt-study" onCancel={close}>
+    <img src={item.image.src} alt={item.title}/>
+    <section><button onClick={close} type="button" aria-label="Close prompt">×</button>
+    <h2>{item.title}</h2><p>{item.prompt}</p>
+    <button type="button" onClick={async()=>{
+      try{await navigator.clipboard.writeText(item.prompt);setCopied(true)}
+      catch{window.prompt('Copy prompt',item.prompt)}
+    }}>{copied?'Copied':'Copy prompt'}</button>
+    <a href={item.source} target="_blank" rel="noreferrer">Original source</a></section>
   </dialog>
 }
 
 function Composer({seek,values}) {
-  const [command,setCommand]=useState(null)
-  const [text,setText]=useState('')
+  const [command,setCommand]=useState(skills[0])
+  const [text,setText]=useState(skills[0].prompt)
   const [menu,setMenu]=useState('')
   const [reference,setReference]=useState(null)
   const [copied,copy]=useState('')
@@ -363,24 +388,27 @@ function Composer({seek,values}) {
   </div>
 }
 
-function SceneActions({chapter,jump,compare,setCompare,inspect,control}) {
+function SceneActions({chapter,jump,slide,seek,compare,setCompare,inspect,control}) {
   const action=(name,to)=><button type="button" className="story-action" onClick={()=>jump(to)}>{name}</button>
   if(!chapter)return <button type="button" className="story-open" onClick={()=>jump(1)}>Explore</button>
   if(chapter===1)return 'Drag to spin'
   if(chapter===2)return <button type="button" onClick={()=>control('next')}>Next website</button>
-  if(chapter>=4&&chapter<=6)return action(chapter===6?'Try the lens':'Refine search',chapter+1)
-  if(chapter===7)return <><button type="button" onClick={()=>inspect('lens')}>Adjust lens</button>
-    <a href={opticalSpecimen.sourceUrl} target="_blank" rel="noreferrer">Source</a></>
-  if(chapter>=9&&chapter<=12)return action('Try the composer',13)
-  if(chapter===13)return action('Inspect layers',15)
-  if(chapter===14||chapter===15)return <select aria-label="Inspect a layer" value="" onChange={e=>inspect(e.target.value)}>
+  if(chapter>=4&&chapter<=7)return action(chapter===7?'Open component':'Refine search',chapter+1)
+  if(chapter===8)return action('Taste Mode',9)
+  if(chapter>=10&&chapter<=13)return action('Try the composer',14)
+  if(chapter===14)return action('Inspect layers',15)
+  if(chapter===15||chapter===16)return <select aria-label="Inspect a layer" value="" onChange={e=>inspect(e.target.value)}>
     <option disabled value="">Inspect a layer</option>
     {plan.nodes.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}
   </select>
-  if(chapter===17||chapter===18)return <a href={'#/atlas/'+atlasTerms[chapter-17].key}>Open in Atlas</a>
-  if(chapter===26)return <label>Before<input aria-label="Compare page designs" type="range" min="0" max="1" step=".01"
+  if(chapter===18)return <a href={'#/atlas/'+atlasTerms[0].key}>Open in Atlas</a>
+  if(chapter===22)return <select aria-label="Slide technique" value={slide}
+    onChange={e=>seek(techniques[Number(e.target.value)][2])}>
+    {techniques.map(([name,id],i)=><option value={i} key={id}>{name}</option>)}
+  </select>
+  if(chapter===27)return <label>Before<input aria-label="Compare page designs" type="range" min="0" max="1" step=".01"
     value={compare} onChange={e=>{const v=e.target.valueAsNumber;setCompare(v);control('compare',v)}} />After</label>
-  if(chapter===27)return action('Replay',0)
+  if(chapter===chapters.length-1)return action('Replay',0)
   return action(chapters[chapter+1][1],chapter+1)
 }
 
@@ -388,14 +416,16 @@ export default function Cover({ obscured }) {
   const host=useRef(null), canvas=useRef(null)
   const [playing,setPlaying]=useState(false)
   const [chapter,setChapter]=useState(0)
+  const [slide,setSlide]=useState(0)
   const [status,setStatus]=useState('loading')
   const [paused,setPaused]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [editor,toggleEditor]=useState(false)
   const [compare,setCompare]=useState(.5)
-  const [study,showStudy]=useState(null)
+  const [resource,setResource]=useState(null)
+  const [detail,setDetail]=useState(false)
   const [inspector,inspect]=useState(null)
   const [values,setValues]=useState({})
-  const state=useRef({paused,blocked:false,toggleEditor,setCompare,showStudy,inspector,inspect,values})
+  const state=useRef({paused,blocked:false,toggleEditor,setCompare,setDetail,setSlide,seek,setResource,inspector,inspect,values})
   function control(name,value) {
     canvas.current?.dispatchEvent(new CustomEvent('study',{detail:{name,value}}))
   }
@@ -414,31 +444,34 @@ export default function Cover({ obscured }) {
     window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top+length*fraction(time),behavior:'instant'})
   }
   useEffect(()=>{
-    state.current={paused,blocked:playing||obscured||!!study,toggleEditor,setCompare,showStudy,inspector,inspect,values}
+    state.current={paused,blocked:playing||obscured,toggleEditor,setCompare,setDetail,setSlide,seek,setResource,inspector,inspect,values}
     control('resume')
-  },[playing,paused,obscured,study,inspector,values])
+  },[playing,paused,obscured,inspector,values])
   useEffect(()=>{
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
     const change=()=>setPaused(preference.matches)
     preference.addEventListener('change',change)
     let dispose,dead=false
-    loadTextures().then(([works,library,rows])=>{
+    loadTextures().then(([works,library,pocket])=>{
       if(dead)return
-      dispose=mountStory(host.current,canvas.current,works,{works,collection:library,plan,search:{...search,rows}},state,jump,setChapter)
+      dispose=mountStory(host.current,canvas.current,works,{works,collection:library,plan,search,pocket},state,jump,setChapter)
       setStatus('ready')
     }).catch(()=>{if(!dead)setStatus('error')})
     return ()=>{dead=true;dispose?.();preference.removeEventListener('change',change)}
   },[])
   return <section ref={host} className="cover" data-front="true" data-state={status} lang="en" aria-label="Interactive film">
     <div className="story-screen">
-      <Light paused={paused||obscured||playing||!!study} />
+      <Light paused={paused||obscured||playing} />
       <h1 className={status==='ready'?'sr-only':'story-fallback'}>Find your next idea.</h1>
       <canvas className="story-canvas" ref={canvas} aria-label="Scroll to move through the film. Drag the gallery, filter components and inspect a live composer." />
+      {detail&&<div className="film-detail">
+        <ComponentCodeDetail embedded unit={demoUnit} en onClose={()=>jump(7)}/>
+      </div>}
       {editor&&<Composer seek={seek} values={values} />}
       {inspector&&<FilmInspector layer={inspector} values={values}
         onChange={(name,value)=>setValues(previous=>({...previous,[name]:value}))} onClose={()=>inspect(null)} />}
       <div className="story-tools">
-        <button type="button" className="cover-watch" onClick={()=>setPlaying(true)}><i aria-hidden="true" /> Watch film <time dateTime="PT108S">1:48</time></button>
+        <button type="button" className="cover-watch" onClick={()=>setPlaying(true)}><i aria-hidden="true" /> Watch film <time dateTime="PT115S">1:55</time></button>
         <div className="story-controls">
           <button type="button" aria-label="Previous scene" onClick={()=>jump(chapter-1)} disabled={!chapter}>Back</button>
           <select aria-label="Choose scene" value={chapter} onChange={e=>jump(Number(e.target.value))}>
@@ -452,9 +485,9 @@ export default function Cover({ obscured }) {
         <button type="button" className="cover-pause" aria-label={paused?'Play motion':'Pause motion'} onClick={()=>setPaused(!paused)}>
           <i className={paused?'cover-resume':''} aria-hidden="true" />
         </button>
-        <SceneActions inspect={inspect} compare={compare} setCompare={setCompare} chapter={chapter} jump={jump} control={control} />
+        <SceneActions slide={slide} seek={seek} inspect={inspect} compare={compare} setCompare={setCompare} chapter={chapter} jump={jump} control={control} />
       </div>
-      {study&&<ComponentStudy row={study} close={()=>showStudy(null)} inspect={()=>{control('subject',study.id);showStudy(null);jump(7)}} />}
+      {resource&&<PromptStudy item={resource} close={()=>setResource(null)}/>}
       {playing&&<Film close={()=>setPlaying(false)}/>}
     </div>
   </section>

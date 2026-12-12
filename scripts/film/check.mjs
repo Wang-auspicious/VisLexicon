@@ -9,7 +9,7 @@ const readJson=async name=>JSON.parse(await readFile(new URL('../../src/assets/f
 const plan=await readJson('composer-plan')
 const samples=await readJson('component-index')
 const resources=await readJson('collection/index')
-assert.deepEqual([0,1,2].map(level=>filterSelection(samples.rows,level).length),[12,5,1])
+assert.deepEqual([0,1,2,3].map(level=>filterSelection(samples.rows,level).length),[20,9,6,1])
 await mkdir('.local/film',{recursive:true})
 const browser=await chromium.launch({channel:process.env.FILM_BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 try{
@@ -51,25 +51,31 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   }
   console.log(name,'orbit and fonts OK')
   const mobile=name!=='desktop'
-  for(const i of [2,3,4,5,6,7]){
-    await jump(i);await shot('shot'+i)
-    if(i===4){
-      await p.mouse.click(...await locate(mobile?158:340,365))
-      await p.locator('.component-study img').waitFor()
-      await button('Close preview').click()
-    }
-  }
-  const strength=p.getByLabel('Hover strength',{exact:true})
-  await strength.press('End')
-  assert.equal(await strength.inputValue(),'1')
-  await button('Close inspector').click()
-  await p.mouse.move(width*.46,height*.43)
-  await shot('focus')
-  console.log(name,'lens OK')
-  for(const i of [8,9,10,11,12,13]){await jump(i);await shot('shot'+i)}
+  for(const i of [2,3,4,5,6,7,8]){await jump(i);await shot('shot'+i)}
+  const detail=p.locator('.film-detail')
+  const frame=detail.frameLocator('iframe')
+  const slider=frame.locator('[role=slider]')
+  await slider.waitFor()
+  await shot('detail')
+  assert.ok(await p.locator('.story-tools').evaluate(el=>{
+    const box=document.querySelector('.film-detail .dtl-side').getBoundingClientRect()
+    return box.bottom<=el.getBoundingClientRect().top && getComputedStyle(el).color==='rgb(16, 39, 42)'
+  }))
+  const position=detail.getByLabel('Divider position',{exact:true})
+  await position.press('End')
+  await p.waitForFunction(()=>document.querySelector('.film-detail .dtl-range').value==='100')
+  await slider.press('Home')
+  await p.waitForFunction(()=>document.querySelector('.film-detail .dtl-range').value==='0')
+  await detail.getByRole('tab',{name:'Code',exact:true}).click()
+  await detail.locator('.cv-toggle').nth(2).click()
+  await detail.getByText(/BeforeAfterSliderProps/).first().waitFor()
+  await shot('code')
+  await detail.getByRole('tab',{name:'Preview',exact:true}).click()
+  console.log(name,'source and slider OK')
+  for(const i of [9,10,11,12,13,14]){await jump(i);await shot('shot'+i)}
   const prompt=p.getByRole('textbox',{name:'Prompt',exact:true})
   assert.equal(await prompt.getAttribute('placeholder'),'Ask anything')
-  assert.equal(await prompt.inputValue(),'')
+  assert.ok((await prompt.inputValue()).length>0)
   await prompt.fill('/')
   assert.equal(await p.locator('.skill-menu button').count(),9)
   await shot('commands')
@@ -81,7 +87,7 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
       const root=el.getBoundingClientRect()
       return [el,...['textarea','.skill-chip','.prompt-composer__attach','.prompt-composer__send'].map(s=>el.querySelector(s))].map(node=>{
         const r=node.getBoundingClientRect()
-        return [r.x-root.x,r.y-root.y,r.width,r.height].map(Math.round)
+        return [r.x-root.x,r.y-root.y,r.width,r.height].map(x=>Math.round(x*560/root.width))
       })
     })
     assert.deepEqual(geometry,plan.nodes.map(n=>[n.x,n.y,n.w,n.h]))
@@ -89,8 +95,8 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   await button('Add site reference').click()
   await p.locator('.skill-menu button').first().click()
   await shot('edit')
-  await jump(14);await shot('ruler')
-  await jump(15);await shot('layers')
+  await jump(15);await shot('ruler')
+  await jump(16);await shot('layers')
   const select=p.getByLabel('Inspect a layer',{exact:true})
   const panel=p.locator('.film-inspector')
   for(const [key,x,y] of (mobile?
@@ -108,6 +114,10 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   assert.equal(await panel.getAttribute('data-layer'),'send')
   console.log(name,'direct activation',await panel.getAttribute('data-layer'))
   await panel.waitFor()
+  for(const label of ['Button size','Corner radius','Icon size']){
+    const range=panel.getByLabel(label,{exact:true})
+    await range.press(label==='Corner radius'?'Home':'End')
+  }
   await p.getByRole('switch',{name:'Loading'}).click()
   await shot('send')
   const sep=p.getByLabel('Separation',{exact:true})
@@ -118,9 +128,16 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   await shot('field')
   await button('Close inspector').click()
   console.log(name,'composer and layers OK')
-  for(const i of [16,17,18,19,20,21,22,23,24,25,26]){
+  for(const i of [17,18,19,20,21,22,23,24,25,26,27]){
     await jump(i)
     await shot('shot'+i)
+    if(i===22){
+      for(const [index,t] of [80.78,82.74,84.56].entries()){
+        await p.getByLabel('Slide technique').selectOption(String(index))
+        await settle(t)
+        await shot('technique'+index)
+      }
+    }
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   }
   const compare=p.getByLabel('Compare page designs')
@@ -136,7 +153,9 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   await p.mouse.move(width*.33,height*.5,{steps:5})
   await p.mouse.up()
   assert.ok(Number(await compare.inputValue())>0&&Number(await compare.inputValue())<.5)
-  await jump(27)
+  await jump(28)
+  await shot('archive')
+  await jump(29)
   await shot('outro')
   assert.deepEqual(errors,[])
   console.log('Scenes OK',name)
@@ -154,7 +173,7 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   }
   await p.locator('.cover-browse').click()
   assert.ok(Math.abs(await p.locator('#library').evaluate(el=>el.getBoundingClientRect().top-document.querySelector('.nav').offsetHeight))<5)
-  assert.equal(resources.length,12)
+  assert.ok(resources.every(row=>row.prompt&&row.href))
   await p.close()
 }
 }finally{await browser.close()}

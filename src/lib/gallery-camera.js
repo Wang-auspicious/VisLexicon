@@ -1,20 +1,22 @@
 import { createAquaLight } from './aqua-light.js'
-import { createOpticalSpecimen, opticalSpecimen } from './optical-specimen.js'
+import { drawSearch,filterSelection } from './photo-search.js'
+export {filterSelection}
 import { drawComposerPlan } from './composer-drawing.js'
 
-import { drawPolish, drawUpgrade, paintIcon } from './skill-sequence.js'
+import { drawPolish, drawUpgrade } from './skill-sequence.js'
 import { drawCollection } from './collection-film.js'
 
-export const duration = 108
+export const duration = 115
 export const chapters = [
   [2.28,'Inspiration'],
   [6.48,'Curation'],
   [10,'Website'],
-  [13.24,'Library'],
-  [18.6,'Explore effects'],
-  [21.85,'Light'],
-  [24.75,'Lens'],
-  [28.03,'Lens settings'],
+  [13.24,'Components'],
+  [17.99,'Photo galleries'],
+  [20.28,'Two edits'],
+  [22.57,'Image slider'],
+  [24.75,'Before & after'],
+  [28.03,'Details'],
   [32.72,'Taste Mode'],
   [36.28,'New prompt'],
   [39.44,'Command'],
@@ -24,17 +26,18 @@ export const chapters = [
   [53.6,'Blueprint'],
   [58.27,'Layers'],
   [62.88,'Atlas'],
-  [66.65,'Stroke drawing'],
-  [70.45,'Typography'],
+  [66.65,'Photo slider'],
+  [70.45,'Zoom in'],
   [74.33,'Image prompts'],
   [78.17,'Images'],
   [82.34,'Slides'],
-  [86.45,'Skills'],
+  [87.47,'Design skills'],
   [90.24,'Page draft'],
   [94.08,'Page layout'],
   [98.25,'Selected work'],
   [102.63,'Compare'],
-  [106.62,'Taste'],
+  [107.65,'Your collection'],
+  [113.5,'Taste Mode'],
 ]
 const ink='#10272a', teal='#07696f'
 const white='#fff', subtle='#506668'
@@ -45,20 +48,14 @@ const clamp=n=>Math.min(1,Math.max(n,0))
 const ease=k=>k*k*(3-2*k)
 
 
-export function filterSelection(rows,level) {
-  if(level===0)return rows
-  const library=rows.filter(r=>r.group==='Optics')
-  return level===1 ? library : library.filter(r=>r.id===opticalSpecimen.id)
-}
-
 // Cache actual glyph samples. Each particle follows a stable path so reversing
 // the scroll reconstructs the same letter, including its counters.
 function mistTitle() {
   const mask=document.createElement('canvas')
   mask.width=620; mask.height=196
   const m=mask.getContext('2d',{willReadFrequently:true})
-  m.fillStyle=ink; m.font='165px '+serif; m.textAlign='center'; m.letterSpacing='-7px'
-  m.fillText('Library',310,145)
+  m.fillStyle=ink; m.font='115px '+serif; m.textAlign='center'; m.letterSpacing='-7px'
+  m.fillText('Components',310,145,595)
   const data=m.getImageData(0,0,620,196).data
   const seeds=[]
   for(let y=0;y<196;y+=2)for(let x=0;x<620;x+=2){
@@ -85,12 +82,7 @@ function mistTitle() {
 export function galleryCamera(ctx,works,art) {
   const hits=[]
   const water=createAquaLight()
-  let specimen
-  function getOptic(){
-    if(specimen===undefined)specimen=createOpticalSpecimen()
-    return specimen
-  }
-  const subsets=[0,1,2].map(i=>filterSelection(art.search.rows,i))
+  const subsets=[0,1,2,3].map(i=>filterSelection(art.search.rows,i))
   const dissolve=mistTitle()
   const work=i=>works[(i+works.length)%works.length]
   function layer(x,y,s,alpha,fn,angle=0) {
@@ -179,40 +171,44 @@ export function galleryCamera(ctx,works,art) {
     }
     const options={t,clock,mobile,W,H,cx,cy,step,pop,show,hit,input,art,live,pointer}
     if(!live)water(ctx,W,H,t,.58+.14*Math.cos(.39*t))
-    const {rows}=art.search
     const fly=step(2.9,4.74),zoom=step(7.86,9.57)
     const form=step(10.58,12.18)
     const orbitMotion=tau*step(2.65,5.12)+.119*(Math.min(8.45,t)-5.12)+drift
+    function archive(fold,opacity,scale){
+      const idle=clock*.92
+      const lift=input.lift||0
+      layer(cx+offset*24,cy-(mobile?60:38)+Math.sin(idle)*10,scale,opacity,()=>{
+        const fan=(1-fold)*(.84+lift*.31)
+        const swing=.025*Math.sin(idle)+offset*.07
+        ctx.drawImage(art.pocket,-342,-199,684,479)
+        const prints=[work(12),work(3),work(0)]
+        for(const [i,row] of prints.entries()){
+          const side=[-1,1,0][i]
+          const x=side*(115+75*fan)+offset*18*i
+          const y=36-(146+(i===2?40:8)+Math.sin(idle+2*i)*10)*fan
+          layer(x,y,1,1,()=>{
+            plate(-175,-114,350,228,12)
+            tile(row.image,-169,-108,338,203,7)
+          },side*(.07+.17*fan))
+        }
+        ctx.save()
+        ctx.translate(0,278)
+        ctx.transform(1.055,0,swing,.72-.17*lift-.08*fan,0,0)
+        ctx.drawImage(art.pocket,-340,-471,680,478)
+        type('taste-mode',-252,-120,62,serif,'#164c51','bold','left',-.052)
+        mark(194,-143,63)
+        ctx.restore()
+      },-.027+Math.sin(idle)*.021+vertical*.018)
+    }
     if(t<12.65){
       const count=mobile?8:12
       const frame=work(selected)
-      const fan=step(.12,1.9)
-      const idle=clock*.97
-      const prints=[work(12),work(11),work(0),work(4),work(3)]
-      const countIn=mobile?3:5
-      const size=mobile?412:543
-      const cY=cy-(mobile?108:64)
-      if(t<4.8){
-        const hover=live&&hit(cx-(mobile?388:781),cY-305,mobile?776:1562,682,'open')
-        const lift=input.lift??Number(!!hover)
-        for(let n=countIn-1;n>=0;n--){
-          const i=[0,-1,1,-2,2][n],side=Math.sign(i),off=Math.abs(i)
-          const spread=fan*(1+lift*.125)
-          const w=size*(1-off*.062)
-          const h=w*.562
-          const intro=pop(.05+n*.064,1.34+n*.11)
-          const a=Math.sin(idle+n)*.017+spread*i*.113+vertical*.026
-          const x=cx+i*(mobile?157:253)*spread+offset*(52-14*off)
-          const y=cY+off*off*(mobile?58:28)*fan+Math.sin(idle*1.45+n)*12+vertical*(45-11*off)-lift*(60-off*34)
-          const out=step(2.88+.061*n,3.93+.074*n)
-          layer(x,y+92*(1-intro)-85*out,(.76+.24*intro)*(1-.45*out),intro*(1-out),()=>{
-            const r=12+(1-intro)*h*.48
-            plate(-w/2-7,-h/2-7,w+14,h+14,r+5)
-            tile(prints[(n+2)%5].image,-w/2,-h/2,w,h,r)
-          },a+out*side*.43)
-        }
-        layer(cx,cy+(mobile?248:317)+47*(1-fan),1,pop(.46,1.54)*(1-step(2.85,3.62)),()=>{
-          title('Find your next idea.',0,0,mobile?70:98)
+      if(t<4.6){
+        if(live)hit(cx-405,cy-415,810,710,'open')
+        const rise=pop(0,1.24)
+        archive(1-step(.31,2.12),rise*(1-step(2.94,3.91)),(mobile?1.02:1.15)*(.81+.19*rise))
+        layer(cx,cy+(mobile?332:380),1,pop(.66,1.95)*(1-step(2.85,3.57)),()=>{
+          title('Find your next idea.',0,0,mobile?72:91)
         })
       }
       if(t>2.9){
@@ -263,116 +259,41 @@ export function galleryCamera(ctx,works,art) {
       const rise=pop(11.86,13.18),smoke=step(13.56,16.81)
       layer(cx,cy+86*(1-rise)-smoke*302,(mobile ? .92:1.12)*(.58+.42*rise),rise*(1-step(16.56,16.95)),()=>dissolve(ctx,smoke))
     }
-    const search=pop(15.69,17.35)
-    const choose=step(24.94,26.46)
-    const refine=step(19.48,21.24),narrow=step(22.79,24.28)
-    const level=t<20.54?0:t<23.76?1:2
-    const barY=mobile?135:134,barW=mobile?756:1494
-    const phrases=['Show me an effect',' that bends light',' like a lens under my cursor.']
-    const phrase=phrases.map((v,i)=>v.slice(0,Math.floor(v.length*step([16.06,19.23,22.26][i],[17.56,20.68,23.88][i])))).join('')
-    if(t>15.69&&t<30.86){
-      const top=barY+mix(261,0,search)
-      layer(cx,top,.72+.28*search,search*(1-choose),()=>{
-        const h=mobile?172:118
-        plate(-barW*.5,-h/2,barW,h,h*.32,.97)
-        paintIcon(pen,'search',-barW*.5+62,0,50,1,ink)
-        const words=mobile&&phrase.length>34?[phrase.slice(0,34),phrase.slice(34).trim()]:[phrase]
-        for(const [j,str] of words.entries()){
-          const py=(j-(words.length-1)/2)*46
-          const length=type(str,-barW*.5+114,py,mobile?32:42)
-          if(j===words.length-1&&Math.cos(t*8)>.02)rect(-barW*.5+118+length,py-21,2,42,0,teal)
-        }
-      })
-      if(choose<.25)hit(cx-barW*.5,top-65,barW,130,'filter',Math.min(2,level+1))
-      function slot(row,stage){
-        const group=subsets[stage]
-        const i=group.indexOf(row)
-        if(i<0)return null
-        const cols=mobile?[3,2,1][stage]:[4,3,1][stage]
-        const w=mobile?[233,351,732][stage]:[398,503,1048][stage]
-        const h=w*(mobile?[.56,.5,.69][stage]:.47)+(mobile?49:56)
-        const n=Math.min(cols,group.length)
-        const rowSize=Math.min(n,group.length-Math.floor(i/cols)*cols)
-        const x=cx+(i%cols-(rowSize-1)/2)*(w+(mobile?17:26))
-        const y=(mobile?270:230)+Math.floor(i/cols)*(h+22)+h/2+[0,26,55][stage]
-        return {x,y,w,h}
-      }
-      const renderOrder=rows.map((row,i)=>({row,i})).sort((a,b)=>+(a.row.id===opticalSpecimen.id)-+(b.row.id===opticalSpecimen.id))
-      for(const {row,i} of renderOrder){
-        const a=slot(row,0),b=slot(row,1)??a,c=slot(row,2)??b
-        const value=key=>mix(mix(a[key],b[key],refine),c[key],narrow)
-        const enter=pop(17.01+i*.077,17.7+i*.077)
-        const chosen=row.id===opticalSpecimen.id
-        const alpha=enter*(subsets[1].includes(row)?1:(1-refine)**2)*(chosen?1:(1-narrow)**2)
-        if(alpha<.01)continue
-        const x=value('x'),y=value('y')+(1-enter)*106
-        const w=value('w'),h=value('h')
-        const hover=alpha>.7&&live&&choose<.4&&hit(x-w/2,y-h/2,w,h,chosen?'optical':'component',i)
-        const scale=(.72+.28*enter)*(hover&&choose<.1?1.034:1)
-        const open=input.inspector==='lens'
-        const side=mobile?0:live?(open?Math.min(550,340/(input.zoom||1)):0):448
-        const pw=mix(w,mobile?764:Math.min(1516,1760-side),choose)
-        const ph=mix(h,mobile?737:839,choose)
-        const shutter=step(29.24,30.75)
-        const destY=mix(y,cy-(mobile?117:0),choose)
-        const destX=x-side/2*choose
-        const u=pointer&&live?{x:clamp((pointer.x-destX)/pw+.5),y:clamp((pointer.y-destY)/ph+.5)}:{x:.53+.19*Math.sin((live?clock:t)*1.5),y:.49+.19*Math.cos((live?clock:t)*1.33)}
-        const val=input.value??mix(.3,.86,step(26.63,28.43))
-        layer(mix(destX,cx,shutter),mix(destY,cy,shutter),scale,alpha*(1-step(30.28,30.85)),()=>{
-          const bar=mix(mobile?45:54,80,choose)
-          const height=ph-bar
-          const origin=-ph/2
-          if(shutter>0){
-            const r=mix(pw,208,shutter),v=mix(ph,208,shutter)
-            rect(-r/2,-v/2,r,v,shutter*Math.min(r,v)/2)
-            ctx.clip()
-          }
-          plate(-pw/2,origin,pw,ph,18)
-          ctx.save()
-          rect(-pw/2,origin,pw,height,16)
-          ctx.clip()
-          if(chosen){
-            const optic=getOptic()
-            if(optic)optic.draw(ctx,-pw/2,origin,pw,height,live?clock:t,val,u,input.subject??work(selected).image)
-            else tile(row.image,-pw/2,origin,pw,height,8)
-          }else{
-            const focus=['Apple Watch Ultra','Liquid Glass Card','Flight Status Card','Liquid Orb','Anatomy Spot Plate Figure','Stacked Pages Variant','Marbled Paper'].includes(row.name)
-            const factor=focus?Math.min(pw/row.image.width,height/row.image.height):Math.max(pw/row.image.width,height/row.image.height)
-            const iw=row.image.width*factor*(focus?1:1.19),ih=row.image.height*factor*(focus?1:1.19)
-            if(focus)ctx.drawImage(row.image,0,0,1,1,-pw/2,origin,pw,height)
-            ctx.drawImage(row.image,-iw/2,origin+(height-ih)/2,iw,ih)
-          }
-          ctx.restore()
-          const caption=row.name.replace('Anatomy Spot Plate Figure','Spot Plate').replace('Stacked Pages Variant','Stacked Pages')
-          type(caption,-pw/2+13,ph/2-bar*.48,mix(mobile?21:24,39,choose),serif,ink)
-          if(!mobile||pw>470)type(row.library.replace('wheresryan22/anatomy','Anatomy').replace('Codecademy/gamut','Gamut'),pw/2-18,ph/2-bar*.48,mix(19,30,choose),serif,subtle,'','right')
-          if(hover&&choose<.5)stroke(-pw/2,origin,pw,ph,21,teal,3)
-        })
-        if(chosen&&choose>.1&&!live)layer(1619+310*(1-choose),cy,1.43,choose*(1-step(28.97,29.72)),()=>{
-          plate(-150,-96,300,192,28,.95)
-          type('Shader Lens Blur',-129,-61,19)
-          type('Cult UI',-129,-34,15,serif,subtle)
-          rect(-131,5,262,44,10,'#eef0f0')
-          rect(-131,5,val*262,44,10,'#d5dada')
-          type('Hover strength',-118,27,15)
-          type(val.toFixed(2),118,27,14,serif,ink,'','right')
-        })
-      }
-    }
+    if(t>14.9&&t<30.9)drawSearch(pen,options,subsets)
     if(t>30.27&&t<51.45)drawPolish(pen,options)
     if(t>50.61&&t<62.66)drawComposerPlan(pen,options)
     if(t>=61.31&&t<89.54)drawCollection(pen,options)
     if(t>88.31&&t<105.58)drawUpgrade(pen,options)
-    if(t>105.18){
-      const land=pop(105.18,106.77)
-      layer(cx,cy,(.75+.25*land)*(mobile ? .98:1.44),land,()=>{
+    if(t>103.74){
+      const grow=step(103.74,105.84)
+      const gather=step(107.32,110.75)
+      const fade=1-step(110.86,112.29)
+      const spread=grow*(1-gather)
+      const sources=[art.works[12],art.collection[2],art.works[4],art.collection[1],art.works[3],art.collection[0],art.works[0],art.collection[3]]
+      for(const [i,row] of sources.entries()){
+        const a=i*tau/sources.length+.16*clock
+        const p=pop(103.75+i*.14,105.96+i*.14)
+        const x=cx+Math.cos(a)*spread*(mobile?304:714)
+        const y=cy+Math.sin(a)*spread*(mobile?430:331)
+        const w=(mobile?154:269)*(1-.57*gather)
+        const h=w*(i%2 ? .99:.59)
+        layer(x,y+160*(1-p),p,fade*p,()=>{
+          tile(row.image,-w/2,-h/2,w,h,8,18)
+        },Math.sin(a)*.16+gather*.35)
+      }
+      const seal=pop(106.71,108.43)
+      archive(gather,seal*fade,(mobile ? .48:.68)*seal)
+      layer(cx,cy+178,1,show(105.72,106.94,108.28,109.32),()=>{
+        title('Your collection',0,0,mobile?42:56)
+      })
+      const land=pop(111.55,113.28)
+      layer(cx,cy,land*(mobile ? .98:1.44),land,()=>{
         mark(-275,-40,99,true)
         type('taste-mode',-174,0,98,serif,ink,'bold','left',-.053)
       })
-      if(live)hit(0,0,W,H,'library')
+      if(live&&land>.7)hit(0,0,W,H,'library')
     }
     return hits
   }
-  draw.destroy=()=>specimen?.destroy()
   return draw
 }

@@ -136,7 +136,7 @@ function CodeSection({ id, title, content, open, setOpen, children, tools, copie
   const numbered = id !== 'install'
   const highlighted = useMemo(() => enabled ? highlightCode(String(content ?? '')).map((token, index) => token.kind ? <span className={`hl-${token.kind}`} key={index}>{token.text}</span> : token.text) : null, [content, enabled])
   const lineNumbers = useMemo(() => enabled ? Array.from({ length: String(content ?? '').split('\n').length }, (_, index) => index + 1).join('\n') : '', [content, enabled])
-  return <section className="cv-sec" data-open={open ? 'true' : undefined}><header className="cv-bar"><button className="cv-toggle" type="button" aria-expanded={open} onClick={() => { setVisited(true); setOpen(open ? null : id) }}><Glyph className="cv-chev" name="chevron" size={15}/><h3 className="cv-h">{title}</h3></button><div className="cv-tools">{open && tools}<button className="cv-copy" type="button" title={copied === id ? 'Copied' : 'Copy'} aria-label={`Copy ${title}`} onClick={() => copy(id, content)}><Glyph name={copied === id ? 'check' : 'copy'} size={16}/></button></div></header><div className="cv-body" aria-hidden={!open}><div className="cv-inner"><div className="cv-box" data-numbered={numbered ? 'true' : undefined}>{numbered && <pre className="cv-lines" aria-hidden="true">{lineNumbers}</pre>}<pre className="cv-src"><code>{highlighted}</code></pre></div>{children}</div></div></section>
+  return <section className="cv-sec" data-open={open ? 'true' : undefined}><header className="dtl-code-bar"><button className="cv-toggle" type="button" aria-expanded={open} onClick={() => { setVisited(true); setOpen(open ? null : id) }}><Glyph className="cv-chev" name="chevron" size={15}/><h3 className="cv-h">{title}</h3></button><div className="cv-tools">{open && tools}<button className="cv-copy" type="button" title={copied === id ? 'Copied' : 'Copy'} aria-label={`Copy ${title}`} onClick={() => copy(id, content)}><Glyph name={copied === id ? 'check' : 'copy'} size={16}/></button></div></header><div className="cv-body" aria-hidden={!open}><div className="cv-inner"><div className="cv-box" data-numbered={numbered ? 'true' : undefined}>{numbered && <pre className="cv-lines" aria-hidden="true">{lineNumbers}</pre>}<pre className="cv-src"><code>{highlighted}</code></pre></div>{children}</div></div></section>
 }
 
 // Keep the iframe and its drawing buffer at the final size throughout the transition.
@@ -146,7 +146,7 @@ function fitToCard(element, from, to) {
   element.style.transform = 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + from.width / width + ',' + from.height / height + ')'
 }
 
-export default function ComponentCodeDetail({ unit, en, onClose }) {
+export default function ComponentCodeDetail({ unit, en, onClose, embedded = false }) {
   const { theme } = useStore()
   const initial = unit.codeResource?.initialItem ?? unit.codeResource ?? unit
   const [item, setItem] = useState(initial), [values, setValues] = useState(() => defaultsOf(controlsOf(initial)))
@@ -228,13 +228,17 @@ export default function ComponentCodeDetail({ unit, en, onClose }) {
     const receive = event => {
       if (event.source !== iframe.current?.contentWindow) return
       if (event.data?.type === 'vislexicon:usage' && typeof event.data.usage === 'string' && event.data.usage.length < 100000) setUsage(event.data.usage)
+      if (embedded && event.data?.type === 'film:position' && Number.isFinite(event.data.value)) {
+        setValues(current => ({ ...current, value: Math.round(event.data.value) }))
+      }
       if (event.data?.type === 'vislexicon:ready') { setReady(true); setPreviewError(false) }
       if (event.data?.type === 'vislexicon:error') { setPreviewError(true); setReady(false) }
       if (event.data?.type === 'vislexicon:escape') closeAction.current?.()
     }
     addEventListener('message', receive); return () => removeEventListener('message', receive)
-  }, [])
+  }, [embedded])
   useEffect(() => {
+    if (embedded) return
     const previous = document.activeElement, overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'; shell.current?.querySelector('.dtl-x')?.focus({ preventScroll: true, focusVisible: false })
     const key = event => {
@@ -247,7 +251,7 @@ export default function ComponentCodeDetail({ unit, en, onClose }) {
     }
     document.addEventListener('keydown', key)
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', key); if (previous?.isConnected) previous.focus?.() }
-  }, [])
+  }, [embedded])
   const change = (key, value) => { cue(sound); setValues(current => ({ ...current, [key]: value })) }
   const toggleSaved = () => { try { setSaved(toggleComponentSave({ ...unit, nameZh: localized(item.title, false) || unit.nameZh, nameEn: localized(item.title, true) || unit.nameEn, descriptionZh: localized(item.description, false) || unit.descriptionZh, descriptionEn: localized(item.description, true) || unit.descriptionEn, previewUrl: poster, sourceUrl })); cue(sound) } catch { setCopied('error') } }
   const addToBench = () => { try { const part = addComponentToPlayground({ item, unit, values }); cue(sound); navigate(`#/playground?part=${encodeURIComponent(part.id)}`) } catch (error) { setAddError(String(error.message ?? error)) } }
@@ -255,9 +259,9 @@ export default function ComponentCodeDetail({ unit, en, onClose }) {
   const download = () => saveFile(`${item.id ?? unit.id}.json`, JSON.stringify({ sourceUrl, sourceName: item.sourceName ?? item.source?.site, commit: item.commit ?? item.source?.commit, license, dependencies: item.dependencies ?? [], registryDependencies: item.registryDependencies ?? [], files: item.files ?? [], reconstructionPrompt: item.reconstructionPrompt ?? unit.reconstructionPrompt }, null, 2), 'application/json;charset=utf-8')
   const prompt = [t(`使用「${title}」，保留来源与许可。`, `Use “${title}” and preserve its source and license.`), sourceUrl, install, usage, shot && (item.reconstructionPrompt ?? unit.reconstructionPrompt), ...files.map(source => `--- ${source.path} ---\n${source.content}`)].filter(Boolean).join('\n\n')
   const actualUsage = usage || JSON.stringify(Object.fromEntries(controls.filter(control => !control.demo).map(control => [control.key, values[control.key]])), null, 2)
-  return createPortal(<div className="vl-component-detail dtl" ref={root} data-on={active ? 'true' : 'false'} data-theme={effectiveTheme} style={{ '--morph': morph }}>
-    <button className="dtl-scrim" type="button" tabIndex={-1} aria-hidden="true" onClick={close}/>
-    <div className="dtl-shell" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={shell} data-pull={mobilePull.pull && !mobilePull.sheeting ? '' : undefined} data-sheet={mobilePull.sheeting ? '' : undefined} style={mobilePull.pull ? { transform: `translateY(${mobilePull.pull.toFixed(1)}px)` } : undefined} {...mobilePull.bind}>
+  const panel = <div className="vl-component-detail dtl" ref={root} data-on={active ? 'true' : 'false'} data-theme={effectiveTheme} style={{ '--morph': morph }}>
+    {!embedded && <button className="dtl-scrim" type="button" tabIndex={-1} aria-hidden="true" onClick={close}/>}
+    <div className="dtl-shell" role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-label={title} tabIndex={-1} ref={shell} data-pull={mobilePull.pull && !mobilePull.sheeting ? '' : undefined} data-sheet={mobilePull.sheeting ? '' : undefined} style={mobilePull.pull ? { transform: `translateY(${mobilePull.pull.toFixed(1)}px)` } : undefined} {...mobilePull.bind}>
       <div className="dtl-block" data-tone="light" data-view={mode} ref={block}>
         <div className="dtl-stage" data-ready={ready ? 'true' : undefined}>
           {previewUrl && <>{poster && <img className="dtl-poster" src={poster} alt=""/>}<iframe ref={iframe} title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" src={previewUrl} onLoad={() => { send('vislexicon:props', { values: shown }); send('vislexicon:theme', { theme: effectiveTheme }); send('vislexicon:sound', { enabled: sound }); send('vislexicon:view', { mode }) }}/></>}
@@ -280,7 +284,8 @@ export default function ComponentCodeDetail({ unit, en, onClose }) {
       </aside>
     </div>
     {hint && <span className="dtl-tip" role="tooltip" data-under={hint.under ? 'true' : undefined} style={{ left: hint.left, top: hint.top, width: hint.width }}>{hint.text}</span>}
-  </div>, document.body)
+  </div>
+  return embedded ? panel : createPortal(panel, document.body)
 }
 
 export { Control, Glyph }

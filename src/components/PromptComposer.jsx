@@ -19,6 +19,8 @@ export default function PromptComposer({
   onSend,
   onAttach,
   onMention,
+  sendSize=40, sendIconSize=24, sendRadius=20, surfaceRadius=20, chipRadius=6,
+  attachIconSize=23, promptSize=19,
   sendLabel = 'Send message',
   attachLabel = 'Attach file',
   isLoading = false,
@@ -66,12 +68,12 @@ export default function PromptComposer({
   }
 
   return (
-    <div className="prompt-composer" aria-busy={isLoading}>
+    <div className="prompt-composer" style={{borderRadius:surfaceRadius, "--chip-radius":chipRadius+"px"}} aria-busy={isLoading}>
       {children && <div className="prompt-composer__tags">{children}</div>}
       <div className="prompt-composer__field">
         <textarea
           ref={input}
-          className="prompt-composer__input"
+          className="prompt-composer__input" style={{fontSize:promptSize}}
           aria-label="Prompt"
           aria-keyshortcuts="Control+Enter Meta+Enter"
           rows={2}
@@ -84,7 +86,7 @@ export default function PromptComposer({
         />
         {isLoading && <span className="prompt-composer__status" role="status">{loadingText}</span>}
       </div>
-      <div className="prompt-composer__actions">
+      <div className="prompt-composer__actions" style={{height:40,position:"relative"}}>
         {showAttach && onAttach && (
           <button
             type="button"
@@ -93,7 +95,7 @@ export default function PromptComposer({
             onClick={() => onAttach()}
             disabled={locked}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg style={{width:attachIconSize,height:attachIconSize}} viewBox="0 0 24 24" aria-hidden="true">
               <path d={iconPaths.paperclip}/>
             </svg>
           </button>
@@ -103,12 +105,12 @@ export default function PromptComposer({
         </button>}
         <button
           type="button"
-          className="prompt-composer__send"
+          className="prompt-composer__send" style={{width:sendSize,height:sendSize,borderRadius:sendRadius,position:"absolute",right:20-sendSize/2,top:20-sendSize/2}}
           aria-label={sendLabel}
           onClick={() => onSend()}
           disabled={!canSend}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg style={{width:sendIconSize,height:sendIconSize}} viewBox="0 0 24 24" aria-hidden="true">
             {isLoading
               ? <circle cx="12" cy="12" r="9" strokeDasharray="36 21" />
               : <path d={iconPaths['arrow-up']}/>}
