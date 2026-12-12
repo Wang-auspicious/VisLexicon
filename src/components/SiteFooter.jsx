@@ -1,3 +1,4 @@
+import { Waterline } from './Cover.jsx'
 import { useEffect, useState } from 'react'
 import SubmitCheck from './SubmitCheck.jsx'
 import { useLocale } from '../i18n.js'
@@ -39,6 +40,7 @@ export default function SiteFooter() {
         </nav>
         <SubmitCheck items={items} loadError={loadError} />
       </div>
+      <Waterline />
     </footer>
   )
 }

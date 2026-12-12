@@ -16,7 +16,7 @@ const LOCALES = ['zh', 'en']
 const STORAGE_KEY = 'vl-theme'
 const STORAGE_LOCALE = 'vl-locale'
 
-const state = { theme: 'system', locale: 'zh' }
+const state = { theme: 'system', locale: 'en' }
 let snap = { ...state }
 const listeners = new Set()
 const emit = () => { snap = { ...state }; listeners.forEach((listener) => listener()) }
@@ -52,7 +52,7 @@ export function setTheme(theme) {
 function applyLocale(locale) {
   if (typeof document === 'undefined') return
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN'
-  document.title = locale === 'en' ? 'VisLexicon — A visual reference library' : 'VisLexicon · 视元'
+  document.title = locale === 'en' ? 'taste-mode | VisLexicon' : 'taste-mode · 视元'
 }
 
 export function setLocale(locale) {
@@ -70,7 +70,7 @@ export function loadStored() {
   try { storedLocale = localStorage.getItem(STORAGE_LOCALE) } catch { /* ignore */ }
   /* 旧版只存过 light / dark，没有 system；读不出合法值就回到跟随系统。 */
   state.theme = THEMES.includes(stored) ? stored : 'system'
-  state.locale = LOCALES.includes(storedLocale) ? storedLocale : 'zh'
+  state.locale = LOCALES.includes(storedLocale) ? storedLocale : 'en'
   applyTheme(state.theme)
   applyLocale(state.locale)
   emit()

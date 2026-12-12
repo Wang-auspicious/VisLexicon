@@ -78,9 +78,9 @@ export default function Curation() {
   }, [items, locale])
 
   return (
-    <div className="vl-curation">
+    <div className="vl-curation" id="library" tabIndex="-1">
       <section className="vl-promise" aria-labelledby="vl-promise-title">
-        <h1 className="vl-promise-title" id="vl-promise-title">{t('promise')}</h1>
+        <h2 className="vl-promise-title" id="vl-promise-title">{locale === 'en' ? 'The collection' : t('curation')}</h2>
         <p className="vl-promise-line">
           <span className="vl-promise-part">
             <Num value={counts.approvedEntries} /> {t('promiseSites')}

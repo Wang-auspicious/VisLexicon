@@ -276,7 +276,7 @@ export default function GlobalSearch() {
           aria-autocomplete="list"
           aria-activedescendant={activeId}
           autoComplete="off"
-          placeholder={t('search')}
+          placeholder={en ? 'Search' : t('search')}
           value={keyword}
           onFocus={ensureIndex}
           onChange={(event) => updateKeyword(event.target.value)}

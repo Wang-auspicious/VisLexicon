@@ -6,6 +6,7 @@ import GlobalSearch from './components/GlobalSearch.jsx'
 import ChannelNavigation from './components/ChannelNavigation.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import LangToggle from './components/LangToggle.jsx'
+import Cover from './components/Cover.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import { useT } from './i18n.js'
 import About from './views/About.jsx'
@@ -142,7 +143,7 @@ export default function App() {
 
       <nav className="nav" aria-label={t('nav')} inert={overlayOpen}>
         <div className="nav-left">
-          <a className="nav-brand" href="#/" aria-label={`VisLexicon · ${t('backHome')}`}>VisLexicon</a>
+          <a className="nav-brand" href="#/" aria-label={`VisLexicon · ${t('backHome')}`}><span className="nav-brand-logo">taste-mode</span></a>
           <ChannelNavigation channels={CHANNELS} activeName={route.name} t={t} onAtlasIntent={prewarmAtlas} />
         </div>
 
@@ -186,6 +187,7 @@ export default function App() {
 
       <div className="site-body" inert={backgroundLocked}>
         <main id="main-content" className="route" tabIndex="-1">
+          {baseRoute === 'curation' && <Cover obscured={overlayOpen} />}
           {/* Resource columns already have their own bounded search and topic
               navigation. Keeping the component discovery surface mounted here
               duplicated the index fetch and made every resource route wait on a
