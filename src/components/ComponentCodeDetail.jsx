@@ -282,3 +282,5 @@ export default function ComponentCodeDetail({ unit, en, onClose }) {
     {hint && <span className="dtl-tip" role="tooltip" data-under={hint.under ? 'true' : undefined} style={{ left: hint.left, top: hint.top, width: hint.width }}>{hint.text}</span>}
   </div>, document.body)
 }
+
+export { Control, Glyph }

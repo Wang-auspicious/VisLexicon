@@ -3,17 +3,19 @@ import { chapters, galleryCamera } from '../lib/gallery-camera.js'
 import { createAquaLight } from '../lib/aqua-light.js'
 import { opticalSpecimen } from '../lib/optical-specimen.js'
 import { skills } from '../lib/skill-sequence.js'
-import { atlasTerms } from '../lib/composer-drawing.js'
+import { atlasTerms } from '../lib/collection-film.js'
+import FilmInspector from './FilmInspector.jsx'
 import PromptComposer from './PromptComposer.jsx'
 import gallery from '../assets/film/gallery.json'
 import search from '../assets/film/component-index.json'
 import plan from '../assets/film/composer-plan.json'
-import folder from '../assets/film/folder.webp'
+import collection from '../assets/film/collection/index.json'
 import '../styles/cover.css'
 
 const film = new URL('../assets/film/taste-mode.mp4', import.meta.url).href
 const sites = import.meta.glob('../assets/film/gallery/*.webp', { eager:true, import:'default' })
 const posters = import.meta.glob('../assets/film/components/*.jpg', { eager:true, import:'default' })
+const resources = import.meta.glob('../assets/film/collection/*.{jpg,webp}',{eager:true,import:'default'})
 const START = chapters[0][0], END = chapters.at(-1)[0]
 const clamp = v => Math.max(0, Math.min(1, v))
 const fraction = t => clamp((t - START) / (END - START))
@@ -31,10 +33,12 @@ function loadTextures() {
     Promise.all(gallery.map(async work => ({
       ...work, image:await readImage(sites['../assets/film/gallery/'+work.file]),
     }))),
-    readImage(folder),
+    Promise.all(collection.map(async row=>({...row,image:await readImage(resources['../assets/film/collection/'+row.file])}))),
     Promise.all(search.rows.map(async row => ({
       ...row, image:await readImage(posters['../assets/film/components/'+row.file]),
     }))),
+    document.fonts.load('400 36px "Anthropic Serif"'),
+    document.fonts.load('italic 400 36px "Anthropic Serif"'),
   ]).catch(error => { textures = null; throw error })
   return textures
 }
@@ -91,13 +95,13 @@ function Film({ close }) {
   return <dialog className="cover-theater" ref={dialog} aria-label="VisLexicon" onCancel={close}
     onClick={event => { if (event.target === event.currentTarget) close() }}>
     <button type="button" aria-label="Close film" onClick={close} autoFocus>×</button>
-    <video src={film} aria-label="VisLexicon, a taste-mode film with instrumental music" controls autoPlay playsInline />
+    <video src={film} aria-label="Taste Mode, an interactive design collection" controls autoPlay playsInline />
   </dialog>
 }
 
 
 // The camera follows the scroll position. A separate clock moves only the
-// water, the folder and the orbit while the visitor studies a still frame.
+// water, the prints and the orbit while the visitor studies a still frame.
 function mountStory(host,canvas,works,art,state,jump,update) {
   const ctx=canvas.getContext('2d'), screen=canvas.parentElement
   const draw=galleryCamera(ctx,works,art)
@@ -105,7 +109,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
   let drift=0,lift=0,clock=0,last,frame,visible=false
   let mouse=null,x=0,y=0,drag,selected=0
   let active=-1,hits=[],velocity=0
-  const settings={value:opticalSpecimen.defaultValue}
+  const settings={}
   function request() {
     if (!frame && !document.hidden && visible)frame=requestAnimationFrame(paint)
   }
@@ -129,7 +133,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
   }
   function paint(now) {
     frame=null
-    if(!visible||document.hidden||state.current.blocked||!size?.w)return
+    if(!visible||document.hidden||state.current.blocked||!size?.zoom)return
     const paused=state.current.paused
     const dt=Math.min(.055,(now-(last??now-16))/1000)
     last=now
@@ -139,6 +143,8 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     else time+=(target-time)*speed
     const chapter=Math.max(0,chapters.findLastIndex(([at],i)=>time>=(i?(at+chapters[i-1][0])/2:0)))
     if(active!==chapter){
+      if(chapter===7)state.current.inspect('lens')
+      else if(chapter!==14&&chapter!==15)state.current.inspect(null)
       active=chapter
       screen.dataset.chapter=String(active)
       update(active)
@@ -150,16 +156,13 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     const focus=find(mouse)?.action
     if(!paused){
       clock+=dt
-      if(time>4.3&&time<9.4&&!drag&&focus!=='feature'){
+      if(time>5.12&&time<7.9&&!drag&&focus!=='feature'){
         drift+=dt*(.077+velocity)
         velocity*=Math.exp(-dt*4.2)
       }
     }
     lift+=((focus==='open'?1:0)-lift)*speed
-    const editor=time>=68.32&&time<71.12
-    const composer=editor&&screen.querySelector('.prompt-composer')
-    const corner=composer&&composer.getBoundingClientRect()
-    const anchor=corner&&position({clientX:corner.right-24,clientY:corner.top-9})
+    const editor=time>=48.51&&time<50.81
     if(screen.dataset.editor!==String(editor)){
       screen.dataset.editor=String(editor)
       state.current.toggleEditor(editor)
@@ -170,13 +173,14 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     ctx.translate(w/2,h/2)
     ctx.scale(zoom,zoom)
     ctx.translate(-W/2,-H/2)
-    hits=draw(time,{live:true,lift,offset:x,vertical:y,drift,mobile,pointer:mouse,selected,clock,editor:editor&&(corner?[anchor.x,anchor.y]:[W*.81,H*.38]),...settings})
+    const {values,inspector}=state.current
+    hits=draw(time,{live:true,lift,offset:x,vertical:y,drift,mobile,pointer:mouse,selected,clock,editor,
+      ...settings,...values,inspector,zoom,value:values.hoverStrength??opticalSpecimen.defaultValue})
     ctx.restore()
     screen.dataset.time=time.toFixed(3)
-    host.style.setProperty('--playhead',fraction(time))
     const action=find(mouse)?.action
-    canvas.style.cursor=drag?'grabbing':action?'pointer':time<9.5?'grab':'default'
-    if((editor&&!composer)||time!==target||(!paused&&(time<9.5||(time>18&&time<30)))||Math.abs(x-mx)+Math.abs(y-my)>.005)request()
+    canvas.style.cursor=drag?'grabbing':action?'pointer':time<7.85?'grab':'default'
+    if(time!==target||(!paused&&(time<9.5||(time>18&&time<30)||(time>85&&time<89)||(values.isLoading&&time>50&&time<62)))||Math.abs(x-mx)+Math.abs(y-my)>.005)request()
   }
   function position(e) {
     const b=canvas.getBoundingClientRect()
@@ -192,17 +196,32 @@ function mountStory(host,canvas,works,art,state,jump,update) {
   function move(e) {
     if(!size?.zoom)return
     mouse=position(e)
+    if(drag?.target?.action==='atlas'&&drag.target.index===0){
+      const h=drag.target
+      settings.trace=clamp((mouse.x-h.x)/h.w)
+    }
     if(drag?.target?.action==='compare'){
       const hit=drag.target
       settings.compare=clamp((mouse.x-hit.x)/hit.w)
       state.current.setCompare(settings.compare)
     }
-    if(drag&&time>4.25&&time<9.5) {
+    if(drag&&time>4.1&&time<7.95) {
       drift=drag.drift-(mouse.x-drag.x)*.0032
       velocity=Math.max(-1.25,Math.min(1.25,(drag.prev-mouse.x)*.03))
       drag.prev=mouse.x
     }
     request()
+  }
+  async function openResource(row) {
+    if(row.group==='skill'){
+      const documents=await import('../data/design-documents.json').then(m=>m.default).catch(()=>[])
+      if(!host.isConnected)return
+      if(!documents.some(item=>item.id===row.href.split('/').pop())){
+        window.location.assign(row.source)
+        return
+      }
+    }
+    window.location.hash=row.href
   }
   function up(e) {
     if(!drag)return
@@ -215,9 +234,9 @@ function mountStory(host,canvas,works,art,state,jump,update) {
         case 'feature':settings.subject=null;selected=i;jump(2);break
         case 'source':window.open(works[i].source,'_blank','noopener,noreferrer');break
         case 'component':state.current.showStudy(art.search.rows[i]);break
-        case 'skill':state.current.seek(skills[i].time);break
-        case 'seek':state.current.seek(i);break
-        case 'direction':settings.direction=i;jump(23);break
+        case 'direction':settings.direction=i;break
+        case 'layer':state.current.inspect(plan.nodes[i].id);break
+        case 'resource':void openResource(art.collection[i]);break
         case 'compare':settings.compare=clamp((p.x-hit.x)/hit.w);state.current.setCompare(settings.compare);break
         case 'filter':jump(i+4);break
         case 'optical':if(time<25.95)jump(7);break
@@ -237,7 +256,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
       settings.subject=null
       selected=(selected+works.length+(name==='next'?1:-1))%works.length
     }
-    if(['separation','lean','value','compare'].includes(name))settings[name]=value
+    if(name==='compare')settings[name]=value
     request()
   }
   const events={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,pointerleave:leave,study:manual}
@@ -274,126 +293,95 @@ function ComponentStudy({row,close,inspect}){
     <button type="button" aria-label="Close preview" onClick={close}>×</button>
     <img src={posters['../assets/film/components/'+row.file]} alt={row.name}/>
     <div className="study-caption">
-      <a href={row.url} target="_blank" rel="noreferrer">{row.name} · {row.library} ↗</a>
-      <button type="button" onClick={inspect}>Try lens blur →</button>
+      <a href={row.url} target="_blank" rel="noreferrer">{row.name} · {row.library}</a>
+      <button type="button" onClick={inspect}>Try lens blur</button>
     </div>
   </dialog>
 }
 
-const commands=skills.map(({command,name,prompt,time})=>[
-  command,command==='/taste-hunt'?'Search components':command==='/taste-reframe'?'Search the visual atlas':name,prompt,time,
-])
-
-function Composer({seek,control}) {
-  const [[command,label,,time],setCommand]=useState(commands[0])
-  const [text,setText]=useState(opticalSpecimen.title)
+function Composer({seek,values}) {
+  const [command,setCommand]=useState(null)
+  const [text,setText]=useState('')
   const [menu,setMenu]=useState('')
   const [reference,setReference]=useState(null)
-  const [autoGrow,grow]=useState(true)
-  const [showAttach,attach]=useState(true)
   const [copied,copy]=useState('')
   const field=useRef(null)
-  const instruction=[command,text.trim(),reference?.source].filter(Boolean).join(' ')
-  useEffect(()=>{
-    const ro=new ResizeObserver(()=>control('resize'))
-    ro.observe(field.current)
-    return ()=>ro.disconnect()
-  },[control])
+  const instruction=[command?.command,text.trim(),reference?.source].filter(Boolean).join(' ')
   async function copyPrompt(){
-    try {
-      await navigator.clipboard.writeText(instruction)
-      copy(instruction)
-    } catch {
-      window.prompt('Copy command',instruction)
-    }
+    try{await navigator.clipboard.writeText(instruction);copy(instruction)}
+    catch{window.prompt('Copy command',instruction)}
   }
   function send(){
-    if(!['/taste-hunt','/taste-reframe'].includes(command))seek(time)
-    else window.location.hash=(command==='/taste-hunt'?'/components':'/atlas')+'?q='+encodeURIComponent(text.trim())
+    if(!text.trim()||values.disabled||values.isLoading||values.readOnly)return
+    const key=command?.command
+    if(!command||key==='/taste-hunt'||key==='/taste-reframe'){
+      window.location.hash=(key==='/taste-reframe'?'/atlas':'/components')+'?q='+encodeURIComponent(text.trim())
+    }else seek(command.time)
   }
   function choose(row){
     setCommand(row)
-    if(!text.trim()||commands.some(c=>c[2]===text.trim()))setText(row[2])
+    setText(row.prompt)
     setMenu('')
     field.current.querySelector('textarea').focus({preventScroll:true})
   }
-  return <div className="film-composer" ref={field} onKeyDown={e=>{if(e.key==='Escape')setMenu('')}}>
-    <h2>Prompt Composer</h2>
-    <PromptComposer value={text} showAttach={showAttach} autoGrow={autoGrow}
+  const label=command?command.name:'Search components'
+  const visible=skills.filter(s=>!text.startsWith('/')||s.command.startsWith(text))
+  const disabled=values.disabled||values.isLoading||values.readOnly
+  return <div className="film-composer" ref={field} onKeyDown={e=>{
+    if(e.key==='Escape')setMenu('')
+    if(e.key==='Enter'&&menu==='commands'&&visible.length&&!e.nativeEvent.isComposing){
+      e.preventDefault();choose(visible[0])
+    }
+    if(e.key==='Backspace'&&command&&!text&&!disabled)setCommand(null)
+  }}>
+    <PromptComposer value={text} {...values}
       onChange={e=>{
-        const value=e.target.value
-        if(value==='/'){setMenu('commands');setText('')}
-        else {setText(value);setMenu('')}
+        setText(e.target.value)
+        setMenu(e.target.value.startsWith('/')?'commands':'')
+        if(e.target.value.startsWith('/'))setCommand(null)
       }}
       onSend={send} sendLabel={label} attachLabel="Add site reference"
+      onMention={()=>setMenu(menu==='commands'?'':'commands')}
       onAttach={()=>setMenu(menu==='attach'?'':'attach')}>
-      <button type="button" className="skill-chip" aria-expanded={menu==='commands'}
-        onClick={()=>setMenu(menu==='commands'?'':'commands')}><i aria-hidden="true" />{command}</button>
-      {reference&&<button className="skill-reference" type="button" aria-label="Remove reference" onClick={()=>setReference(null)}>
-        <img src={sites['../assets/film/gallery/'+reference.file]} alt="" />{reference.name} ×</button>}
+      {(command||reference)&&<>
+        {command&&<button type="button" disabled={disabled} className="skill-chip" aria-expanded={menu==='commands'}
+          onClick={()=>setMenu(menu==='commands'?'':'commands')}>{command.command}</button>}
+        {reference&&<button className="skill-reference" type="button" disabled={disabled} aria-label="Remove reference" onClick={()=>setReference(null)}>
+          <img src={sites['../assets/film/gallery/'+reference.file]} alt="" />{reference.name} ×</button>}
+      </>}
     </PromptComposer>
     {menu&&<div className="skill-menu" aria-label={menu==='commands'?'Commands':'Site references'}>
-      {menu==='commands'?commands.map(row=><button key={row[0]} type="button" onClick={()=>choose(row)}>
-        <code>{row[0]}</code><span>{row[1]}</span>
-      </button>):gallery.slice(0,3).map(work=><button key={work.file} type="button" onClick={()=>{setReference(work);setMenu('')}}>
+      {menu==='commands'?visible.map(row=><button key={row.command} type="button" onClick={()=>choose(row)}>
+        <span>{row.command}</span><span>{row.name}</span>
+      </button>):gallery.slice(0,4).map(work=><button key={work.file} type="button" onClick={()=>{setReference(work);setMenu('')}}>
         <img src={sites['../assets/film/gallery/'+work.file]} alt="" />{work.name}
       </button>)}
+      {menu==='commands'&&!visible.length&&<button type="button" onClick={()=>setText('/')}>See all commands</button>}
     </div>}
-    <div className="skill-switches">
-      <label>showAttach<input type="checkbox" role="switch" checked={showAttach}
-        onChange={e=>{attach(e.target.checked);setMenu('')}} /></label>
-      <label>autoGrow<input type="checkbox" role="switch" checked={autoGrow} onChange={e=>grow(e.target.checked)} /></label>
-      <button type="button" className="story-action" onClick={copyPrompt}>{copied===instruction?'Copied':'Copy command'}</button>
-    </div>
-    <button type="button" className="skill-destination" onClick={send} disabled={!text.trim()}>{label} ↗</button>
+    {instruction&&<div className="skill-switches"><button type="button" className="story-action" onClick={copyPrompt}>
+      {copied===instruction?'Copied':'Copy command'}</button></div>}
   </div>
 }
 
-function SceneActions({chapter,jump,control,compare,setCompare}) {
-  const [strength,setStrength]=useState(opticalSpecimen.defaultValue)
-  const [layers,setLayers]=useState(1)
-  const [lean,setLean]=useState(0)
-  if(chapter===0)return <button type="button" className="story-open" onClick={()=>jump(1)}>Open the archive <span aria-hidden="true">↓</span></button>
-  if(chapter===1)return <>Drag to spin · Select a site</>
-  if(chapter===2)return <>
-    <button type="button" aria-label="Previous website" onClick={()=>control('previous')}>←</button>
-    <span>Site preview</span>
-    <button type="button" aria-label="Next website" onClick={()=>control('next')}>→</button>
-  </>
-  if(chapter>=4&&chapter<=6)return <>
-    {['All','Optics','Lens blur'].map((label,i)=><button type="button" className="story-filter" key={label}
-      aria-pressed={chapter===i+4} onClick={()=>jump(i+4)}>{label}</button>)}
-    {chapter===6&&<button className="story-action" type="button" onClick={()=>jump(7)}>Try it ↗</button>}
-  </>
-  if(chapter===7)return <>
-    <label>Strength<input aria-label={opticalSpecimen.prop} type="range" min={opticalSpecimen.min}
-      max={opticalSpecimen.max} step={opticalSpecimen.step} value={strength}
-      onChange={e=>{const v=e.target.valueAsNumber;setStrength(v);control('value',v)}} /></label>
-    <output>{strength.toFixed(2)}</output>
-    <a href={opticalSpecimen.sourceUrl} target="_blank" rel="noreferrer">Source ↗</a>
-  </>
-  if(chapter===8)return <button type="button" onClick={()=>jump(9)}>Choose a skill or scroll ↓</button>
-  if(chapter===10)return <a href="#/atlas/gui/m3-input-chip">Input chip ↗</a>
-  if(chapter===12)return <><a href="#/skills/design/skill-pbakaus-impeccable">Polish ↗</a><a href="#/atlas/svg/dashoffset">Stroke drawing ↗</a><a href="#/atlas/svg/arrowslide">Arrow ↗</a></>
-  if(chapter===15)return <button type="button" className="story-action" onClick={()=>jump(16)}>Separate the layers ↓</button>
-  if(chapter===16)return <>
-    <label>Layers<input aria-label="Layer separation" type="range" min="0" max="1" step=".01" value={layers}
-      onChange={e=>{const v=e.target.valueAsNumber;setLayers(v);control('separation',v)}} /></label>
-    <label>Tilt<input aria-label="Drawing tilt" type="range" min="-1" max="1" step=".01" value={lean}
-      onChange={e=>{const v=e.target.valueAsNumber;setLean(v);control('lean',v)}} /></label>
-  </>
-  if(chapter===17)return <a href="#/atlas/ai/ai-slash-composer">Explore input patterns ↗</a>
-  if(chapter===18)return <a target="_blank" rel="noreferrer" href="https://github.com/nolly-studio/cult-ui/blob/main/apps/www/registry/default/ui/prompt-composer.tsx">Composer source ↗</a>
-  if(chapter===21)return <button type="button" onClick={()=>jump(22)}>Select a background or scroll ↓</button>
-  if(chapter===24)return <a href="#/atlas/scrolllib/scrolltype">Scroll type scale ↗</a>
-  if(chapter===25)return <>
-    <label>Before<input aria-label="Compare page designs" type="range" min="0" max="1" step=".01"
-      value={compare} onChange={e=>{const v=e.target.valueAsNumber;setCompare(v);control('compare',v)}} />After</label>
-    <a href="#/atlas/media/beforeafter">Atlas ↗</a>
-  </>
-  if(chapter>=9&&chapter<27)return <button type="button" className="story-action" onClick={()=>jump(chapter+1)}>{chapters[chapter+1][1]} ↓</button>
-  if(chapter===27)return <button type="button" className="story-action" onClick={()=>jump(0)}>Replay ↑</button>
-  return <button type="button" className="story-action" onClick={()=>jump(4)}>Find a component ↓</button>
+function SceneActions({chapter,jump,compare,setCompare,inspect,control}) {
+  const action=(name,to)=><button type="button" className="story-action" onClick={()=>jump(to)}>{name}</button>
+  if(!chapter)return <button type="button" className="story-open" onClick={()=>jump(1)}>Explore</button>
+  if(chapter===1)return 'Drag to spin'
+  if(chapter===2)return <button type="button" onClick={()=>control('next')}>Next website</button>
+  if(chapter>=4&&chapter<=6)return action(chapter===6?'Try the lens':'Refine search',chapter+1)
+  if(chapter===7)return <><button type="button" onClick={()=>inspect('lens')}>Adjust lens</button>
+    <a href={opticalSpecimen.sourceUrl} target="_blank" rel="noreferrer">Source</a></>
+  if(chapter>=9&&chapter<=12)return action('Try the composer',13)
+  if(chapter===13)return action('Inspect layers',15)
+  if(chapter===14||chapter===15)return <select aria-label="Inspect a layer" value="" onChange={e=>inspect(e.target.value)}>
+    <option disabled value="">Inspect a layer</option>
+    {plan.nodes.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}
+  </select>
+  if(chapter===17||chapter===18)return <a href={'#/atlas/'+atlasTerms[chapter-17].key}>Open in Atlas</a>
+  if(chapter===26)return <label>Before<input aria-label="Compare page designs" type="range" min="0" max="1" step=".01"
+    value={compare} onChange={e=>{const v=e.target.valueAsNumber;setCompare(v);control('compare',v)}} />After</label>
+  if(chapter===27)return action('Replay',0)
+  return action(chapters[chapter+1][1],chapter+1)
 }
 
 export default function Cover({ obscured }) {
@@ -405,7 +393,9 @@ export default function Cover({ obscured }) {
   const [editor,toggleEditor]=useState(false)
   const [compare,setCompare]=useState(.5)
   const [study,showStudy]=useState(null)
-  const state=useRef({paused,blocked:false,toggleEditor,seek,setCompare,showStudy})
+  const [inspector,inspect]=useState(null)
+  const [values,setValues]=useState({})
+  const state=useRef({paused,blocked:false,toggleEditor,setCompare,showStudy,inspector,inspect,values})
   function control(name,value) {
     canvas.current?.dispatchEvent(new CustomEvent('study',{detail:{name,value}}))
   }
@@ -424,17 +414,17 @@ export default function Cover({ obscured }) {
     window.scrollTo({top:window.scrollY+root.getBoundingClientRect().top+length*fraction(time),behavior:'instant'})
   }
   useEffect(()=>{
-    state.current={paused,blocked:playing||obscured||!!study,toggleEditor,seek,setCompare,showStudy}
+    state.current={paused,blocked:playing||obscured||!!study,toggleEditor,setCompare,showStudy,inspector,inspect,values}
     control('resume')
-  },[playing,paused,obscured,study])
+  },[playing,paused,obscured,study,inspector,values])
   useEffect(()=>{
     const preference=window.matchMedia('(prefers-reduced-motion: reduce)')
     const change=()=>setPaused(preference.matches)
     preference.addEventListener('change',change)
     let dispose,dead=false
-    loadTextures().then(([works,image,rows])=>{
+    loadTextures().then(([works,library,rows])=>{
       if(dead)return
-      dispose=mountStory(host.current,canvas.current,works,{works,folder:image,plan,search:{...search,rows}},state,jump,setChapter)
+      dispose=mountStory(host.current,canvas.current,works,{works,collection:library,plan,search:{...search,rows}},state,jump,setChapter)
       setStatus('ready')
     }).catch(()=>{if(!dead)setStatus('error')})
     return ()=>{dead=true;dispose?.();preference.removeEventListener('change',change)}
@@ -442,26 +432,27 @@ export default function Cover({ obscured }) {
   return <section ref={host} className="cover" data-front="true" data-state={status} lang="en" aria-label="Interactive film">
     <div className="story-screen">
       <Light paused={paused||obscured||playing||!!study} />
-      <h1 className={status==='ready'?'sr-only':'story-fallback'}>A visual lexicon.</h1>
+      <h1 className={status==='ready'?'sr-only':'story-fallback'}>Find your next idea.</h1>
       <canvas className="story-canvas" ref={canvas} aria-label="Scroll to move through the film. Drag the gallery, filter components and inspect a live composer." />
-      {editor&&<Composer seek={seek} control={control} />}
+      {editor&&<Composer seek={seek} values={values} />}
+      {inspector&&<FilmInspector layer={inspector} values={values}
+        onChange={(name,value)=>setValues(previous=>({...previous,[name]:value}))} onClose={()=>inspect(null)} />}
       <div className="story-tools">
-        <button type="button" className="cover-watch" onClick={()=>setPlaying(true)}><i aria-hidden="true" /> Watch film <time dateTime="PT100S">1:40</time></button>
+        <button type="button" className="cover-watch" onClick={()=>setPlaying(true)}><i aria-hidden="true" /> Watch film <time dateTime="PT108S">1:48</time></button>
         <div className="story-controls">
-          <button type="button" aria-label="Previous scene" onClick={()=>jump(chapter-1)} disabled={!chapter}>←</button>
-          <span className="story-current">{String(chapter+1).padStart(2,'0')} / {chapters.length}</span>
-          <div className="story-index">
-            {chapters.map(([,name],i)=><button key={name} type="button" title={name} aria-label={name} aria-current={chapter===i?'step':undefined} onClick={()=>jump(i)} />)}
-          </div>
-          <button type="button" aria-label="Next scene" onClick={()=>jump(chapter+1)}>→</button>
+          <button type="button" aria-label="Previous scene" onClick={()=>jump(chapter-1)} disabled={!chapter}>Back</button>
+          <select aria-label="Choose scene" value={chapter} onChange={e=>jump(Number(e.target.value))}>
+            {chapters.map(([,name],i)=><option key={name} value={i}>{name}</option>)}
+          </select>
+          <button type="button" aria-label="Next scene" onClick={()=>jump(chapter+1)}>Next</button>
         </div>
-        <button type="button" className="cover-browse" onClick={browse}>Explore library <span aria-hidden="true">↓</span></button>
+        <button type="button" className="cover-browse" onClick={browse}>Open library</button>
       </div>
       <div className="story-instruction">
         <button type="button" className="cover-pause" aria-label={paused?'Play motion':'Pause motion'} onClick={()=>setPaused(!paused)}>
           <i className={paused?'cover-resume':''} aria-hidden="true" />
         </button>
-        <SceneActions compare={compare} setCompare={setCompare} chapter={chapter} jump={jump} control={control} />
+        <SceneActions inspect={inspect} compare={compare} setCompare={setCompare} chapter={chapter} jump={jump} control={control} />
       </div>
       {study&&<ComponentStudy row={study} close={()=>showStudy(null)} inspect={()=>{control('subject',study.id);showStudy(null);jump(7)}} />}
       {playing&&<Film close={()=>setPlaying(false)}/>}

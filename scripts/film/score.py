@@ -1,4 +1,4 @@
-"""Render the film's 2,400-frame instrumental score and sound design with NumPy and SciPy.
+"""Render the film's 2,592-frame instrumental score and sound design with NumPy and SciPy.
 
 Run with Python 3.10+ from any directory. All sounds are synthesized here.
 """
@@ -10,9 +10,9 @@ from scipy.io import wavfile
 
 
 RATE = 48_000
-BEAT = 60 / 98
+BEAT = 60 / 96
 BAR = BEAT * 4
-FRAMES = 2400 * (RATE // 24)
+FRAMES = 2592 * (RATE // 24)
 OUTPUT = Path(__file__).resolve().parents[2] / ".local" / "film" / "full-score.wav"
 TAU = 2 * np.pi
 rng = np.random.default_rng(96)
@@ -124,273 +124,277 @@ def sweep(at, length, level, pan):
     place(at-length*.64, air * env * x, level, -pan, .33)
 
 
-def grid(bar, beat):
-    # The website address and wordmark sit on the two final 80 BPM bars.
-    if bar >= 21:
-        return 94 + (bar-21)*3 + beat*.75
-    return .02 + bar * BAR + beat * BEAT + (20 if bar >= 12 else 0)
+# Each row holds a bass note, three upper voices and the fourth note of the motif.
+# Pitches are MIDI note numbers. A 96 BPM beat spans exactly 15 picture frames.
+CHORDS = {
+    "G":  (43, 59, 66, 69, 71),
+    "D":  (38, 57, 62, 66, 69),
+    "F#": (42, 57, 62, 69, 64),
+    "Em": (40, 55, 59, 66, 64),
+    "A":  (45, 55, 61, 64, 69),
+    "Bm": (47, 54, 62, 69, 66),
+    "C":  (36, 55, 64, 71, 67),
+}
+# A pair of foreground figures and two gentler answers for detailed edits.
+# Beat offset, voice, octave displacement, velocity.
+MOTIFS = {
+    "glass": [(0, 2, 0, .46), (2, 1, 0, .39), (2.75, 3, 0, .345), (3.5, 1, 12, .30)],
+    "keys": [(0, 1, 0, .45), (2.25, 0, 0, .37), (2.78, 2, 0, .34),
+             (3, 3, 0, .32), (3.25, 2, 0, .22), (3.75, 1, 0, .29)],
+    "space": [(.55, 2, 0, .36), (2.55, 1, 0, .31)],
+    "answer": [(0, 2, 0, .41), (1.55, 3, 0, .33), (2.75, 0, 0, .32)],
+    "rise": [(0, 1, 0, .405), (1.54, 2, 0, .39), (2.28, 3, 0, .32),
+             (2.98, 2, 12, .19), (3.25, 1, 12, .16), (3.51, 2, 0, .29)],
+    "rest": [],
+}
+# Four-beat bars in picture order. The level controls articulation and percussion.
+BARS = [
+    # 0–15 / Archive, turn, Muse, iris and Library
+    ("G", "glass", .74), ("F#", "answer", .57), ("Em", "glass", .67),
+    ("A", "keys", .51), ("Bm", "space", .31), ("A", "answer", .49),
+    # 15–30 / Three searches and lens inspection
+    ("G", "space", .31), ("F#", "glass", .76), ("Em", "answer", .48),
+    ("A", "space", .36), ("Bm", "keys", .73), ("A", "glass", .75),
+    # 30–50 / The title resolves to an empty input, then a full composer
+    ("G", "answer", .44), ("F#", "space", .29), ("Em", "rest", .21),
+    ("A", "answer", .51), ("Bm", "glass", .64), ("F#", "keys", .68),
+    ("G", "answer", .53), ("A", "space", .32),
+    # 50–62.5 / Drawing, height and selection
+    ("D", "glass", .62), ("F#", "space", .4), ("G", "keys", .75),
+    ("A", "answer", .59), ("Bm", "space", .25),
+    # 62.5–72.5 / A quieter, wider voicing under the writing nib
+    ("C", "space", .24), ("G", "answer", .46),
+    ("Em", "space", .31), ("A", "rest", .17),
+    # 72.5–90 / Images develop, pages turn, Skills opens
+    ("D", "answer", .56), ("F#", "rise", .78), ("G", "keys", .74),
+    ("Bm", "answer", .45), ("A", "glass", .59),
+    ("G", "keys", .65), ("F#", "space", .29),
+    # 90–105 / New design, comparison and cadence
+    ("Em", "answer", .35), ("A", "rise", .85), ("Bm", "glass", 1),
+    ("G", "rise", .86), ("Em", "space", .31), ("A", "answer", .46),
+]
 
 
-def harmony():
-    roots = [43, 42, 40, 45, 47, 45, 43, 42, 40, 45, 47, 45, 43, 42, 47, 45,
-             43, 42, 40, 45, 43, 45, 38]
-    for bar, root in enumerate(roots):
-        if bar in (0, 1):
-            phrase = [(0, .61, .65)]
-        elif bar in (4, 5, 6, 7, 8, 14, 15, 16, 17):
-            phrase = [(.03, .47, .36), (.78, .35, .27), (1, .78, .62)]
-        elif bar == 22:
-            phrase = [(0, 1.3, .60)]
-        else:
-            phrase = [(0, .67, .61), (1, .48, .36), (2.5, .44, .44), (3.5, .40, .37)]
-        for beat, length, level in phrase:
-            if bar == 21 and beat > 2.5:
-                continue
-            bass(grid(bar, beat), root + (7 if beat == .78 else 0),
-                 length*BEAT, level, -.24 if beat == 1 else .07)
-
-
-def theme():
-    # Two alternating phrases. The first leaves room for the moving cursor.
-    # The second puts the keys in front, over a simpler, higher bass part.
-    glass = [
-        (69, 66, 74, 71), (66, 62, 69, 64), (64, 71, 78, 76), (69, 64, 73, 76),
-        (66, 62, 69, 71), (64, 61, 69, 76), (62, 66, 74, 69), (66, 69, 76, 78),
-        (71, 67, 74, 76), (69, 64, 73, 71), (62, 66, 71, 78), (61, 64, 69, 76),
-        (62, 66, 74, 71), (66, 69, 76, 78), (62, 69, 71, 66), (64, 61, 69, 76),
-        (66, 62, 71, 74), (69, 64, 76, 78), (64, 71, 78, 76), (69, 64, 73, 76),
-        (66, 62, 69, 71), (64, 61, 69, 73),
-    ]
-    for bar, (a, b, c, d) in enumerate(glass):
-        if bar in (4, 5, 6, 7, 8, 9, 14, 15, 16, 17):
-            notes = [(0, a, 9), (2.25, b-12, 8), (2.78, c-12, 7),
-                     (3, d-12, 6), (3.25, c-12, 5), (3.75, b, 6)]
-            if bar in (7, 9):
-                notes = [(0, a, 8), (.75, b-12, 5), (1.5, c-12, 7),
-                         (2.25, d-12, 6), (3, c-12, 8), (3.5, b-12, 4)]
-        else:
-            notes = [(0, a, 8), (2, b, 7), (2.75, c, 7), (3.5, d, 8)]
-            if bar in (3, 13):
-                notes.extend([(3.74, b, 6), (3.9, a, 6)])
-            if bar == 21:
-                notes = notes[:3]
-        for i, (beat, note, velocity) in enumerate(notes):
-            bright = beat == 0 or note >= 69
-            length = .45 if bright else .53
-            key(grid(bar, beat), note, length, .060*velocity,
-                .17*np.sin(i*2.4+bar), bright)
+def compose():
+    for bar, (chord, motif, energy) in enumerate(BARS):
+        at = bar*BAR
+        root, *voices = CHORDS[chord]
+        low, middle = voices[:2]
+        bass(at+.009, root, BEAT*(1.44-.79*energy), .405+.275*energy, .054)
+        if motif in ("rest", "space", "rise", "answer"):
+            key(at+.025, low, 1.55, .184, -.31)
+            key(at+.048, middle, 1.41, .154, .33)
+        if energy > .25:
+            pulse(at, .31+.355*energy)
+        if energy > .50:
+            # A low wooden knock answers the stroke on beat one.
+            backbeat = at+BEAT+.012
+            bass(backbeat, 47, .17, .52*energy, .78)
+            snap(backbeat, .295*energy)
+            pulse(at+2*BEAT, .30)
+            bass(at+2.5*BEAT, root+7, .34, .36, -.12)
+        if energy >= .65:
+            brush(at+BEAT*2.50, .087, .27, .119)
+            brush(at+BEAT*2.75, .047, -.17, .052)
+        if energy > .80:
+            bass(at+BEAT*1.54, root+12, .21, .35)
+            snap(at+BEAT*3.017, .22)
+            brush(at+BEAT*3.77, .047, -.23, .062)
+        for i, (offset, voice, octave, level) in enumerate(MOTIFS[motif]):
+            note = voices[voice] + octave
+            bright = offset == 0 or note >= 70
+            length = .74 if energy < .4 else (.46 if bright else .52)
+            key(at+.017+BEAT*offset, note, length, level,
+                .2*np.sin(i*2.4+bar), bright)
+    # The wordmark takes the final three seconds, with no retrigger after landing.
+    at = len(BARS)*BAR
+    pulse(at, .70)
+    bass(at+.012, 38, .91, .60, .08)
     for i, note in enumerate([50, 57, 62, 66, 74]):
-        key(grid(22, 0) + i*.018, note, 1.38, .25, (i-2)*.17, i == 4)
-
-
-def rhythm():
-    for bar in range(22):
-        if bar in (4, 5, 6, 7, 8, 9, 14, 15, 16, 17):
-            if bar not in (8, 9, 17):
-                pulse(grid(bar, 0), .31)
-            snap(grid(bar, 3), .21)
-            continue
-        pulse(grid(bar, 0), .69)
-        pulse(grid(bar, 2), .32)
-        # A low wooden knock followed by a bright, clipped finger snap.
-        at = grid(bar, 1) + .012
-        bass(at, 47, .17, .57, .78)
-        snap(at, .32)
-        tap(at+.065, .26, .12, 643)
-        if bar in (0, 2, 3, 10, 12, 13, 18, 20):
-            brush(grid(bar, 2.50), .114, .27, .119)
-            brush(grid(bar, 2.75), .064, -.17, .05)
+        key(at + i*.018, note, 1.48, .24, (i-2)*.17, i == 4)
+    for i, note in enumerate([50, 54, 64, 69]):
+        key(at+.08+i*.026, note, 2.54, .124, -.37+.24*i)
 
 
 def click(at, pan):
-    # A small shell flex, switch press and release with distinct time constants.
-    for offset, pitch, level in [(0, 2050, .56), (.119, 2690, .62)]:
+    # The release resonates at a slightly higher frequency than the press.
+    for offset, pitch, level in [(0, 2050, .48), (.098, 2690, .50)]:
         tap(at+offset, level, pan, pitch)
         t = seconds(.048)
         click_noise = noise(t, 6300, 12800) * np.exp(-t/.004)
-        place(at+offset, click_noise, .38, pan, .04)
+        place(at+offset, click_noise, .33, pan, .04)
+
+
+def typing(start, finish, count, pan=0):
+    gaps = rng.uniform(.57, 1.24, count-1)
+    gaps[len(gaps)//2] *= 1.55
+    offsets = np.r_[0, np.cumsum(gaps)]/sum(gaps)
+    for x in offsets:
+        side = pan + (x-.5)*.21
+        at = start+(finish-start)*x
+        tap(at, rng.uniform(.20, .34), side, rng.uniform(570, 1310))
+        tap(at+.036, .108, side, 1600)
 
 
 def chime(at, note):
     for i, partial in enumerate([0, 12, 19]):
-        key(at+.009*i, note+partial, 1.71, .214/(1+i), (i-1)*.24, True)
-
-
-def picture():
-    for at, length, gain in [
-        (1.49, .49, .103), (2.05, .72, .095), (3.75, 1.07, .13),
-        (7.63, 1.11, .168), (8.43, .73, .11), (10.48, .98, .116),
-        (12.05, .63, .093), (12.97, .78, .125), (15.21, .68, .117),
-        (16.87, .98, .113), (17.92, .91, .109), (20.42, .83, .148),
-        (24.72, .61, .107), (51.89, 1.02, .185), (52.84, .63, .088),
-        (54.96, 1.21, .135), (55.75, .92, .081), (57.64, .93, .152),
-        (60.59, .81, .109), (62.48, .83, .095), (63.04, .83, .113),
-        (64.17, .67, .129), (67.33, 1.05, .177), (69.97, .97, .184),
-    ]:
-        sweep(at, length, gain, .75 if round(at*2) % 2 else -.75)
-    for i in range(9):
-        tap(3.47 + .083*i, .105 + .023*np.sin(i), .59*np.sin(i*.65), 1260+i*48)
-    for i in range(12):
-        tap(18.38 + .081*i, .105, -.48 + .32*(i % 4), 1090+i*62)
-    for at, note, gain, pan in [
-        (1.66, 81, .28, -.22), (2.17, 83, .30, .27), (4.16, 81, .31, -.20),
-        (8.01, 83, .62, .14), (9.57, 76, .37, -.20), (11.41, 73, .31, .20),
-        (15.36, 76, .31, -.06), (16.56, 83, .33, .09), (19, 79, .41, .23),
-        (21.44, 76, .37, -.20), (23.43, 81, .59, -.19), (25.75, 74, .38, .13),
-        (27.44, 86, .64, -.20), (51.08, 78, .40, .19), (53.26, 83, .31, -.36),
-        (54.04, 86, .63, .05), (58.49, 81, .41, .34), (59.96, 76, .31, .40),
-        (61.23, 86, .59, -.34), (61.51, 79, .61, .20), (64.58, 83, .65, -.27),
-        (65.05, 81, .56, .15), (68.27, 81, .41, -.30), (70.04, 74, .47, .20),
-    ]:
-        droplet(at, note, gain, pan)
-    for at, pan in [
-        (9.32, .15), (20.15, -.23), (22.85, -.08), (24.91, .04),
-        (18.82, .14), (21.07, -.13), (24.03, .16), (25.48, -.07),
-        (25.75, .19), (33.35, .07), (52.32, -.11), (63.74, .10), (68.70, -.11), (69.39, .12), (69.74, -.12),
-    ]:
-        click(at, pan)
-    # Eight entries fan out, then the cursor scans the command names.
-    reveals = [29.26 + .136*i for i in range(8)]
-    highlights = [30.53 + i/2.8 for i in range(6)]
-    for i, at in enumerate(reveals + highlights):
-        tap(at, rng.uniform(.17, .27), -.29+.04*i, rng.uniform(710, 1420))
-        tap(at+.039, .107, .13-.02*i, 1640)
-    for at, note in [(51.73, 90), (55.66, 86), (59.94, 90)]:
-        chime(at, note)
-    for i in range(12):
-        tap(56.5+i*.285, .092, -.49+.075*i, 665+i*133)
-    # A closing shuffle folds into the final chord.
-    for i in range(8):
-        tap(96.37+i*.072, .23, -.39+.08*i, 915-i*71)
-        brush(96.37+i*.072, .113, .35-.08*i, .113)
-    sweep(96.67, .59, .124, -.65)
-    sweep(97.13, .53, .181, .65)
-    pulse(grid(22, 0), .76)
-    bass(96.49, 36, .49, .49, .67)
-
-
-def interlude(start, end, chords, lift):
-    """Fit whole bars between picture edits. Each chord is a bass root and three voices."""
-    beat = (end-start) / (4 * len(chords))
-    for i, (root, low, middle, high) in enumerate(chords):
-        at = start + 4*i*beat
-        # The low electric piano is intentionally sparse under the interface sounds.
-        bass(at, root, beat*(.88 + .62*(1-lift)), .42+.24*lift, .05)
-        key(at+.028, low, 1.2, .19, -.31)
-        key(at+.047, middle, 1.1, .16, .33)
-        pulse(at, .33+.29*lift)
-        if lift >= .55:
-            bass(at+beat*2.5, root+7, beat*.54, .35, -.12)
-            pulse(at+beat*2, .29)
-            snap(at+beat*1.017, .20*lift)
-            brush(at+beat*.53, .053, -.31, .087)
-            brush(at+beat*2.54, .065, .34, .10)
-        if lift >= .95:
-            bass(at+beat*1.54, root+12, beat*.33, .34)
-            snap(at+beat*3.017, .235)
-            brush(at+beat*3.77, .043, -.23, .059)
-        if lift < .4:
-            phrase = [(.56, high, .34), (2.55, middle, .30)]
-        elif i % 2:
-            phrase = [(0, high, .37), (1.55, middle, .39), (2.74, low, .375)]
-        else:
-            phrase = [(0, middle, .375), (1.54, high, .42),
-                      (2.28, middle, .33), (3.51, low, .29)]
-        if lift >= .95:
-            phrase.extend([(2.98, high+12, .195), (3.25, middle+12, .16)])
-        for offset, note, strength in phrase:
-            key(at + beat*offset, note, .64 if lift < .4 else .43, strength,
-                -.16 if offset > 2 else .15, offset < 1 or note >= 71)
-
-
-def build_and_reveal():
-    # The first 12 bars and the assembly sequence retain the original 98 BPM.
-    # Eight new bars at 96 BPM bridge the 20-second design pass.
-    start = grid(12, 0) - 20
-    interlude(start, start+5, [(43, 59, 66, 69), (42, 57, 62, 66)], .32)
-    interlude(start+5, start+15, [
-        (40, 55, 59, 66), (45, 55, 61, 64),
-        (47, 54, 62, 69), (42, 57, 64, 69),
-    ], .76)
-    interlude(start+15, start+20, [(43, 59, 62, 71), (45, 57, 61, 64)], .49)
-    # Pull back for the edit, then open into a five-bar run at 100 BPM.
-    interlude(grid(20, 4), 76, [(40, 55, 59, 66), (45, 55, 62, 69)], .28)
-    interlude(76, 88, [
-        (38, 57, 66, 69), (42, 57, 62, 71), (43, 59, 66, 74),
-        (47, 57, 62, 71), (45, 55, 61, 76),
-    ], 1)
-    interlude(88, 94, [(40, 55, 59, 66), (43, 59, 66, 69)], .32)
-    # Let a soft ninth linger behind the last grain of glass.
-    for i, note in enumerate([50, 54, 64, 69]):
-        key(97.08 + i*.026, note, 2.54, .129, -.37 + .24*i)
+        key(at+.009*i, note+partial, 1.71, .184/(1+i), (i-1)*.24, True)
 
 
 def pencil(at, length, pan):
     t = seconds(length)
     grain = noise(t, 1900, 6900) * (.86 + .14*np.sin(TAU*67*t))
     env = np.sin(np.pi*t/length)**1.9
-    place(at, grain*env, .059, pan, .085)
-    tap(at+length*.88, .108, pan, 1610)
+    place(at, grain*env, .055, pan, .085)
+    tap(at+length*.88, .094, pan, 1610)
 
 
-def motion_cues():
-    # Command expands, four lines unfold, the cyan tag locks into place.
-    for at, length, gain, pan in [
-        (29.45, .57, .107, -.58), (33.74, .73, .083, .51),
-        (35.04, 1.02, .124, -.54), (38.28, .89, .090, .42),
-        (39.96, 1.02, .127, -.52), (42.85, .58, .081, .39),
-        (47.19, .69, .095, -.48), (50.02, .81, .132, .55),
-        (71.44, .95, .117, -.64), (73.82, .57, .087, .54),
-        (76.02, 1.23, .165, -.66), (78.43, .71, .103, .57),
-        (80.81, .68, .123, -.51), (83.21, .81, .114, .63),
-        (85.64, .78, .113, -.61), (88.02, 1.17, .152, .73),
-        (89.91, 1.36, .116, .86), (91.57, 1.36, .125, -.86),
-        (93.24, 1.24, .099, .86),
-        (94.02, 1.21, .133, -.58),
-    ]:
-        sweep(at, length, gain, pan)
-    for i in (6, 7):
-        tap(30.53+i/2.8, .202, -.29+.04*i, 935+i*101)
-    for i in range(4):
-        tap(44.60+i*.2, .231, -.34+i*.17, 870+i*135)
-    for at, pan in [(35.84, .08), (37.82, -.23), (39.20, .20), (47.42, -.16),
-                    (73.42, .25), (75.60, -.06), (77.52, -.27), (84.03, .28)]:
-        click(at, pan)
-    for at, note, gain, pan in [
-        (34.43, 81, .41, .15), (38.45, 81, .49, -.24),
-        (38.79, 85, .24, -.07), (40.66, 78, .37, .23),
-        (42.79, 81, .32, .29), (45.97, 86, .37, .13),
-        (49.55, 81, .38, .14), (72.44, 78, .33, .17),
-        (75.08, 81, .52, -.22), (76.11, 86, .41, .12),
-        (81.69, 83, .43, .13), (85.15, 78, .37, -.23),
-        (90.74, 83, .29, -.57), (92.41, 81, .34, .57),
-    ]:
-        droplet(at, note, gain, pan)
-    # Attachment, mention and send. Each tool lands as its stroke completes.
-    for start, end, pan in [(42.72, 43.70, -.37), (42.90, 44.00, -.24),
-                            (43.05, 44.12, .37)]:
+def orbit(at, length):
+    # One continuous pass. Perspective moves the sound around the listener
+    # and the fraction of the turn covered per second falls towards the exit.
+    t = seconds(length)
+    u = t / length
+    angle = TAU * (1-(1-u)**1.7)
+    pan = .81*np.sin(angle)
+    envelope = np.sin(np.pi*u)**.75 * (.74-.29*np.cos(angle))
+    air = .042*noise(t, 270, 690)+.021*noise(t, 1600, 4000)
+    tone = np.sin(TAU*hz(54)*t + 3.7*np.sin(angle))
+    sound = envelope * (air+.126*tone)
+    place(at, sound*np.sqrt((1-pan)/2), 1, -1, .19)
+    place(at, sound*np.sqrt((1+pan)/2), 1, 1, .19)
+
+
+def bloom(at, length, pan, gain):
+    # Dissolving grains share one envelope and leave a short reflection.
+    t = seconds(length)
+    u = t/length
+    dust = noise(t, 2300, 9500)*(.55+.45*np.sin(35*u+22*u*u))
+    env = np.sin(np.pi*u)**1.4
+    tone = sum(np.sin(TAU*hz(n)*t + .64*np.sin((9+i)*u)) for i, n in enumerate([78, 81, 86]))
+    place(at, (dust*.56+.34*tone)*env, gain, pan, .53)
+
+
+def page(at, pan, length):
+    # Paper bends slowly and makes a much shorter, lower sound at the binding.
+    t = seconds(length)
+    u = t/length
+    flutter = .72+.28*np.cos(TAU*(9*u-5*u*u))
+    sound = (.96*noise(t, 430, 1150)+.57*noise(t, 2000, 7200))*flutter
+    place(at, sound*np.sin(np.pi*u)**2, .078, pan, .13)
+    brush(at+length*.81, .071, -pan, .101)
+    tap(at+length*.88, .195, -pan, 478)
+
+
+def archive_and_search():
+    sweep(.72, .92, .107, -.73)
+    droplet(.084, 81, .48, -.12)
+    droplet(1.79, 83, .31, .36)
+    sweep(2.41, .91, .091, .54)
+    orbit(3.2, 1.70)
+    droplet(4.92, 76, .33, .18)
+    sweep(8.38, 1.17, .144, -.66)
+    chime(8.71, 81)
+    sweep(11.30, .89, .131, .49)
+    droplet(11.33, 86, .47, .02)
+    key(13.24, 81, .70, .29, -.22, True)
+    bloom(14, 1.88, .22, .056)
+    sweep(15.42, .87, .09, -.54)
+
+    typing(16, 17.44, 11)
+    # One rippling chord covers all twelve arrivals, with no repeated list ticks.
+    sweep(17.85, .94, .110, -.68)
+    for i, note in enumerate([57, 62, 66, 69]):
+        key(17.45+.234*i, note, .52, .235, -.35+.23*i, True)
+    droplet(18.48, 81, .35, .33)
+    typing(19.4, 20.79, 10, -.07)
+    sweep(21.02, .67, .101, .64)
+    typing(22.35, 23.84, 9, .04)
+    droplet(24.1, 81, .39, .09)
+    click(24.89, .13)
+    sweep(25.35, .79, .143, -.68)
+    tap(26.04, .28, .52, 732)
+    bloom(26.43, 2.15, .42, .035)
+    droplet(28.82, 86, .43, .39)
+    sweep(29.37, .80, .111, .61)
+
+
+def composer():
+    # A shape resolves into a word, then the score makes space for the empty input.
+    sweep(30.31, .99, .129, -.64)
+    bloom(30.53, 1.82, -.09, .039)
+    chime(32.36, 81)
+    sweep(34.89, .86, .090, .53)
+    tap(36.32, .21, -.30, 754)
+    typing(36.80, 38.16, 11, -.18)
+    droplet(38.21, 81, .49, -.24)
+    sweep(39.63, .77, .102, -.44)
+    for start, end, pan in [(39.84, 40.78, -.37), (40.61, 41.41, -.24),
+                            (41.58, 42.66, .37)]:
         pencil(start, .19, pan)
         pencil(end-.21, .21, pan)
-    for i, at in enumerate([47.50, 47.65, 47.77, 47.87, 47.98, 48.09, 48.19,
-                            48.29, 48.41, 48.55, 48.67, 48.79, 48.95, 49.17, 49.37]):
-        tap(at, rng.uniform(.22, .35), -.14+.02*i, rng.uniform(630, 1180))
-        tap(at+.044, .121, .14-.02*i, 1670)
-    # Strike out the repeated labels, then place references and build out the new site.
-    for i in range(3):
-        tap(73.47+i*.27, .19, .18-i*.14, 1240-i*167)
-        brush(73.48+i*.27, .075, .18-i*.14, .164)
-    for at in [74.86, 77.82, 80.07, 82.31, 86.18]:
-        for i in range(4):
-            tap(at+i*.099, .136, -.32+.20*i, 914+i*175)
-    chime(76.18, 81)
-    chime(87.21, 85)
-    for at, direction in [(89.08, -1), (90.74, 1), (92.41, -1)]:
-        for i in range(14):
-            pan = direction * (i/10 - .65)
-            tap(at+i*.123, .067, pan, 550+int(pan*280))
-    for i in range(5):
-        tap(94.49 + .163*i, .145, -.22+.11*i, 1120+i*113)
-    chime(95.63, 81)
+    # Three attachments have different pitches, weight and horizontal position.
+    for at, pan, note in [(44.14, -.36, 74), (44.85, -.13, 78), (45.61, .10, 81)]:
+        sweep(at, .38, .077, pan)
+        droplet(at+.087, note, .39, pan)
+    sweep(46.47, .76, .103, .49)
+    click(49.30, .22)
+    sweep(50.67, .91, .127, -.61)
+
+    for at, length, pan in [(51.12, .46, -.38), (51.86, .34, .16),
+                            (52.48, .53, .38), (53.30, .44, -.22)]:
+        pencil(at, length, pan)
+    chime(54.01, 86)
+    sweep(55.33, 1.04, .128, .58)
+    for i, note in enumerate([59, 62, 66, 69, 74]):
+        key(55.38+.548*i, note, .58, .26, -.44+.21*i, True)
+    click(58.60, .22)
+    droplet(59.19, 81, .46, -.20)
+    sweep(59.93, .96, .113, -.58)
+
+
+def atlas_and_resources():
+    sweep(62.10, .91, .12, .66)
+    for at, length, pan in [(62.51, .49, -.30), (63.14, .27, -.18), (63.83, .63, .05),
+                            (64.68, .49, .15), (65.41, .28, .31)]:
+        pencil(at, length, pan)
+    page(66.34, -.28, .53)
+    tap(67.32, .26, -.12, 729)
+    key(68.12, 71, .97, .32, .11)
+    sweep(69.39, 1.03, .116, .51)
+    chime(70.53, 81)
+    # The grain opens gradually as the image comes into focus.
+    click(72.02, -.19)
+    bloom(72.17, 3.01, -.29, .055)
+    bloom(73.36, 3.23, .33, .042)
+    sweep(75.80, 1.38, .136, -.71)
+    droplet(77.17, 86, .45, .22)
+    sweep(79.49, .78, .108, .49)
+    for at, length in [(80.12, .53), (81.45, .42), (82.75, .49), (83.79, .34)]:
+        page(at, .36, length)
+    sweep(85.06, .72, .124, -.63)
+    click(86.24, -.26)
+    droplet(87.16, 81, .43, .14)
+
+
+def site_and_wordmark():
+    sweep(89.02, .93, .116, .65)
+    pencil(90.37, .42, -.11)
+    click(91.91, .08)
+    sweep(92.47, 1.08, .156, -.64)
+    chime(92.67, 81)
+    droplet(93.51, 85, .37, .18)
+    sweep(94.72, .88, .108, .63)
+    bloom(95.02, 1.84, .31, .035)
+    sweep(96.74, .79, .104, -.48)
+    droplet(98.11, 83, .412, .18)
+    # Cross the centre on each wipe and leave the edges quiet.
+    sweep(100.03, .94, .123, .57)
+    sweep(101.31, 1.24, .115, -.88)
+    sweep(103.06, 1.38, .118, .88)
+    sweep(104.87, 1.03, .135, -.59)
+    bass(104.62, 36, .39, .34, .63)
+    brush(104.87, .102, .19, .213)
+    droplet(105.14, 86, .33, .12)
 
 
 def master():
@@ -407,20 +411,17 @@ def master():
     out = filtered(mix, 30, 17700)
     out = np.tanh(1.14 * out) * .76
     out[-2*RATE:] *= np.cos(np.linspace(0, np.pi/2, 2*RATE))[:, None] ** 2
-    assert out.shape == (4_800_000, 2) and np.isfinite(out).all()
+    assert out.shape == (5_184_000, 2) and np.isfinite(out).all()
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(OUTPUT, RATE, np.rint(out * 32767).astype("<i2"))
     print(f"{OUTPUT.name}  {FRAMES/RATE:.3f} s  peak {20*np.log10(abs(out).max()):.2f} dBFS")
 
 
 if __name__ == "__main__":
-    harmony()
-    theme()
-    rhythm()
-    picture()
-    # Keep the opening's room impulse unchanged when adding later cues.
-    room_state = rng.bit_generator.state
-    build_and_reveal()
-    motion_cues()
-    rng.bit_generator.state = room_state
+    assert len(BARS)*BAR == 105
+    compose()
+    archive_and_search()
+    composer()
+    atlas_and_resources()
+    site_and_wordmark()
     master()

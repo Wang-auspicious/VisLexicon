@@ -9,6 +9,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
+import { iconPaths } from '../lib/film-icons.js'
 import { useLayoutEffect, useRef } from 'react'
 import '../styles/prompt-composer.css'
 
@@ -17,6 +18,7 @@ export default function PromptComposer({
   onChange,
   onSend,
   onAttach,
+  onMention,
   sendLabel = 'Send message',
   attachLabel = 'Attach file',
   isLoading = false,
@@ -24,7 +26,7 @@ export default function PromptComposer({
   autoGrow = true,
   maxAutoGrowPx = 280,
   loadingText = 'Sending…',
-  placeholder = 'Write a prompt…',
+  placeholder = 'Ask anything',
   disabled = false,
   readOnly = false,
   children,
@@ -92,10 +94,13 @@ export default function PromptComposer({
             disabled={locked}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 13.5 16 6.5a2 2 0 0 1 2.83 2.83l-9 9a4.5 4.5 0 0 1-6.36-6.36l8.5-8.5a6.5 6.5 0 0 1 9.19 9.19L13 20.82"/>
+              <path d={iconPaths.paperclip}/>
             </svg>
           </button>
         )}
+        {onMention&&<button type="button" className="prompt-composer__mention" aria-label="Choose command" onClick={onMention} disabled={locked}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.at}/></svg>
+        </button>}
         <button
           type="button"
           className="prompt-composer__send"
@@ -106,7 +111,7 @@ export default function PromptComposer({
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {isLoading
               ? <circle cx="12" cy="12" r="9" strokeDasharray="36 21" />
-              : <path d="M12 20V4m-7 7 7-7 7 7" />}
+              : <path d={iconPaths['arrow-up']}/>}
           </svg>
         </button>
       </div>
