@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, startTransition, useEffect, useRef, useState } from 'react'
 import { discoveryPageState } from '../lib/discovery-pagination.js'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
 import { jevErrorMessage } from '../lib/jev-status.js'
@@ -13,6 +13,23 @@ import '../styles/components.css'
 
 const TYPE_ZH = { button: '按钮', 'button-group': '按钮组', card: '卡片', input: '输入框', checkbox: '复选框', radio: '单选框', select: '选择器', switch: '开关', toggle: '切换', badge: '徽标', alert: '提示', accordion: '折叠面板', avatar: '头像', breadcrumb: '面包屑', carousel: '轮播', dialog: '对话框', divider: '分隔线', drawer: '抽屉', dropdown: '下拉菜单', form: '表单', icon: '图标', link: '链接', list: '列表', menu: '菜单', modal: '模态框', navbar: '导航栏', navigation: '导航', pagination: '分页', popover: '浮层', progress: '进度条', slider: '滑块', spinner: '加载动效', table: '表格', tabs: '标签页', tooltip: '工具提示', typography: '排版', component: '组件', skeleton: '骨架屏', toast: '通知', separator: '分隔线', textarea: '文本域' }
 const typeLabel = (id, en) => en ? id.replaceAll('-', ' ') : TYPE_ZH[id] || id.replaceAll('-', ' ')
+
+const GridCard = memo(function GridCard({ unit, en, query, priority, open }) {
+  return <DiscoveryCard unit={unit} en={en} query={query} priority={priority}
+    onPreview={unit.previewKind === 'image' || unit.codeResource ? () => open(unit) : undefined}/>
+})
+
+const ComponentGrid = memo(function ComponentGrid({ units, en, query, open }) {
+  const [complete, setComplete] = useState(false)
+  useEffect(() => {
+    // Paint the first two rows before preparing the cards below the fold.
+    const next = requestAnimationFrame(() => startTransition(() => setComplete(true)))
+    return () => cancelAnimationFrame(next)
+  }, [])
+  return <div className="discovery-grid">
+    {(complete ? units : units.slice(0, 8)).map((unit, idx) => <GridCard key={unit.id} unit={unit} en={en} query={query} priority={idx < 4} open={open}/>)}
+  </div>
+})
 
 export default function Components() {
   const en = useLocale() === 'en'
@@ -86,7 +103,7 @@ export default function Components() {
     <div ref={heading} className="component-result-line" role="status">{waitingPage?(en?'Loading this page…':'正在加载这一页…'):q.trim()?jev.statusText(en):status === 'loading' ? (en ? 'Loading components…' : '读取组件…') : status === 'error' ? (en ? 'Components could not load.' : '组件加载失败。') : en ? result.total.toLocaleString('en-US') + ' component resources · Page ' + result.page + ' of ' + result.pages : '共 ' + result.total.toLocaleString('zh-CN') + ' 项组件资源 · 第 ' + result.page + ' / ' + result.pages + ' 页'}</div>
     {q.trim()&&jev.response?.remainingCount>0&&searchUnits.length===0&&<p role="status">{en?'More candidates are awaiting Jev review.':'还有候选待 Jev 判断。'}</p>}
     {status === 'error' ? <button className="library-button" onClick={() => {if(q.trim())jev.retry();else setRevision(value => value + 1)}}>{en ? 'Retry' : '重试'}</button>
-      : status === 'ready' && (result.units.length ? <div className="discovery-grid">{result.units.map(unit => <DiscoveryCard key={unit.id} unit={unit} en={en} query={q} onPreview={unit.previewKind === 'image' || unit.codeResource ? () => setPreview(unit) : undefined}/>)}</div> : <div className="library-empty"><h2>{en ? 'No matching components' : '没有匹配的组件'}</h2><p>{en ? 'Try another source, type or name.' : '试试其他来源、类型或名称。'}</p><button className="library-button" onClick={clear}>{en ? 'Reset filters' : '重置筛选'}</button></div>)}
+      : status === 'ready' && (result.units.length ? <ComponentGrid units={result.units} en={en} query={q} open={setPreview}/> : <div className="library-empty"><h2>{en ? 'No matching components' : '没有匹配的组件'}</h2><p>{en ? 'Try another source, type or name.' : '试试其他来源、类型或名称。'}</p><button className="library-button" onClick={clear}>{en ? 'Reset filters' : '重置筛选'}</button></div>)}
     {q.trim()&&jev.error&&<p role="status">{jevErrorMessage(jev.error,en)} <button type="button" onClick={jev.retry}>{en?'Retry Jev':'重试 Jev'}</button></p>}
     {q.trim()&&jev.pageError&&<button type="button" onClick={jev.loadMore}>{en?'Retry loading':'重试加载'}</button>}
     {status === 'ready' && result.pages > 1 && <nav className="component-pagination" aria-label={en ? 'Component pages' : '组件分页'}><button className="library-button" disabled={result.page === 1} onClick={() => changePage(result.page - 1)}>← {en ? 'Previous' : '上一页'}</button><label>{en ? 'Page' : '页码'}<input type="number" key={result.page} min="1" max={result.pages} defaultValue={result.page} aria-label={en ? 'Go to page' : '跳转页码'} onKeyDown={event => { if (event.key === 'Enter' && event.target.validity.valid) changePage(Number(event.target.value)) }}/><span>/ {result.pages}</span></label><button className="library-button" disabled={result.page === result.pages} onClick={() => changePage(result.page + 1)}>{en ? 'Next' : '下一页'} →</button></nav>}

@@ -139,13 +139,20 @@ function CodeSection({ id, title, content, open, setOpen, children, tools, copie
   return <section className="cv-sec" data-open={open ? 'true' : undefined}><header className="cv-bar"><button className="cv-toggle" type="button" aria-expanded={open} onClick={() => { setVisited(true); setOpen(open ? null : id) }}><Glyph className="cv-chev" name="chevron" size={15}/><h3 className="cv-h">{title}</h3></button><div className="cv-tools">{open && tools}<button className="cv-copy" type="button" title={copied === id ? 'Copied' : 'Copy'} aria-label={`Copy ${title}`} onClick={() => copy(id, content)}><Glyph name={copied === id ? 'check' : 'copy'} size={16}/></button></div></header><div className="cv-body" aria-hidden={!open}><div className="cv-inner"><div className="cv-box" data-numbered={numbered ? 'true' : undefined}>{numbered && <pre className="cv-lines" aria-hidden="true">{lineNumbers}</pre>}<pre className="cv-src"><code>{highlighted}</code></pre></div>{children}</div></div></section>
 }
 
+// Keep the iframe and its drawing buffer at the final size throughout the transition.
+function fitToCard(element, from, to) {
+  const { offsetWidth: width, offsetHeight: height } = element
+  if (!width || !height || !from.width || !from.height) return
+  element.style.transform = 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + from.width / width + ',' + from.height / height + ')'
+}
+
 export default function ComponentCodeDetail({ unit, en, onClose }) {
   const { theme } = useStore()
   const initial = unit.codeResource?.initialItem ?? unit.codeResource ?? unit
   const [item, setItem] = useState(initial), [values, setValues] = useState(() => defaultsOf(controlsOf(initial)))
   const [mode, setMode] = useState('preview'), [section, setSection] = useState('install'), [fileIndex, setFileIndex] = useState(0)
   const [active, setActive] = useState(false), [ready, setReady] = useState(false), [previewError, setPreviewError] = useState(false)
-  const [morph, setMorph] = useState('380ms')
+  const [morph, setMorph] = useState('120ms')
   const [loading, setLoading] = useState(!unit.codeResource?.initialItem), [loadError, setLoadError] = useState(false)
   const [usage, setUsage] = useState(''), [copied, setCopied] = useState(null), [hint, setHint] = useState(null), [shotIndex, setShotIndex] = useState(0)
   const [saved, setSaved] = useState(() => readComponentSaves().some(row => row.id === unit.id))
@@ -178,16 +185,16 @@ export default function ComponentCodeDetail({ unit, en, onClose }) {
   const copy = useCallback(async (key, text) => { try { await navigator.clipboard.writeText(String(text ?? '')); cue(sound); setCopied(key); setTimeout(() => setCopied(current => current === key ? null : current), 1800) } catch { setCopied('error') } }, [sound])
   const close = useCallback(() => {
     if (closing.current) return
-    closing.current = true; cue(sound); setMorph('300ms'); setActive(false); setHint(null)
+    closing.current = true; cue(sound); setMorph('155ms'); setActive(false); setHint(null)
     const from = origin.current?.isConnected ? origin.current.getBoundingClientRect() : null, to = shell.current?.getBoundingClientRect()
-    if (!mobilePull.sheeted.current && from && to && block.current) Object.assign(block.current.style, { left: `${from.left - to.left}px`, top: `${from.top - to.top}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: '28px' })
-    closeTimer.current = setTimeout(onClose, 340)
+    if (!mobilePull.sheeted.current && from && to && block.current) fitToCard(block.current, from, to)
+    closeTimer.current = setTimeout(onClose, 180)
   }, [onClose, sound, mobilePull.sheeted])
   useLayoutEffect(() => { closeAction.current = close }, [close])
   useLayoutEffect(() => {
     const from = origin.current?.getBoundingClientRect(), to = shell.current?.getBoundingClientRect()
-    if (from && to && block.current) { Object.assign(block.current.style, { left: `${from.left - to.left}px`, top: `${from.top - to.top}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: '28px' }); block.current.getBoundingClientRect() }
-    const tick = requestAnimationFrame(() => { if (block.current) Object.assign(block.current.style, { left: '', top: '', width: '', height: '', borderRadius: '' }); setActive(true) })
+    if (from && to && block.current) { fitToCard(block.current, from, to); block.current.getBoundingClientRect() }
+    const tick = requestAnimationFrame(() => { if (block.current) block.current.style.transform = ''; setActive(true) })
     return () => { cancelAnimationFrame(tick); clearTimeout(closeTimer.current) }
   }, [])
   useEffect(() => {

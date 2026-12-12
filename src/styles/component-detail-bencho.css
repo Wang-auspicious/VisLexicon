@@ -21,7 +21,7 @@
 .vl-component-detail .dtl-x:hover{color:var(--ink)}
 .vl-component-detail .dtl-scale[data-floor]{transform-origin:50% 100%;top:auto;bottom:0}
 .vl-component-detail{z-index:120;--ease:cubic-bezier(.33, .55, .2, 1);--reveal:calc(var(--morph) * .4);--side:300px;--gap:12px;position:fixed;inset:0}
-.vl-component-detail .dtl-scrim{appearance:none;background:color-mix(in srgb, var(--bg) 78%, transparent);-webkit-backdrop-filter:blur(22px)saturate(130%);backdrop-filter:blur(22px)saturate(130%);cursor:default;opacity:0;border:0;padding:0;transition:opacity .26s;position:absolute;inset:0}
+.vl-component-detail .dtl-scrim{appearance:none;background:color-mix(in srgb, var(--bg) 78%, transparent);-webkit-backdrop-filter:blur(22px)saturate(130%);backdrop-filter:blur(22px)saturate(130%);cursor:default;opacity:0;border:0;padding:0;transition:opacity .15s;position:absolute;inset:0}
 .vl-component-detail[data-on=true] .dtl-scrim{opacity:1}
 .vl-component-detail .dtl-shell:focus,.vl-component-detail .dtl-shell:focus-visible{outline:none;box-shadow:none}
 .vl-component-detail .dtl-shell{pointer-events:none;max-width:1000px;max-height:640px;margin:auto;position:absolute;inset:24px}
@@ -30,7 +30,7 @@
 .vl-component-detail .dtl-code,.vl-component-detail .dtl-code *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (pointer:coarse){.vl-component-detail .dtl-block,.vl-component-detail .dtl-block *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 @media (pointer:coarse){.vl-component-detail .dtl-block input,.vl-component-detail .dtl-block textarea,.vl-component-detail .dtl-block [contenteditable]{-webkit-user-select:text;user-select:text}}
-.vl-component-detail .dtl-block{width:calc(100% - var(--side) - var(--gap));box-sizing:border-box;background-color:rgba(var(--ink-rgb), var(--wash));height:100%;transition:left var(--morph) var(--ease), top var(--morph) var(--ease), width var(--morph) var(--ease), height var(--morph) var(--ease), border-radius var(--morph) var(--ease);border-radius:28px;position:absolute;top:0;left:0;overflow:hidden}
+.vl-component-detail .dtl-block{width:calc(100% - var(--side) - var(--gap));box-sizing:border-box;background-color:rgba(var(--ink-rgb), var(--wash));height:100%;transform-origin:0 0;transition:transform var(--morph) var(--ease);border-radius:28px;position:absolute;top:0;left:0;overflow:hidden}
 .vl-component-detail .dtl-block[data-tone=dark]{background-color:var(--solid);background-image:radial-gradient(#ffffff0f 1px,#0000 1px);border-color:#ffffff14}
 .vl-component-detail .dtl-tools{z-index:3;opacity:0;gap:2px;transition:opacity .18s;display:flex;position:absolute;top:12px;right:12px}
 .vl-component-detail[data-on=true] .dtl-tools{opacity:1;transition:opacity .18s ease var(--reveal)}
@@ -49,8 +49,8 @@
 .vl-component-detail .dtl-scale{transform-origin:50%;opacity:0;width:max-content;transition:opacity .14s ease calc(var(--morph) - .14s);position:absolute;top:50%;left:50%}
 .vl-component-detail .dtl-scale[data-landing]{transition:transform var(--morph) var(--ease), opacity .14s ease calc(var(--morph) - .14s)}
 .vl-component-detail[data-on=true] .dtl-scale{opacity:1;transition:opacity .18s ease var(--reveal)}
-.vl-component-detail .dtl-side{width:var(--side);box-sizing:border-box;border:1px solid rgba(var(--ink-rgb), .07);background:rgba(var(--elev-rgb), .86);opacity:0;transition:opacity .24s ease,  transform .28s var(--ease);border-radius:28px;flex-direction:column;padding:18px;display:flex;position:absolute;top:0;bottom:0;right:0;transform:translate(10px)}
-.vl-component-detail[data-on=true] .dtl-side{opacity:1;transition-delay:60ms;transform:none}
+.vl-component-detail .dtl-side{width:var(--side);box-sizing:border-box;border:1px solid rgba(var(--ink-rgb), .07);background:rgba(var(--elev-rgb), .86);opacity:0;transition:opacity .12s ease, transform .12s var(--ease);border-radius:28px;flex-direction:column;padding:18px;display:flex;position:absolute;top:0;bottom:0;right:0;transform:translate(10px)}
+.vl-component-detail[data-on=true] .dtl-side{opacity:1;transition-delay:0ms;transform:none}
 .vl-component-detail .dtl-head{flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:0 12px;padding-bottom:14px;display:flex}
 .vl-component-detail .dtl-id{flex:1 1 0;min-width:0}
 .vl-component-detail .dtl-acts{flex:none;align-items:center;gap:4px;display:flex}
