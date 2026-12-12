@@ -8,9 +8,12 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const dir = join(root,'.local/film')
 const gallery=JSON.parse(await readFile(join(root,'src/assets/film/gallery.json'),'utf8'))
-const assets=['splash','pool','iris','folder','poppy'].map(n=>'src/assets/film/'+n+'.webp')
+const selection=JSON.parse(await readFile(join(root,'src/assets/film/component-index.json'),'utf8'))
+const plan=JSON.parse(await readFile(join(root,'src/assets/film/composer-plan.json'),'utf8'))
+const assets=['src/assets/film/folder.webp']
 for (const {file} of gallery) assets.push('src/assets/film/gallery/'+file)
-const files = new Set(['/src/lib/gallery-camera.js','/src/lib/solar-studio.js'])
+for(const {file} of selection.rows)assets.push('src/assets/film/components/'+file)
+const files = new Set(['gallery-camera','aqua-light','optical-specimen','composer-drawing','skill-sequence'].map(k=>'/src/lib/'+k+'.js'))
 const proof = process.argv.includes('--proof')
 const browser = await chromium.launch({
   channel: process.env.FILM_BROWSER || 'chrome',
@@ -26,7 +29,7 @@ try {
     return route.fulfill({ path:join(root,path),contentType:'text/javascript' })
   })
   await page.goto('http://film.localhost/')
-  await page.evaluate(async ({sources,gallery})=>{
+  await page.evaluate(async ({sources,gallery,selection,plan})=>{
     const {galleryCamera}=await import('/src/lib/gallery-camera.js')
     const canvas=document.querySelector('canvas')
     const images=await Promise.all(sources.map(async src=>{
@@ -35,16 +38,19 @@ try {
       await el.decode()
       return el
     }))
-    const frame=galleryCamera(canvas.getContext('2d',{alpha:false,willReadFrequently:true}),gallery.map((g,i)=>({...g,image:images[i+5]})),images.slice(0,5))
+    const works=gallery.map((g,i)=>({...g,image:images[i+1]}))
+    const rows=selection.rows.map((row,i)=>({...row,image:images[i+1+works.length]}))
+    const art={folder:images[0],works,plan,search:{...selection,rows}}
+    const frame=galleryCamera(canvas.getContext('2d',{alpha:false,willReadFrequently:true}),works,art)
     window.renderTime=t=>{
       frame(t)
       return canvas.toDataURL('image/jpeg',.963).split(',')[1]
     }
-  }, {gallery,sources:await Promise.all(assets.map(async f=>'data:image/webp;base64,'+(await readFile(join(root,f))).toString('base64')))})
+  }, {gallery,plan,selection,sources:await Promise.all(assets.map(async f=>'data:image/webp;base64,'+(await readFile(join(root,f))).toString('base64')))})
   const render = async t => Buffer.from(await page.evaluate(t=>window.renderTime(t),t),'base64')
   if(proof) {
     let number=0
-    for (const t of [0.42,1.29,2.34,3.33,4.06,4.7,5.65,7.47,8.8,10.7,14.45,15.71,16.88,19.16,21.24,22.3,23.56,25.52,28.6,31.6,33.58,35.56,38.92,41.36,43.7,45.8,47.98,49.78,51.7,53.8,55.5]) {
+    for (const t of [32.14,35.4,37,38.9,40.73,42.07,44.2,46.2,49.69,54.12,56.3,61.2,66.45,69.9,72.85,74.35,76.29,77.65,79.78,83.52,86.18,91.5,94.86,98.8]) {
       await writeFile(join(dir,'test-'+(number++)+'.jpg'),await render(t))
     }
   } else {
@@ -55,9 +61,9 @@ try {
       '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-c:v','libx264','-crf','15','-preset','fast',
       '-c:a','aac','-b:a','224k','-movflags','+faststart',join(dir,'Taste-Mode.mp4')],{stdio:['pipe','inherit','inherit']})
     const done=once(encode,'exit')
-    for (let i=0;i<1355;i++){
+    for (let i=0;i<2400;i++){
       if(!encode.stdin.write(await render(i/24))) await once(encode.stdin,'drain')
-      if(i%96===0) console.log('Rendered',i,'/ 1355')
+      if(i%96===0) console.log('Rendered',i,'/ 2400')
     }
     encode.stdin.end()
     if((await done)[0]!==0) throw Error('Master encode failed')

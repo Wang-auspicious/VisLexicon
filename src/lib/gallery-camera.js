@@ -1,36 +1,96 @@
-import { drawStudio } from './solar-studio.js'
+import { createAquaLight } from './aqua-light.js'
+import { createOpticalSpecimen, opticalSpecimen } from './optical-specimen.js'
+import { drawComposerPlan } from './composer-drawing.js'
 
-export const duration = 1355 / 24
+import { drawSkills, drawPolish, drawUpgrade } from './skill-sequence.js'
+
+export const duration = 100
 export const chapters = [
-  [2.36, 'Archive'], [5.55, 'Explore'], [10.6, 'Featured work'], [15.81, 'Collections'],
-  [19.12, 'Make it yours'], [23.41, 'The studio'], [29.7, 'Remix'],
-  [33.52, 'Layers'], [38.98, 'Sun study'], [41.9, 'Orientation'],
-  [45.97, 'Share'], [49.55, 'Saved work'], [54.95, 'taste-mode'],
+  [2.36,'Archive'],
+  [7.2,'Curation'],
+  [12.4,'Site preview'],
+  [15.97,'Library'],
+  [19.94,'Components'],
+  [22.4,'Optics'],
+  [24.78,'Lens blur'],
+  [27.5,'Live effect'],
+  [32.14,'Taste Mode'],
+  [35.4,'Composer draft'],
+  [38.9,'Input chip'],
+  [40.73,'Command card'],
+  [44.2,'Animated icons'],
+  [46.2,'References'],
+  [49.69,'Prompt'],
+  [56.31,'Blueprint'],
+  [61.2,'Exploded view'],
+  [66.45,'Visual Atlas'],
+  [69.78,'Live composer'],
+  [72.85,'Website draft'],
+  [74.35,'Unslop'],
+  [76.29,'Direction'],
+  [79.78,'Grid'],
+  [83.52,'Upgrade'],
+  [86.18,'Scroll trace'],
+  [91.5,'Compare'],
+  [94.86,'Website'],
+  [98.8,'taste-mode'],
 ]
-const ink='#112528', paper='#f9fcfc', mist='#e2f5f5', teal='#066e75'
-const rose='#b75745', purple='#8461a9', blue='#436da6', green='#5e7442'
-const white='#fff', subtle='#526568'
+const ink='#10272a', teal='#07696f'
+const white='#fff', subtle='#506668'
 const serif='"Times New Roman", serif', sans='Arial, sans-serif'
 const tau=Math.PI*2
 const mix=(a,b,k)=>a+(b-a)*k
 const clamp=n=>Math.min(1,Math.max(n,0))
-function ease(k) { return k*k*(3-2*k) }
+const ease=k=>k*k*(3-2*k)
+const mono='"Courier New",monospace'
 
-export function galleryCamera(ctx, works, art) {
-  const hits = []
-  // Render the plan once for the preview thumbnails. The full stage uses the
-  // live scene and its own camera, even when the visitor plays it backwards.
-  let poster
-  function studioPreview() {
-    if (!poster) {
-      poster=document.createElement('canvas')
-      poster.width=1152; poster.height=648
-      const c=poster.getContext('2d')
-      c.scale(.6,.6)
-      drawStudio(c,{time:0,sun:0,rotation:0,spread:0})
-    }
-    return poster
+export function filterSelection(rows,level) {
+  if(level===0)return rows
+  const library=rows.filter(r=>r.group==='Optics')
+  return level===1 ? library : library.filter(r=>r.id===opticalSpecimen.id)
+}
+
+// Cache actual glyph samples. Each particle follows a stable path so reversing
+// the scroll reconstructs the same letter, including its counters.
+function mistTitle() {
+  const mask=document.createElement('canvas')
+  mask.width=620; mask.height=196
+  const m=mask.getContext('2d',{willReadFrequently:true})
+  m.fillStyle=ink; m.font='170px '+serif; m.textAlign='center'; m.letterSpacing='-7px'
+  m.fillText('Library',310,145)
+  const data=m.getImageData(0,0,620,196).data
+  const seeds=[]
+  for(let y=0;y<196;y+=2)for(let x=0;x<620;x+=2){
+    if(data[(y*620+x)*4+3]<100)continue
+    const r=(Math.sin(x*34.77+y*9.21)*17805.51)%1
+    seeds.push([x-310,y-98,r,.12+.36*x/620+.16*Math.sin(y*.035+x*.013)])
   }
+  return (c,p)=>{
+    c.save()
+    const opacity=c.globalAlpha
+    c.globalAlpha=opacity*(1-ease(clamp(p*2.45)))
+    c.drawImage(mask,-310,-98)
+    c.fillStyle=ink
+    for(const [x,y,r,delay] of seeds) {
+      const v=clamp((p-delay+.14*r)*1.52)
+      const drift=Math.sin(.018*x+.007*y+v*6.1)
+      c.globalAlpha=opacity*clamp(p*2.45)*(1-v)*.88
+      c.fillRect(x+v*(drift*82+r*66),y-v*(195+r*144+drift*72),2.1+v,2.1+v)
+    }
+    c.restore()
+  }
+}
+
+export function galleryCamera(ctx,works,art) {
+  const hits=[]
+  const water=createAquaLight()
+  let specimen
+  function getOptic(){
+    if(specimen===undefined)specimen=createOpticalSpecimen()
+    return specimen
+  }
+  const subsets=[0,1,2].map(i=>filterSelection(art.search.rows,i))
+  const dissolve=mistTitle()
   const work=i=>works[(i+works.length)%works.length]
   function layer(x,y,s,alpha,fn,angle=0) {
     if(s<=0 || alpha<=0) return
@@ -84,70 +144,52 @@ export function galleryCamera(ctx, works, art) {
     ctx.fillStyle=col
     ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill()
   }
-  function mark(x,y,s) {
+  function mark(x,y,s,withDot=true) {
     for(let i=0;i<3;i++)rect(x,y+s*i*.24,s*(.9-i*.21),s*.135,s*.066,ink)
-    dot(x+s*.8,y+s*.54,s*.11,teal)
-  }
-  function texture(x,y,w,h,i) {
-    tile(art[i%3],x,y,w,h,21)
-    rect(x,y,w,h,21,'rgba(246,252,252,.48)')
-  }
-  function trail(points,t) {
-    let [,x,y]=points[0]
-    for(let i=1;i<points.length;i++) {
-      const [at,u,v]=points[i],start=points[i-1][0]
-      const p=ease(clamp((t-start)/(at-start)))
-      x=mix(x,u,p); y=mix(y,v,p)-Math.sin(p*Math.PI)*Math.min(42,Math.abs(u-x)*.12)
-      if (p<1) break
-    }
-    return [x,y]
+    if(withDot)dot(x+s*.8,y+s*.54,s*.11,teal)
   }
 
-  return (t, input={})=>{
+  function stroke(x,y,w,h,r,col,weight=2) {
+    rect(x,y,w,h,r)
+    ctx.strokeStyle=col;ctx.lineWidth=weight;ctx.stroke()
+  }
+  function center(str,x,y,size,color=ink,font=sans,style='') {
+    return type(str,x,y,size,font,color,style,'center',-.026)
+  }
+  function plate(x,y,w,h,r=30,alpha=1) {
+    ctx.save()
+    ctx.shadowColor='rgba(29,85,90,.12)'
+    ctx.shadowBlur=34;ctx.shadowOffsetY=14
+    rect(x,y,w,h,r,'rgba(255,255,255,'+alpha+')')
+    ctx.restore()
+    stroke(x,y,w,h,r,'rgba(26,78,80,.12)',1.7)
+  }
+  const pen={ctx,layer,rect,stroke,button,plate,title,type,dot,center,tile}
+  const draw=(t,input={})=>{
     hits.length=0
-    const {offset=0, vertical=0, pointer=null, drift=0, mobile=false, selected=0, live=false}=input
+    const {offset=0,vertical=0,pointer=null,drift=0,mobile=false,selected=0,live=false,clock=t}=input
+    const W=mobile?820:1920,H=mobile?1160:1080,cx=W/2,cy=H/2
     const step=(a,b)=>ease(clamp((t-a)/(b-a)))
     const pop=(a,b)=>1-(1-clamp((t-a)/(b-a)))**4
     const show=(a,b,c,d)=>step(a,b)*(1-step(c,d))
-    const hit=(x,y,w,h,action,index)=> {
+    const hit=(x,y,w,h,action,index)=>{
       hits.push({x,y,w,h,action,index})
       return pointer && pointer.x>=x && pointer.x<x+w && pointer.y>=y && pointer.y<y+h
     }
-    function cursor(path,click=0,name='June',color=purple,angle=0,side=1,size=1) {
-      if(live && pointer && t>=23 && t<43) return
-      const [x,y]=trail(path,t)
-      const dt=t-click
-      layer(x,y,size,1,()=>{
-        if(click>0 && dt>=0 && dt<.39) {
-          ctx.beginPath()
-          ctx.arc(0,0,6+Math.sqrt(dt)*105,0,tau)
-          ctx.lineWidth=5
-          ctx.strokeStyle='rgba(204,112,96,'+(.85-dt*2.1)+')'
-          ctx.stroke()
-        }
-        layer(0,0,1-.28*Math.exp(-((dt/.07)**2)),1,()=>{
-          ctx.beginPath()
-          ctx.moveTo(0,0);ctx.lineTo(11,39);ctx.lineTo(18,23);ctx.lineTo(35,19);ctx.closePath()
-          ctx.lineJoin='round';ctx.lineWidth=3
-          ctx.strokeStyle=white;ctx.stroke();ctx.fillStyle=color;ctx.fill()
-        },angle)
-        const w=42+name.length*16
-        button(name,side===1?19:-w-11,37,w,51,color,white,27)
-      })
-    }
-    function tabs(team) {
-      type('Library',0,0,56,serif)
-      type('My picks',0,69,27)
-      type('Everyone',147,69,27)
-      rect(146*(1-team),94,105,4,2,ink)
-    }
-    const scene=(time=t,rotation=0,sun=0,spread=0)=>drawStudio(ctx,{time,rotation,sun,spread})
-    if(!live) rect(0,0,1920,1080,0,paper)
+    const intensity=.48+.34*show(13.05,16.92,26.3,31.2)+.23*step(68,78)
+    if(!live) water(ctx,W,H,t,intensity)
+    if(t<.12) rect(0,0,W,H,0,'rgba(249,252,252,'+(1-step(0,.12))+')')
+    let focus
+    const aim=(x,y,r)=>{focus={x,y,r}}
     if(t<4.45) {
+      ctx.save()
+      const heroScale=mobile ? .41 : 1
+      ctx.translate(cx-960*heroScale,cy-heroScale*(mobile?655:540))
+      ctx.scale(heroScale,heroScale)
       const spring=p=>1-Math.exp(-6*p)*Math.cos(8*p)
       const open=step(2.63,3.83), away=step(3.32,4.23)
-      const hovering=live && hit(368,76,1184,931,'open')
-      const breath=live ? drift*2.2 : t*1.7
+      const hovering=live && hit(cx-410,cy-412,820,770,'open')
+      const breath=live ? clock*1.05 : t*1.53
       const tilt=Math.sin(breath)*.04+offset*.1
       const size=(mobile?2.02:1.07)*(1-open*.23)
       const dx=960+offset*17, dy=(mobile?540:563)+Math.sin(breath)*12+vertical*15
@@ -156,10 +198,10 @@ export function galleryCamera(ctx, works, art) {
       const text=pop(.7,1.69)*(1-step(2.97,3.5))
       layer(960,540,1,text,()=>{
         if(mobile){
-          title('Design in motion.',0,997-80*text,159)
+          title('A visual lexicon.',0,997-80*text,159)
         }else{
-          title('Design',-601-105*(1-text),0,118)
-          title('in motion.',615+105*(1-text),0,115,'italic')
+          title('A visual',-623-105*(1-text),0,118)
+          title('lexicon.',611+105*(1-text),0,115,'italic')
         }
       })
       const start=pop(0,.86)
@@ -173,15 +215,15 @@ export function galleryCamera(ctx, works, art) {
         ctx.save();ctx.translate(0,305);ctx.scale(1,.125)
         rect(-354,-354,708,708,0,shadow)
         ctx.restore()
-        const folder=art[3]
+        const folder=art.folder
         ctx.save()
         ctx.shadowColor='rgba(14,73,75,.21)';ctx.shadowOffsetY=23;ctx.shadowBlur=40
         ctx.drawImage(folder,-323,-209,646,463)
         ctx.restore()
         const prints=[
-          [art[2],-125,-.24,342,402],
+          [art.search.rows[0].image,-125,-.24,342,402],
           [work(12).image,105,.25,343,389],
-          [art[4],3,.027,299,352],
+          [art.search.rows[2].image,3,.027,299,352],
         ]
         for(const [i,[pic,cx,angle,w,h]] of prints.entries()) {
           const fan=spring(clamp((t-.22-i*.144)/1.48))
@@ -204,7 +246,7 @@ export function galleryCamera(ctx, works, art) {
         ctx.drawImage(folder,-329,-464,658,468)
         ctx.shadowColor='transparent'
         type('taste-mode',-242,-93,64,serif,'#125357','bold','left',-.065)
-        mark(189,-114,60)
+        mark(189,-114,60,false)
         const sheen=ctx.createLinearGradient(-310,-188,310,-192)
         const spec=.5+.36*Math.sin(breath+offset)
         sheen.addColorStop(0,'rgba(255,255,255,0)')
@@ -213,341 +255,213 @@ export function galleryCamera(ctx, works, art) {
         rect(-300,-359,600,316,32,sheen)
         ctx.restore()
       },tilt*.48)
+      ctx.restore()
     }
-    if(t>3.32 && t<8.18) {
-      const zoom=step(7.03,8.04)
-      const intro=step(4.22,4.84)
-      const depth=Math.min(t,7.03)
-      const count=15
-      const phase=drift+offset*.12
-      const cards=[]
-      const targetTurn=step(6.83,7.53)
-      for(let j=0;j<count;j++){
-        if(mobile&&j%2===0)continue
-        const i=(j+4)%count
-        const theta=(j-11)*tau/count+Math.PI*.5+(depth-7.03)*1.92+phase*(1-targetTurn)
+    // A slow orbit, then one selected work travels out of its original slot.
+    const outOfFolder=step(3.3,5.2), zoom=step(9.36,11.41), fold=step(13.42,15.23)
+    let guideX=cx+(mobile?201:247),guideY=cy+(mobile?88:213)
+    if(t<15.32) {
+      const count=mobile?6:9
+      const angle=(Math.min(10,t)-6)*.081+drift
+      const cards=Array.from({length:count},(_,i)=>{
+        const arrival=pop(3.47+i*.083,5.5+i*.083)
+        const theta=Math.PI*.5+angle+tau*i/count
         const z=Math.sin(theta)
-        const arrival=pop(3.43+i*.072,4.79+i*.072)
-        const radius=mobile?683:746
-        const dx=Math.cos(theta)*radius
-        const target=j===11?0:Math.sin((j-11)*tau/count)*-630
-        const y=540+z*(mobile?840:339)-dx*.145+(1-arrival)*285+vertical*(z*43+27)
-        const x=960+dx+offset*(45+45*z)
-        const w=(mobile?448:298)+z*51
-        const primary=j===11
-        cards.push({j,z,arrival,x:mix(mix(960,x,arrival),960+target,zoom),
-          y:mix(mix(810,y,arrival),primary?459:448,zoom),w:mix(w*(.56+.44*arrival),primary?1070:560,zoom),
-          alpha:primary?1:1-step(7.4,7.99),theta})
-      }
-      const textScale=(mobile?1.36:live?1.04:1)+.014*Math.sin(drift*2)
-      layer(960+offset*14,540+vertical*13+54*(1-intro),textScale,intro*(1-step(6.89,7.39)),()=>{
-        title('Explore',0,0,174)
+        const dx=(mobile?245:697)*Math.cos(theta)+offset*(17+14*z)
+        const dy=(mobile?405:339)*z-.083*dx+vertical*26
+        const width=mobile?275+z*35:371+z*59
+        const primary=(selected%count)===i
+        const select=primary?zoom:0
+        const x=cx+dx*arrival*(1-select)
+        const y=cy+mix(186,dy,arrival)*(1-select)-select*49-fold*(mobile?480:628)
+        const w=mix(width*(.28+.72*arrival),mobile?747:1244,select)
+        return {x,y,z,i,w,primary,alpha:arrival*(primary?1-fold:1-zoom),select}
       })
-      cards.sort((a,b)=>a.z-b.z)
-      for (const card of cards) {
-        const {x,y,w,arrival,alpha,j}=card
-        if(x>2280||x< -360||arrival<.01) continue
-        const index=(j-11+count)%count
-        const hover=live&&hit(x-w/2,y-w*.27,w,w*.54,'feature',index)
-        const k=hover?1.13:1
-        const photo=work(index+(live?selected:0))
-        layer(x,y,k,alpha*arrival*(1-step(7.81,8.15)),()=>{
-          tile(photo.image,-w/2,-w*.266,w,w*.532,15,hover?43:19)
-          if(hover)button(photo.name,-w*.41,w*.18,w*.82,42,ink,white,22)
-        },(1-arrival)*-.19)
+      cards.sort((a,b)=>(+a.primary-+b.primary)*zoom*4+a.z-b.z)
+      const target=cards.find(o=>o.primary)
+      if(t>=3.3){
+        guideX=mix(guideX,target.x-target.w*.5+12,outOfFolder)
+        guideY=mix(guideY,target.y+target.w*.281+5,outOfFolder)
       }
-    }
-    if(t>7.64 && t<17.49) {
-      const swipe=step(9.37,9.99)
-      const scroll=pop(12.54,13.69)
-      const shift=-836*scroll-step(16.24,17.46)*2040
-      const zoom=1+.085*step(9.47,10.67)+.08*step(11.7,12.72)
-      const alpha=step(7.67,8.09)
-      layer(960,490+shift,zoom,alpha,()=>{
-        layer(-538,-430,1,step(7.88,8.29),()=>tabs(0))
-        for(const i of (swipe<.5?[-1,2,1,0]:[-1,2,0,1])) {
-          const d=i-swipe, focus=clamp(1-Math.abs(d))
-          const w=mix(551,1070,focus), h=w*.524
-          const x=d*620
-          if(Math.abs(d)>1.6)continue
-          const picture=work(i+selected)
-          layer(x,-32,1,Math.min(1,1.6-Math.abs(d)),()=>tile(picture.image,-w/2,-h/2,w,h,20,focus*37),d*-.022)
-        }
-        const idx=selected+Math.round(swipe)
-        dot(-519,300,20,swipe>.5?rose:green)
-        const n=type(work(idx).name,-484,302,34,serif)
-        type(work(idx+1).name,-446+n,302,34,serif,subtle)
-        button('‹',357,275,45,46,mist,ink,33);button('›',410,275,45,46,mist,ink,33)
-        button('Open',467,275,69,46,ink,white,20)
-        const filtered=step(14.75,15.54)
-        const open=show(14.01,14.19,14.8,15.09)
-        layer(0,407,1,1,()=>{
-          rect(-817,0,1634,2480,56,mist)
-          title('I’m in the mood for',0,101,38)
-          title(filtered>.5?'motion design  ˅':'anything  ˅',0,148,37,'',filtered>.5?teal:rose)
-          const labels=['Design tools','Creative studios','Personal sites','Interactive work','Type studies','Interfaces','Motion design']
-          for(let j=0;j<12;j++){
-            const k=filtered, idx=j+3+Math.round(k)*6
-            const w=mix(j%3===0?614:390,327,k)
-            const left=(j%3===0?-513:j%3===1?117:518)
-            const x=mix(left,(j%3-1)*331-155,k)
-            const y=225+Math.floor(j/3)*413
-            if(!k&&j%3===2)continue
-            layer(x,y+Math.sin(k*Math.PI)*(j%2?81:-81),1,1,()=>{
-              rect(0,0,w,389,20,white)
-              type(labels[(j+Math.round(k)*4)%7],23,41,23)
-              type(work(idx).name,23,79,19,sans,subtle)
-              dot(33,129,10,[rose,purple,teal][j%3])
-              type('Selected work',53,130,16)
-              tile(work(idx).image,12,163,w-24,214,11)
-            })
-          }
-          layer(-124,165,.9+.1*open,open,()=>{
-            ctx.shadowColor='rgba(0,20,24,.12)';ctx.shadowBlur=30
-            rect(0,0,285,224,15,white);ctx.shadowBlur=0
-            ;['motion design','creative tools','personal sites','anything'].forEach((s,i)=>type(s,24,32+i*52,29,serif))
+      layer(cx,cy,1,show(4.48,5.55,9.23,10.63),()=>{
+        title('Curation',0,-18,mobile?105:139)
+        center('Curated websites',0,mobile?75:94,mobile?32:34,subtle)
+      })
+      for(const {i,x,y,w,alpha,select,primary} of cards) {
+        if(alpha<.015)continue
+        const rowIndex=(i+selected-selected%count)%works.length
+        const item=work(rowIndex)
+        const hover=live&&alpha>.65&&hit(x-w/2,y-w*.281,w,w*.562,select>.8?'source':'feature',rowIndex)
+        layer(x,y,hover&&select<.6?1.055:1,alpha,()=>{
+          tile(item.image,-w/2,-w*.281,w,w*.562,15,hover?34:18)
+          if(hover&&select<.6)button(item.name,-.44*w,.124*w,w*.88,39,ink,white,Math.min(22,w*1.48/item.name.length))
+          if(primary && select>.01)layer(0,0,1,select,()=>{
+            type(item.name,-w*.5,w*.281+80,mobile?49:51,serif)
+            const domain=new URL(item.source).hostname.replace(/^www\./,'')
+            type(domain+'  ↗',w*.5,w*.281+80,mobile?26:29,sans,teal,'','right')
           })
         })
-      })
-      if(t<12.9)cursor([[8.41,2050,850],[9.3,1393,799],[9.48,1393,799],[10.55,1142,678],[11.32,874,615],[12.54,659,619],[12.98,466,-98]],9.32)
-      if(t>13.04&&t<16.55)cursor([[13.08,1500,-100],[13.96,1010,307],[14.17,1027,337],[14.78,964,365],[15.94,1518,248],[16.5,1951,622]],t<14.59?14.07:14.78)
-      if(live&&t<12.65) {
-        hit(350,124,1220,744,'next')
-        for(const [x,w,action] of [[355,48,'left'],[408,48,'right'],[464,76,'source']]) {
-          hit(960+x*zoom,490+shift+270*zoom,w*zoom,57*zoom,action,selected+Math.round(swipe))
-        }
+        if(primary&&select>.8)hit(x-w*.5,y+w*.281,w,125,'source',rowIndex)
       }
-      if(live&&t>=12.95)hit(330,110,1270,931,'next')
-    }
-    if(t>17.02 && t<20.78) {
-      const tap=step(18.8,18.97)
-      layer(960,540+665*(1-pop(17.02,17.66))-760*step(20.19,20.76),1,1,()=>{
-        const size=mobile?75:100
-        const n=type('Find inspiration and ',-size*7.11,0,size,serif,ink,'','left',-.046)
-        type('make it yours',-size*7.11+n,0,size,serif,ink,tap>.4?'italic':'','left',-.046)
-        const burst=pop(18.81,19.56)
-        for(let j=0;j<18;j++) {
-          const a=tau*j/18, radius=burst*(1+.16*Math.sin(33*j))
-          layer(367+Math.cos(a)*416*radius,Math.sin(a)*193*radius,1,show(18.78,18.95,19.11,20.21),()=>{
-            ctx.strokeStyle=purple;ctx.lineWidth=4
-            ctx.strokeRect(-12,-12,23,23+Math.sin(j)*15)
-          },a*2+burst)
-        }
+      if(zoom>0&&fold<1)layer(cx,cy-(mobile?367:469)-fold*250,1,zoom*(1-fold),()=>{
+        center('CURATION     /     '+String(selected+1).padStart(2,'0')+'   OF   '+works.length,0,0,24,subtle,mono)
       })
-      cursor([[17.7,2020,1150],[18.81,1434,571],[19.65,1512,842],[20.39,1676,1110]],18.82)
-      if(live) hit(185,400,1550,272,'next')
     }
 
-    const rotation=.22*step(32.38,33.51)+.18*step(34.39,35.41)+.29*step(35.32,38.77)+.25*step(39.04,40.98)
-    const sun=step(34.37,37.94)
-    const focus=step(21.55,22.15)
-    const libraryScroll=step(22.33,23.18)*515
-    const open=pop(24.05,24.85)
-    const reset=pop(46.97,47.91)
-    const save=pop(48.32,49.11)
-
-    function library() {
-      const y=libraryScroll*(1-reset)
-      const q=1+2.6*(1-focus)+.35*step(47.89,48.51)
-      layer(mix(554,212,focus),mix(437,95,focus)-y,q,1,()=>{
-        tabs(step(21.03,21.24))
-        button('⌕   Search                          /',1160,-25,392,47,mist,subtle,22)
-        type('Filters  ˅     ···',1366,71,25)
-        for (let i=0;i<4;i++) {
-          const x=(i+save)*395
-          if(x>1620) continue
-          texture(x,139,361,208,i)
-          tile(work(i+7).image,x+25,170,311,171,8,10)
-          type(work(i+7).name,x,383,24)
-        }
-        if(save>0)layer(0,140,save,save,()=>{
-          tile(()=>scene(42,.89,1),0,0,361,207,17,14)
-          type('Sunlight study',0,245,25)
-        })
-        type('Picked for you',0,540,33)
-        type('Interactive    ···',1339,540,24)
-        texture(0,593,1160,603,1)
-        tile(studioPreview(),94,673,973,522,18,27)
-        type('Office plan',0,1243,35,serif)
-        type('Mira  /  Visual studies',0,1286,22,sans,subtle)
-        for(let i=0;i<2;i++){
-          texture(1191,593+i*349,361,236,i)
-          tile(work(i+12).image,1214,634+i*349,315,189,8,17)
-          type(work(i+12).name,1191,861+i*349,25)
-        }
-        for(let i=0;i<4;i++) tile(work(i+3).image,395*i,1360,371,235,15)
-      })
-      if(live)hit(206,137,1612,909,'next')
+    // Independent glyph particles lift out at the same edge that receives
+    // the search field. Both effects are a function of scroll time.
+    const barY=mobile?167:154, barW=mobile?738:1140
+    const left=cx-barW/2+64
+    if(t>13.78&&t<18.72){
+      const rise=pop(13.78,15.42), smoke=step(15.36,18.55)
+      layer(cx,cy+(1-rise)*740-smoke*306,mobile ? .94:1.14,rise*(1-step(18.12,18.63)),()=>dissolve(ctx,smoke))
     }
-
-    if ((t>20.22&&t<25.33)||(t>46.94&&t<50.64)) {
-      layer(-2142*step(49.87,50.64),1115*(1-pop(20.22,20.9)),1,1,library)
-      if(t<24.2) cursor([[20.23,1213,1541],[21.04,784,702],[21.36,878,755],[22.16,670,272],[22.94,1035,414],[24.04,1006,641]],t<23.5?21.07:24.03)
-      else if(t>47.1) cursor([[47.17,2021,882],[48.28,467,411],[49.27,644,777],[50.14,1447,1075]],48.27)
-    }
-    function header(night=false) {
-      rect(18,15,1884,67,18,night?'#fcfdfb':'rgba(255,255,255,.94)')
-      mark(39,36,40)
-      type('Office Plan',98,51,26,sans,ink,'bold')
-      type('As built   ˅',327,51,24)
-      ;['Framing','Power','Air','Water','Data','Wi-Fi','Walls'].forEach((s,i)=>{
-        const x=[501,650,772,859,975,1076,1183][i]
-        dot(x,50,6,[rose,green,teal,blue,purple,blue,ink][i])
-        type(s,x+14,51,21)
+    const search=pop(17.31,18.91)
+    const choose=step(24.88,26.35)
+    const refine=step(20.13,21.49)
+    const narrow=step(22.82,24.04)
+    const {rows}=art.search
+    const current=input.filter??(t<20.82?0:t<23.44?1:2)
+    const p1=input.filter==null?refine:+(current>=1)
+    const p2=input.filter==null?narrow:+(current===2)
+    const galleryScale=mix(1,.925,choose)
+    if(t>17.31&&t<29.91){
+      const top=barY+mix(242,0,search)
+      layer(cx,top,(.81+.19*search)*galleryScale,search*(1-choose),()=>{
+        center('Selected components',0,-86,32,ink)
+        plate(-barW*.5,-54,barW,108,54,.98)
+        const prefix=['All components','Optics','Optics   /   Lens blur'][current]
+        type(prefix,-barW*.5+117,3,mobile?36:42)
+        type(String(subsets[current].length),barW*.5-47,3,39,mono,teal,'','right')
       })
-      button('3D    Plan    Wall    Walk',1448,26,319,45,'#e8efef',ink,21)
-      if(t>34.16&&night) button('•  Sun study',1194,27,189,42,'#ffd4ad',ink,23)
-      button('▶',1825,24,53,49)
-    }
-    const retreat=step(25.64,26.93)
-    const zoomIn=step(31.08,31.92)
-    if(t>=24.05&&t<31.92) {
-      const z=step(24.44,25.08)*(1-step(25.66,26.51))
-      rect(0,0,1920,1080,0,'rgba(15,36,37,'+.16*open*(1-retreat)+')')
-      const x=mix(203,52,open)-z*638-retreat*1728
-      const w=mix(1148,1818,open)+z*628
-      const h=w*.49
-      layer(x,540-h/2,1,1-step(26.32,27.1),()=>{
-        tile(whitePanel,0,0,w,h,26,49)
-        tile(studioPreview(),18,17,w*.726,h-34,17)
-        layer(w*.742,0,w/1850,step(24.08,24.45),()=>{
-          dot(59,66,24,'#bb8c36')
-          type('Mira Lane',105,55,26);type('Edited today',105,93,20,sans,subtle)
-          type('Office Plan',36,167,52,serif)
-          button('Try it live',36,219,235,61)
-          button('♡  305',282,219,110,61,mist,ink,25)
-          type('More from Mira',36,351,24)
-          for(let i=0;i<4;i++) {
-            const left=36+(i%2)*208,top=392+Math.floor(i/2)*206
-            tile(work(i+10).image,left,top,191,121,8)
-            type(work(i+10).name,left,top+149,20)
-          }
-        })
-      })
-      if(t<26.67)cursor([[24,938,585],[24.82,1660,350],[25.48,1416,304],[26.62,993,352]],25.48)
-      if(t>=26.14) {
-        const sizing=pop(26.14,27.53)
-        const dx=mix(1920,849,sizing)*(1-zoomIn)
-        const dy=mix(181,278,sizing)*(1-zoomIn)
-        const w=mix(1377,1040,sizing)+880*zoomIn
-        layer(dx,dy,w/1920,1,()=>{
-          tile(studioPreview(),0,0,1920,1080,18,45)
-          header()
-        },(1-sizing)*.067)
-        layer(0,0,1,show(26.2,26.93,30.98,31.42),()=>{
-          rect(0,0,1920,76,0,white)
-          type('Office Plan  /  Study',34,40,34)
-          type('Chat     Share',1644,40,34)
-          const submit=pop(29.78,30.43)
-          const qy=460-submit*205
-          tile(whitePanel,41,qy,739,242,25,26)
-          const chars=Math.floor(clamp((t-27.48)/1.86)*63)
-          const phrase='Show me where sunlight falls so I can plan the studio layout.'
-          const txt=phrase.slice(0,chars)
-          type(txt.slice(0,29),82,qy+65,40)
-          type(txt.slice(29)+(submit?'':'|'),82,qy+116,40)
-          type('+',86,qy+193,48)
-          button('↑',690,qy+160,54,54,rose)
-          if(submit) {
-            type('Studying the light…',81,qy+326,34,serif)
-            button('Reply to the study',42,805,732,187,white,subtle,36)
-          }
-          button('✓   You’re viewing your copy.',1311,961,563,70,white,ink,29)
-        })
-        cursor([[27.32,1510,864],[28.6,501,841],[29.75,723,656],[30.77,925,922],[31.89,114,621]],29.77)
+      if(choose<.25)hit(cx-barW/2,top-54,barW,108,'filter',(current+1)%3)
+      function slot(row,stage) {
+        const group=subsets[stage]
+        const index=group.indexOf(row)
+        if(index<0)return null
+        const cols=mobile?[3,2,1][stage]:[4,3,1][stage]
+        const w=mobile?[228,343,734][stage]:[388,496,977][stage]
+        const h=w*(mobile?[.56,.49,.69][stage]:.472)+(mobile?49:56)
+        const n=Math.min(cols,group.length)
+        const x=cx+(index%cols-(n-1)/2)*(w+(mobile?19:31))
+        const y=(mobile?263:258)+Math.floor(index/cols)*(h+21)+h/2+[0,47,64][stage]
+        return {x,y,w,h}
       }
-      if(live)hit(0,0,1920,1080,'next')
-    }
-    function whitePanel(){rect(0,0,1920,1080,0,white)}
-
-    if(t>=31.92 && t<47.65) {
-      const close=step(42.69,43.13)*(1-step(43.88,44.32))
-      const actualSun=input.sun??sun
-      const actualRotation=rotation+(input.spin||0)
-      const spread=input.spread??Math.sin(step(32.24,33.49)*Math.PI)*.55
-      layer(960+(-4094*close)-312*reset,540+(2465*close)-136*reset,(1+4.07*close)*(1-.786*reset),1-step(47.23,47.65),()=>{
-        ctx.translate(-960,-540)
-        const share=step(42.42,42.92)
-        const top=share*84
-        if(share>0) {
-          rect(0,0,1920,84,0,white)
-          type('Office plan  /  Sun study',41,42,31)
-          type('Chat',1569,42,31)
-          button('↗  Share',1711,12,165,58,mist,teal,30)
-        }
-        layer(0,top,1,1,()=>{
-          ctx.scale(1,(1080-top)/1080)
-          const points=scene(t,actualRotation,actualSun,spread)
-          header(true)
-          const panel=pop(34.03,34.66)
-          const floorY=113+panel*243
-          rect(24,floorY,103,270,23,white)
-          type('FLOOR',37,floorY+33,18,sans,subtle)
-          for(let i=0;i<3;i++){
-            const active=(t<32.31?0:1)===i
-            button(String(3-i),42,floorY+57+i*66,65,61,active?ink:paper,active?white:ink,33)
+      const renderOrder=rows.map((row,i)=>({row,i})).sort((a,b)=>+(a.row.id===opticalSpecimen.id)-+(b.row.id===opticalSpecimen.id))
+      for(const {row,i} of renderOrder) {
+        const a=slot(row,0),b=slot(row,1)??a,c=slot(row,2)??b
+        const value=key=>mix(mix(a[key],b[key],p1),c[key],p2)
+        const enter=pop(18.31+i*.081,18.92+i*.081)
+        const chosen=row.id===opticalSpecimen.id
+        const alpha=enter*(subsets[1].includes(row)?1:(1-p1)**2)*(chosen?1:(1-p2)**2)
+        if(alpha<.01)continue
+        const x=value('x'),y=value('y')+(1-enter)*129
+        const w=value('w'),h=value('h')
+        const hover=alpha>.7&&live&&choose<.5&&hit(x-w/2,y-h/2,w,h,chosen?'optical':'component',i)
+        const scale=(.72+.28*enter)*(hover&&choose<.1?1.034:1)
+        const pw=mix(w,mobile?773:1520,choose)
+        const ph=mix(h,mobile?849:864,choose)
+        const fade=1-step(28.81,29.86)
+        const destY=mix(y,cy-8,choose)
+        layer(x,destY,scale*mix(1,.68,1-fade),alpha*fade,()=>{
+          const bar=mix(mobile?45:54,90,choose)
+          const height=ph-bar
+          const origin=-ph/2
+          plate(-pw/2,origin,pw,ph,21)
+          ctx.save()
+          rect(-pw/2,origin,pw,height,18)
+          ctx.clip()
+          if(chosen){
+            rect(-pw/2,origin,pw,height,0,'#070b13')
+            const u=pointer?{x:clamp((pointer.x-x)/pw+.5),y:clamp((pointer.y-destY-origin)/height)}:{x:.49+.245*Math.sin((live?clock:t)*1.5),y:.49+.22*Math.cos((live?clock:t)*1.33)}
+            const {min,max}=opticalSpecimen
+            const val=input.value??mix(min,max,step(25.14,28.57))
+            const optic=getOptic()
+            if(optic)optic.draw(ctx,-pw/2,origin,pw,height,live?clock:t,val,u,input.subject??work(selected).image)
+            else tile(row.image,-pw/2,origin,pw,height,8)
+          } else {
+            // Crop only the sandbox gutters. The original visual stays at its aspect ratio.
+            const focus=['Apple Watch Ultra','Liquid Glass Card','Flight Status Card','Liquid Orb','Anatomy Spot Plate Figure','Stacked Pages Variant','Marbled Paper'].includes(row.name)
+            const pad=focus?0:.19
+            const factor=focus?Math.min(pw/row.image.width,height/row.image.height):Math.max(pw/row.image.width,height/row.image.height)
+            const iw=row.image.width*factor*(1+pad),ih=row.image.height*factor*(1+pad)
+            if(focus)ctx.drawImage(row.image,0,0,1,1,-pw/2,origin,pw,height)
+            ctx.drawImage(row.image,-iw/2,origin+(height-ih)/2,iw,ih)
           }
-          if(panel)layer(25,106,1,panel,()=>{
-            rect(0,0,370,233,22,white)
-            type('TIME',24,33,21);type(Math.round(7+12*actualSun)+':00',268,33,23)
-            rect(22,61,324,5,2,mist);dot(23+actualSun*321,63,11,'#eb9e44')
-            type('SUNLIGHT',24,111,20)
-            const g=ctx.createLinearGradient(28,0,341,0)
-            ;['#3566aa','#6fc8c6','#fdd076','#ec6848'].forEach((s,i)=>g.addColorStop(i/3,s))
-            rect(23,129,322,14,7,g)
-            type('FACING',24,174,20);type(Math.round(123+65*actualRotation)+'°',269,174,24)
-            rect(23,197,322,5,2,mist);dot(31+clamp(.22+actualRotation*.47)*300,199,10,ink)
-          })
-          const tags=show(32.96,33.56,34.04,34.44)
-          function tag(label, point, dx, dy, width=180, col=ink, fg=white) {
-            const [x,y]=point
-            ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+dx,y+dy)
-            ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke()
-            dot(x,y,5,col)
-            button(label,x+dx-width/2,y+dy-26,width,53,col,fg,26)
-          }
-          layer(0,0,1,tags,()=>{
-            tag('Elevators',points.elevators,-15,-105)
-            tag('Kitchen',points.kitchenette,90,-96)
-            tag('Open studio',points.openPlan,90,87)
-            tag('Offices',points.offices,-118,-98)
-          })
-          layer(0,0,1,show(41.11,41.86,42.9,43.4)+show(44,44.41,46.82,47.21),()=>{
-            tag('Afternoon light',points.needsLessHeat,119,-183,226,'#ffdac1',ink)
-            tag('Morning shade',points.needsMoreHeat,-177,175,224,'#d4eafa',ink)
+          ctx.restore()
+          const labelSize=mobile?23:24
+          const caption=row.name.replace('Anatomy Spot Plate Figure','Spot Plate').replace('Stacked Pages Variant','Stacked Pages')
+          type(caption,-pw/2+13,ph/2-bar*.48,mix(labelSize,38,choose),sans,ink,'500')
+          if(!mobile||pw>470)type(row.library.replace('wheresryan22/anatomy','Anatomy').replace('Codecademy/gamut','Gamut'),pw/2-20,ph/2-bar*.48,mix(21,31,choose),sans,subtle,'','right')
+          if(hover&&choose<.5)stroke(-pw/2,origin,pw,ph,21,teal,3)
+          if(choose>0&&!live)layer(0,ph/2-45,1,choose,()=>{
+            const q=step(25.14,28.57)
+            type('Hover strength',-190,1,25,sans,teal,'','right')
+            rect(-149,-4,340,8,4,'#ccdfe0')
+            rect(-149,-4,Math.max(6,q*340),8,4,teal)
+            type(q.toFixed(2),229,1,24,mono,teal)
           })
         })
-        const note=(x,y,name,txt,color,a)=>layer(x,y,.89+.11*a,a,()=>{
-          rect(0,0,477,160,28,white)
-          dot(49,45,24,color);type(name,89,48,29);type('now',359,48,23,sans,subtle)
-          type(txt,33,109,28)
-        })
-        note(1416,172,'Marta', 'That corner gets the sun!',rose,pop(44.11,44.79))
-        note(132,852,'Khalil','Saving this for the studio.',blue,pop(44.96,45.63))
-        if(t>45.3)button('✓   Added to your collection',1348,953,531,86,white,ink,30)
-      })
-      if(t<42.82)cursor([[31.91,128,611],[32.32,87,272],[33.04,170,512],[34.47,209,746],[37.89,166,736],[38.61,157,309],[39.47,244,303],[40.95,289,304],[42.21,1461,620],[42.78,1980,372]],32.32)
-      else cursor([[42.83,2023,899],[43.74,1424,527],[44.52,1795,541],[45.62,1729,837],[47.33,2012,899]],43.74)
-      if(live)hit(0,0,1920,1080,'rotate')
-    }
-    if(t>50.22&&t<53.26) {
-      const leave=step(52.44,53.1)
-      const phrase=['Make','room','for','new','ideas']
-      let x=503
-      for(const [i,s] of phrase.entries()){
-        const k=pop(50.24+.1*i,50.98+.1*i)
-        layer(x-1704*leave,540+(1-k)*66,1,k*(1-leave),()=>type(s,0,0,95,serif))
-        x+=[244,231,137,185,0][i]
       }
     }
-    if(t>52.85){
-      const appear=pop(53.14,53.78)
-      layer(960,540,1,1,()=>{
-        mark(-271*appear,-32*(.15+.85*appear),93*(.15+.85*appear))
-        layer(0,0,1,step(53.46,54.02),()=>type('taste-mode',-167,2,96,serif,ink,'bold'))
+    const options={t,clock,mobile,W,H,cx,cy,step,pop,show,hit,aim,input,art,live,pointer}
+    if(t>=28.72&&t<34.82)drawSkills(pen,options)
+    if(t>=34.04&&t<50)drawPolish(pen,options)
+    if(t>=50&&t<71.97)drawComposerPlan(pen,{
+      ...options,t:t-20,
+      step:(a,b)=>step(a+20,b+20),pop:(a,b)=>pop(a+20,b+20),show:(a,b,c,d)=>show(a+20,b+20,c+20,d+20),
+    })
+    if(t>=70.9&&t<97.16)drawUpgrade(pen,options)
+    if(t>96.14){
+      const land=pop(96.14,98.15)
+      layer(cx,cy,land*(mobile ? .98:1.35),land,()=>{
+        mark(-268,-39,98,false)
+        type('taste-mode',-165,-5,99,serif,ink,'bold','left',-.055)
+        center('VisLexicon',0,96,34,teal)
       })
-      if(live)hit(0,0,1920,1080,'library')
+      if(live)hit(0,0,W,H,'library')
     }
+
+    // A single piece of aqua glass carries focus between scenes. Use a
+    // continuous path, including the join from the lens into the CAD pen.
+    const path=[
+      [0,guideX,guideY,8],[13.56,guideX,guideY,10],
+      [14.88,cx+218,cy+135,15],[16.65,cx+241,cy-190,19],
+      [18.84,left,barY,24],[22.8,left,barY,24],
+      [24.13,mobile?cx+315:cx+418,mobile?840:756,16],
+      [25.3,mobile?cx+315:cx+418,mobile?840:756,16],
+      [26.23,cx-149,cy+379,11],[28.57,cx+191,cy+379,11],
+      [95.45,cx+202,cy+70,12],
+      [98.15,cx-189.6*(mobile ? .98:1.35),cy+14*(mobile ? .98:1.35),11],
+    ]
+    let [,gx,gy,gr]=path[0]
+    for(let i=1;i<path.length;i++){
+      const [at,px,py,radius]=path[i]
+      const p=step(path[i-1][0],at)
+      gx=mix(gx,px,p);gy=mix(gy,py,p)-4*p*(1-p)*Math.min(84,Math.abs(gy-py)*.36)
+      gr=mix(gr,radius,p)
+      if(p<1)break
+    }
+    if(focus){
+      const follow=show(28.72,30.01,95.39,97.25)
+      gx=mix(gx,focus.x,follow);gy=mix(gy,focus.y,follow);gr=mix(gr,focus.r,follow)
+    }
+    const lens=show(16.61,18.21,22.82,23.74)
+    layer(gx,gy,1,step(.35,1.02),()=>{
+      const size=gr*(1+.042*Math.sin(clock*2.1))
+      ctx.lineWidth=5;ctx.lineCap='round';ctx.strokeStyle=teal
+      ctx.beginPath();ctx.arc(0,0,size,0,tau);ctx.stroke()
+      if(lens>.01){
+        ctx.beginPath();ctx.moveTo(size*.74,size*.74);ctx.lineTo(size*(.74+.61*lens),size*(.74+.61*lens));ctx.stroke()
+      }
+      if(lens<1){
+        const gloss=ctx.createRadialGradient(-size*.42,-size*.45,0,0,0,size)
+        gloss.addColorStop(0,white);gloss.addColorStop(.41,'#84cfd2');gloss.addColorStop(1,teal)
+        dot(0,0,size*(1-lens),gloss)
+      }
+    })
     return hits
   }
+  draw.destroy=()=>specimen?.destroy()
+  return draw
 }

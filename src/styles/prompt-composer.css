@@ -1,0 +1,138 @@
+.prompt-composer {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d8e1e2;
+  border-radius: 20px;
+  background: #fdffff;
+  color: #172f32;
+  color-scheme: light;
+  font: 400 16px/24px var(--vl-sans, system-ui, sans-serif);
+  text-align: left;
+  box-shadow: 0 2px 4px rgb(16 64 67 / 4%), 0 12px 32px rgb(16 64 67 / 6%);
+  transition: border-color 180ms, box-shadow 180ms;
+}
+
+.prompt-composer:focus-within {
+  border-color: #458b90;
+  box-shadow: 0 0 0 3px rgb(132 207 210 / 30%), 0 12px 32px rgb(16 64 67 / 8%);
+}
+
+.prompt-composer__tags,
+.prompt-composer__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prompt-composer__tags {
+  min-height: 28px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.prompt-composer__tags > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.prompt-composer__field {
+  position: relative;
+}
+
+.prompt-composer__input {
+  display: block;
+  width: 100%;
+  resize: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  caret-color: #086971;
+  overflow-y: auto;
+}
+
+.prompt-composer__input::placeholder,
+.prompt-composer__status {
+  color: #536a6c;
+  opacity: 1;
+}
+
+.prompt-composer[aria-busy="true"] .prompt-composer__input {
+  opacity: 0;
+}
+
+.prompt-composer__status {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.prompt-composer__actions button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  transition: background-color 160ms, transform 160ms;
+}
+
+.prompt-composer__attach {
+  color: #2d4e51;
+  background: #edf3f3;
+}
+
+.prompt-composer__send {
+  margin-inline-start: auto;
+  background: #075961;
+  color: white;
+}
+
+.prompt-composer__actions button:focus-visible {
+  outline: 2px solid #086971;
+  outline-offset: 3px;
+}
+
+.prompt-composer__actions button:disabled {
+  cursor: default;
+  opacity: .58;
+}
+
+.prompt-composer__actions svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .prompt-composer__attach:enabled:hover { background: #d9eeee; }
+  .prompt-composer__send:enabled:hover { background: #023f45; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prompt-composer__actions button:enabled:active { transform: scale(.94); }
+  .prompt-composer[aria-busy="true"] .prompt-composer__send svg {
+    animation: prompt-spin .85s linear infinite;
+  }
+}
+
+@keyframes prompt-spin {
+  to { transform: rotate(1turn); }
+}

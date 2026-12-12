@@ -1,6 +1,7 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,readFile} from 'node:fs/promises'
+const plan=JSON.parse(await readFile(new URL('../../src/assets/film/composer-plan.json',import.meta.url),'utf8'))
 await mkdir('.local/film',{recursive:true})
 const browser=await chromium.launch({channel:process.env.FILM_BROWSER||'chrome',args:['--enable-unsafe-swiftshader']})
 const base=process.argv[2]||'http://127.0.0.1:5173/'
@@ -10,7 +11,8 @@ try {
 for(const [name,width,height] of [['desktop',1440,900],['phone',390,844],['compact',320,640]]) {
   const p=await browser.newPage({viewport:{width,height},reducedMotion:name==='desktop'?'no-preference':'reduce',colorScheme:name==='phone'?'dark':'light'})
   const shot=key=>p.screenshot({path:out+'-'+key+'.jpg',quality:90,timeout:45000})
-  p.on('pageerror',e=>console.log('page error',e.message))
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
   p.on('response',r=>{if(r.status()>=400)console.log('error',r.status(),r.url().slice(0,115))})
   await p.goto(base,{waitUntil:'domcontentloaded',timeout:100000})
   await p.waitForSelector('.cover[data-state=ready]',{timeout:55000})
@@ -22,43 +24,130 @@ for(const [name,width,height] of [['desktop',1440,900],['phone',390,844],['compa
   assert.equal(await p.locator('.vl-section-rail:visible').count(),0)
   assert.equal(await p.locator('.cover .story-water').count(),0)
   assert.equal((await info())[4],width)
-  if(name==='compact') { await p.close();continue }
+  const jump=async at=>{
+    await p.evaluate(t=>{
+      const root=document.querySelector('.cover')
+      const top=root.getBoundingClientRect().top+scrollY+(root.offsetHeight-root.firstElementChild.offsetHeight)*(t-2.36)/(98.8-2.36)
+      window.scrollTo({top,behavior:'instant'})
+    },at)
+    await settle(at)
+  }
   if(name==='desktop') {
     await p.locator('.story-open').click()
-    await settle(5.55)
+    await settle(7.2)
     await p.mouse.move(430,440);await p.mouse.down();await p.mouse.move(920,420,{steps:12});await p.mouse.up()
     await shot('spin')
     await p.mouse.wheel(0,604)
     await p.waitForFunction(()=>document.querySelector('.story-screen').dataset.time>8)
     console.log('wheel',await info())
-    await p.waitForTimeout(1000)
-    await shot('wheel')
+    await p.locator('[aria-label="Pause motion"]').click()
   }
-  const jump=async (label,at)=>{
-    const link=p.locator('.story-index').getByRole('button',{name:label,exact:true})
-    if(name==='desktop') await link.click({timeout:20000})
-    else await p.evaluate(t=>{
-      const root=document.querySelector('.cover')
-      window.scrollTo({top:(root.offsetHeight-root.firstElementChild.offsetHeight)*(t-2.36)/(54.95-2.36),behavior:'instant'})
-    },at)
-    await settle(at)
+  await jump(7.2)
+  await shot(name+'-spin')
+  await jump(12.4)
+  await p.getByRole('button',{name:'Next website'}).click()
+  await shot(name+'-site')
+  await jump(16.78)
+  await shot(name+'-smoke')
+  await jump(19.94)
+  await shot(name+'-all')
+  const tap=async (x,y)=>{
+    const b=await p.locator('.story-canvas').boundingBox()
+    const mobile=b.width/b.height<1.06
+    const w=mobile?820:1920,h=mobile?1160:1080
+    const k=Math.min(b.width/w,b.height/h)
+    await p.mouse.click(b.x+b.width/2+k*(x-w/2),b.y+b.height/2+k*(y-h/2))
   }
-  await jump('Sun study',38.98)
-  await shot(name+'-sun')
-  await p.locator('input[aria-label="Sun position"]').press('Home')
-  await p.locator('input[aria-label="Rotate studio"]').press('End')
-  await p.waitForTimeout(480)
-  await shot(name+'-day')
-  console.log('studio',await info())
-  await jump('Collections',15.81)
-  await shot(name+'-back')
+  await tap(name==='desktop'?332:160,350)
+  await p.locator('.component-study img').waitFor()
+  await p.locator('.component-study [aria-label="Close preview"]').click()
+  await p.locator('.component-study').waitFor({state:'detached'})
+  const levels=p.locator('.story-filter')
+  await levels.nth(1).click()
+  await settle(22.4)
+  await shot(name+'-optics')
+  await levels.nth(2).click()
+  await settle(24.78)
+  await p.getByRole('button',{name:'Try it',exact:false}).first().click()
+  await settle(27.5)
+  const input=label=>label==='Prompt'?p.getByRole('textbox',{name:label,exact:true}):p.getByLabel(label,{exact:true})
+  await input('hoverStrength').press('End')
+  assert.equal(await input('hoverStrength').inputValue(),'1')
+  await p.mouse.move(width*.42,height*.35)
+  await shot(name+'-lens')
+  await jump(32.14)
+  await shot(name+'-skill')
+  for(const [t,key] of [[35.4,'plain'],[38.9,'chip'],[40.73,'command'],[44.2,'icons'],[46.2,'media']]){
+    await jump(t)
+    await shot(name+'-'+key)
+  }
+  await jump(56.31)
+  await shot(name+'-drawing')
+  await jump(61.2)
+  await shot(name+'-layers')
+  await input('Layer separation').press('Home')
+  await input('Drawing tilt').press('End')
+  await shot(name+'-collapsed')
+  await jump(66.45)
+  await shot(name+'-atlas')
+  await jump(69.78)
+  await p.locator('.prompt-composer').waitFor()
+  const surface=p.locator('.prompt-composer')
+  const geometry=await surface.evaluate(el=>{
+    const parts=[el,...['textarea','.skill-chip','.prompt-composer__attach','.prompt-composer__send'].map(selector=>el.querySelector(selector))]
+    const root=el.getBoundingClientRect()
+    return parts.map(node=>{
+      const r=node.getBoundingClientRect()
+      return [r.x-root.x,r.y-root.y,r.width,r.height]
+    })
+  })
+  if(name==='desktop')assert.deepEqual(geometry,plan.nodes.map(n=>[n.x,n.y,n.w,n.h]))
+  await shot(name+'-composer')
+  await p.locator('.skill-chip').click()
+  assert.equal(await p.locator('.skill-menu button').count(),8)
+  await p.getByText('/taste-blueprint',{exact:true}).click()
+  await input('showAttach').uncheck()
+  assert.equal(await p.locator('.prompt-composer__attach').count(),0)
+  await input('showAttach').check()
+  await p.locator('.prompt-composer__attach').click()
+  await p.locator('.skill-menu button').first().click()
+  await p.locator('.skill-reference').waitFor()
+  await input('Prompt').fill('One\nTwo\nThree\nFour')
+  assert.ok(await input('Prompt').evaluate(el=>el.scrollHeight>=90))
+  await input('autoGrow').uncheck()
+  await input('Prompt').press('Control+Enter')
+  await settle(56.3)
+  for(const [t,key] of [[72.85,'draft'],[74.35,'edit'],[76.29,'direction'],[79.78,'grid'],[83.52,'upgrade'],[86.18,'scroll'],[91.5,'compare']]){
+    await jump(t)
+    await shot(name+'-'+key)
+    if(key==='direction'){
+      await tap(name==='desktop'?571:206,name==='desktop'?702:742)
+      await settle(83.52)
+      await shot(name+'-alternative')
+    }
+  }
+  const compare=input('Compare page designs')
+  await compare.press('End')
+  assert.equal(await compare.inputValue(),'1')
+  await compare.press('Home')
+  assert.equal(await compare.inputValue(),'0')
+  await p.mouse.move(width*.5,height*.5)
+  await p.mouse.down()
+  await p.mouse.move(width*.33,height*.5,{steps:5})
+  await p.mouse.up()
+  assert.ok(Number(await compare.inputValue())>0&&Number(await compare.inputValue())<.5)
+  await jump(98.8)
+  await shot(name+'-outro')
+  assert.equal((await info())[4],width)
+  console.log('Scenes OK',name)
+  if(name==='compact') { assert.deepEqual(errors,[]);await p.close();continue }
   await p.locator('.cover-watch').click()
   const v=p.locator('.cover-theater video')
   await v.waitFor()
   await p.waitForFunction(()=>document.querySelector('.cover-theater video')?.currentTime>0.2,null,{timeout:40000})
   console.log('film',await v.evaluate(el=>[el.duration,el.currentTime,el.muted,el.videoWidth]))
-  assert.ok(Math.abs(await v.evaluate(el=>el.duration)-1355/24)<.02)
-  await v.evaluate(el=>{el.currentTime=39.2})
+  assert.ok(Math.abs(await v.evaluate(el=>el.duration)-100)<.02)
+  await v.evaluate(el=>{el.currentTime=91.5})
   await p.waitForTimeout(800)
   await shot(name+'-video')
   await p.keyboard.press('Escape')
@@ -71,6 +160,7 @@ for(const [name,width,height] of [['desktop',1440,900],['phone',390,844],['compa
   await p.locator('.waterline').scrollIntoViewIfNeeded()
   await p.waitForTimeout(1900)
   await shot(name+'-end')
+  assert.deepEqual(errors,[])
   await p.close()
 }
 } finally {await browser.close()}
