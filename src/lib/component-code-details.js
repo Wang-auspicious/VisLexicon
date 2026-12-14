@@ -28,4 +28,10 @@ export function createComponentDetailCache({ fetcher = (...args) => fetch(...arg
   return { read, clear() { entries.clear(); bytes = 0 }, stats: () => ({ entries: entries.size, bytes }) }
 }
 const cache = createComponentDetailCache()
-export const readComponentDetail = (url, options) => cache.read(url, options)
+const packagedDetails = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
+  ? import.meta.glob('../prepared-details/*.js') : {}
+export function readComponentDetail(url, options) {
+  const id = /^\/data\/component-code\/items\/([a-z0-9_-]+)\.json$/.exec(url)?.[1]
+  const load = id && packagedDetails['../prepared-details/' + id + '.js']
+  return load ? load().then(mod => mod.default) : cache.read(url, options)
+}

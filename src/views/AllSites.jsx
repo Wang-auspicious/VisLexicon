@@ -1,3 +1,4 @@
+import { orderSiteResults } from '../lib/curated-order.js'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
 import { matchesRequirements } from '../lib/discovery-scopes.js'
 import { jevErrorMessage } from '../lib/jev-status.js'
@@ -121,7 +122,10 @@ export default function AllSites() {
    * 筛选是 O(n) 次字符串包含。近万条语料下，用户每敲一个字符都要重排一次全量，
    * 实测一个「react」要 3 秒。而筛选不会改变相对顺序——先排后筛的最终结果和
    * 先筛后排完全一致，但敲键时只剩 O(n) 的筛选。 */
-  const ordered = useMemo(() => sortSites(items, browse.sort), [items, browse.sort])
+  const ordered = useMemo(() => {
+    const sorted = sortSites(items, browse.sort)
+    return browse.sort === 'checked' ? orderSiteResults(sorted) : sorted
+  }, [items, browse.sort])
   const candidates=useMemo(()=>filterSites(ordered,{selections:browse.selections}),[ordered,browse.selections])
   const allowedIds=useMemo(()=>candidates.map(item=>'site--'+item.entryId),[candidates])
   const byId=useMemo(()=>new Map(candidates.map(item=>['site--'+item.entryId,item])),[candidates])
