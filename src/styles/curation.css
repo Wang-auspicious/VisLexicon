@@ -773,3 +773,126 @@
 .vl-grid-sentinel {
   block-size: 1px;
 }
+
+.vl-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--vl-s2) var(--vl-s3);
+  margin-left: auto;
+}
+
+.vl-pager-range {
+  color: var(--vl-ink-3);
+  font-size: var(--vl-fs-2xs);
+  line-height: var(--vl-lh-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vl-pager-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.vl-pager-pages {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vl-pager-btn,
+.vl-pager-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-radius: var(--vl-r-pill);
+  border: 1px solid var(--vl-line-strong);
+  background: var(--vl-surface);
+  color: var(--vl-ink-2);
+  font-family: var(--vl-sans);
+  font-size: var(--vl-fs-2xs);
+  font-weight: var(--vl-fw-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--vl-palette-duration, var(--vl-dur-1)) var(--vl-ease-out),
+              color var(--vl-palette-duration, var(--vl-dur-1)) var(--vl-ease-out),
+              border-color var(--vl-palette-duration, var(--vl-dur-1)) var(--vl-ease-out);
+}
+
+.vl-pager-btn {
+  padding: 0 10px;
+}
+
+.vl-pager-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.vl-pager-num {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+}
+
+.vl-pager-btn:hover:not(:disabled),
+.vl-pager-num:hover:not(.is-active) {
+  border-color: var(--vl-ink-3);
+  background: var(--vl-surface-sunk);
+  color: var(--vl-ink);
+}
+
+.vl-pager-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.vl-pager-num.is-active {
+  background: var(--vl-accent);
+  border-color: var(--vl-accent);
+  color: var(--vl-accent-ink);
+  font-weight: var(--vl-fw-bold);
+}
+
+.vl-pager-ellipsis {
+  padding: 0 2px;
+  color: var(--vl-ink-3);
+  font-size: var(--vl-fs-2xs);
+  user-select: none;
+}
+
+.vl-pager-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--vl-r-pill);
+  border: 1px solid var(--vl-line-strong);
+  background: var(--vl-surface);
+  color: var(--vl-ink-2);
+  font-family: var(--vl-sans);
+  font-size: var(--vl-fs-2xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.vl-pager-select:focus-visible {
+  outline: none;
+  box-shadow: var(--vl-focus-ring);
+}
+
+@media (max-width: 767px) {
+  .vl-pager {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .vl-pager-pages {
+    display: none;
+  }
+}

@@ -300,3 +300,74 @@
   --r-sm:        var(--vl-r-sm);
   --shadow:      var(--vl-shadow-2);
 }
+
+/* Paper palette. About keeps its own identity, including the shared chrome. */
+:root:has(.site[data-view]:not([data-view='about'])) {
+  --vl-bg:            #f6f5f2;
+  --vl-surface:       #ffffff;
+  --vl-surface-sunk:  #efeee9;
+  --vl-glass:         #ffffff;
+  --vl-line:          #e2e0d9;
+  --vl-line-strong:   #cbc8bd;
+  --vl-ink:           #171614;
+  --vl-ink-pure:      #000000;
+  --vl-ink-2:         #504d46;
+  --vl-ink-3:         #6b675e;
+  --vl-accent:        #171614;
+  --vl-accent-ink:    #ffffff;
+  --vl-accent-wash:   rgba(23, 22, 20, 0.06);
+  --vl-aqua: var(--vl-accent);
+  --vl-aqua-soft: var(--vl-line);
+  --vl-aqua-deep: var(--vl-accent);
+  --vl-aqua-abyss: var(--vl-ink);
+  --vl-aqua-wash: var(--vl-accent-wash);
+  --vl-aqua-wash-strong: var(--vl-surface-sunk);
+  --vl-aqua-line: var(--vl-line-strong);
+  --vl-aqua-glow: var(--vl-accent-wash);
+  --vl-aqua-canvas: var(--vl-bg);
+  --vl-aqua-glass: var(--vl-glass);
+  --cover-paper: var(--vl-bg);
+  --cover-mist: var(--vl-surface-sunk);
+  --cover-aqua: var(--vl-line-strong);
+  --cover-ink: var(--vl-ink);
+  --vl-pill-comp-bg: var(--vl-surface-sunk);
+  --vl-pill-comp-ink: var(--vl-ink-2);
+  --vl-pill-tech-bg: var(--vl-surface-sunk);
+  --vl-pill-tech-ink: var(--vl-ink-2);
+  --vl-pill-style-bg: var(--vl-surface-sunk);
+  --vl-pill-style-ink: var(--vl-ink-2);
+  --vl-pill-meta-bg: var(--vl-surface-sunk);
+  --vl-pill-meta-ink: var(--vl-ink-2);
+}
+:root:has(.site[data-view]:not([data-view='about']))[data-theme='dark'] {
+  --vl-bg:            #131210;
+  --vl-surface:       #1c1b18;
+  --vl-surface-sunk:  #24231f;
+  --vl-glass:         #1c1b18;
+  --vl-line:          #302e29;
+  --vl-line-strong:   #423f38;
+  --vl-ink:           #f2f0ea;
+  --vl-ink-pure:      #f2f0ea;
+  --vl-ink-2:         #c2beb4;
+  --vl-ink-3:         #948f83;
+  --vl-accent:        #f2f0ea;
+  --vl-accent-ink:    #131210;
+  --vl-accent-wash:   rgba(242, 240, 234, 0.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root:has(.site[data-view]:not([data-view='about'])):not([data-theme='light']) {
+    --vl-bg:            #131210;
+    --vl-surface:       #1c1b18;
+    --vl-surface-sunk:  #24231f;
+    --vl-glass:         #1c1b18;
+    --vl-line:          #302e29;
+    --vl-line-strong:   #423f38;
+    --vl-ink:           #f2f0ea;
+    --vl-ink-pure:      #f2f0ea;
+    --vl-ink-2:         #c2beb4;
+    --vl-ink-3:         #948f83;
+    --vl-accent:        #f2f0ea;
+    --vl-accent-ink:    #131210;
+    --vl-accent-wash:   rgba(242, 240, 234, 0.10);
+  }
+}

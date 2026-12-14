@@ -1,3 +1,4 @@
+import Pagination from '../components/Pagination.jsx'
 import { memo, startTransition, useEffect, useRef, useState } from 'react'
 import { discoveryPageState } from '../lib/discovery-pagination.js'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
@@ -106,7 +107,7 @@ export default function Components() {
       : status === 'ready' && (result.units.length ? <ComponentGrid units={result.units} en={en} query={q} open={setPreview}/> : <div className="library-empty"><h2>{en ? 'No matching components' : '没有匹配的组件'}</h2><p>{en ? 'Try another source, type or name.' : '试试其他来源、类型或名称。'}</p><button className="library-button" onClick={clear}>{en ? 'Reset filters' : '重置筛选'}</button></div>)}
     {q.trim()&&jev.error&&<p role="status">{jevErrorMessage(jev.error,en)} <button type="button" onClick={jev.retry}>{en?'Retry Jev':'重试 Jev'}</button></p>}
     {q.trim()&&jev.pageError&&<button type="button" onClick={jev.loadMore}>{en?'Retry loading':'重试加载'}</button>}
-    {status === 'ready' && result.pages > 1 && <nav className="component-pagination" aria-label={en ? 'Component pages' : '组件分页'}><button className="library-button" disabled={result.page === 1} onClick={() => changePage(result.page - 1)}>← {en ? 'Previous' : '上一页'}</button><label>{en ? 'Page' : '页码'}<input type="number" key={result.page} min="1" max={result.pages} defaultValue={result.page} aria-label={en ? 'Go to page' : '跳转页码'} onKeyDown={event => { if (event.key === 'Enter' && event.target.validity.valid) changePage(Number(event.target.value)) }}/><span>/ {result.pages}</span></label><button className="library-button" disabled={result.page === result.pages} onClick={() => changePage(result.page + 1)}>{en ? 'Next' : '下一页'} →</button></nav>}
+    {status === 'ready' && result.pages > 1 && <Pagination page={result.page} totalPages={result.pages} en={en} busy={waitingPage} onChange={changePage}/>}
     {preview && <ComponentCodeDetail key={preview.id} unit={preview} en={en} onClose={() => setPreview(null)} />}
   </section>
 }

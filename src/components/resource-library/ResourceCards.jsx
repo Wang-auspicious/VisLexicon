@@ -6,12 +6,12 @@ export function DocumentCard({ item, en, onOpen }) {
   const kind = item.document?.fileName || resourceRuntime(item, en) || item.outputFormat
   const size = item.document ? `${item.document.lines.toLocaleString()} ${en ? 'lines' : '行'}` : item.execution?.filename || item.resourceKind
   return <button type="button" className="rl-study rl-document-card" onClick={onOpen}>
-    <div className="rl-document-card-file"><span>{kind}</span><span>{size}</span></div>
-    <h2>{en ? item.en : item.zh}</h2>
+    {!item.document && <div className="rl-document-card-file"><span>{kind}</span><span>{size}</span></div>}
+    <h2>{(en ? item.en : item.zh)?.replace(/\s*[（(][a-z0-9_./-]+[）)]\s*$/i, '').replace(/\s+Skill$/i, '')}</h2>
     <p className="rl-document-card-description">{en ? item.de : item.dz}</p>
     <div className="rl-document-card-footer">
       <span>{item.sourceName}</span>
-      <span>{item.document?.license || item.license?.software || item.outputFormat} ↗</span>
+      <span>{!item.document && (item.license?.software || item.outputFormat)} ↗</span>
     </div>
   </button>
 }
