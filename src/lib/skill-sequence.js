@@ -5,7 +5,7 @@ const serif='"Anthropic Serif", Georgia, serif'
 const mix=(a,b,p)=>a+(b-a)*p
 export const skills=[
   ['mode','Taste Mode',32.72,'Help me shape a portfolio.'],
-  ['hunt','Search components',18.6,'Before After Slider'],
+  ['hunt','Search components',18.6,'Interactive globe'],
   ['reframe','Explore the Atlas',62.88,'Input chip'],
   ['hone','Refine a detail',43.06,'Refine the attachment and send icons.'],
   ['blueprint','Inspect layers',58.27,'Show the layers of this composer.'],
@@ -35,20 +35,110 @@ export function paintIcon(pen,name,x,y,size,progress=1,color=ink,weight=1.72){
   c.stroke(paths.get(name));c.restore()
 }
 
-export function commandChip(pen,x,y,w,h,text,f=1,radius=6){
-  pen.rect(x,y,w,h,mix(14,radius,f),'#dff4f4')
-  pen.layer(0,0,1,f,()=>{
-    pen.stroke(x,y,w,h,radius,'#b1dcdd',.8)
-    paintIcon(pen,'sparkles',x+16,y+h/2,16,f,teal)
-  })
-  pen.type(text,x+12+17*f,y+h/2,15,serif,teal,'','left',-.01)
+export const composerInk='#1c1c1a'
+export const composerFace='"Anthropic Sans",Arial,sans-serif'
+export const composerScale=mobile=>mobile?1.25:1.89
+
+export function composerPaper(pen,w,h,radius){
+  const {ctx,rect,stroke}=pen
+  ctx.save()
+  const scale=Math.hypot(ctx.getTransform().a,ctx.getTransform().b)
+  for(const [y,blur,alpha] of [[11,31,.075],[1,2,.04]]){
+    ctx.shadowColor='rgba(28,28,26,'+alpha+')'
+    ctx.shadowOffsetY=y*scale
+    ctx.shadowBlur=blur*scale
+    rect(0,0,w,h,radius,white)
+  }
+  ctx.restore()
+  stroke(.5,.5,w-1,h-1,Math.max(0,radius-.5),'#d8d8d2',1)
+}
+
+export function commandChip(pen,x,y,w,h,text,f=1,radius=14){
+  const color=composerInk
+  pen.rect(x,y,w,h,radius,'#f2f2ee')
+  paintIcon(pen,'sparkles',x+16,y+h/2,16,f,color)
+  pen.type(text,x+12+17*f,y+h/2,14,composerFace,color,'500','left',0)
+  paintIcon(pen,'chevron',x+w-15,y+h/2,14,f,'#686862')
+}
+
+export function composerTools(pen,x,y,settings={},reveal=1){
+  if(settings.showAttach!==false){
+    pen.dot(x,y,20,'#f2f2ee')
+    paintIcon(pen,'paperclip',x,y,settings.attachIconSize??23,reveal,composerInk)
+  }
+  paintIcon(pen,'at',settings.showAttach===false?x:x+48,y,22,reveal,composerInk)
+}
+
+export function composerSend(pen,x,y,size,radius,icon,settings={},clock=0){
+  pen.rect(x-size/2,y-size/2,size,size,Math.min(size/2,radius),settings.disabled||settings.readOnly?'#93938f':composerInk)
+  if(settings.isLoading)pen.layer(x,y,1,1,()=>{
+    const {ctx}=pen
+    ctx.lineWidth=1.65
+    ctx.beginPath()
+    ctx.arc(0,0,icon*.375,0,4.71)
+    ctx.strokeStyle=white
+    ctx.stroke()
+  },clock*7.4)
+  else paintIcon(pen,'arrow-up',x,y,icon,1,white,1.6)
+}
+
+function drawPrompt(pen,o,opacity){
+  const {ctx,layer,rect,type,tile}=pen
+  const {t,cx,cy,mobile,step,pop,show,art,input}=o
+  const typed='/taste-mode'.slice(0,Math.floor(11*step(36.72,38.04)))
+  const chip=step(38.16,38.99),open=step(38.29,40.36)
+  const tools=step(41.02,42.16),focus=show(40.73,41.88,43.02,44.26)
+  const attached=show(44.09,45.24,47.09,48.44)
+  const write=step(42.86,44.22)
+  const zoom=composerScale(mobile)*(1+(mobile ? .055:.21)*focus)
+  const h=54+120*open+81*attached
+  const angle=(-3*show(34.08,35.69,37.31,39.67))*Math.PI/180
+  const value=skills[0].prompt.slice(0,Math.floor(skills[0].prompt.length*write))
+  const radius=input.surfaceRadius??28
+  layer(cx,cy-focus*32,zoom,opacity,()=>{
+    ctx.translate(-280,-h/2)
+    composerPaper(pen,560,h,mix(27,radius,open))
+    if(chip<1){
+      const label=typed||'Ask anything'
+      layer(0,0,1,1-chip,()=>{
+        const width=type(label,20,27,18,composerFace,typed?composerInk:'#999992','','left',0)
+        if(t>36.41&&Math.cos(t*7)>.06)rect(typed?21+width:17,16,1.2,22,0,composerInk)
+      })
+    }
+    if(chip>0)layer(17,13+4*open,.96+.04*chip,chip,()=>{
+      commandChip(pen,0,0,mix(115,143,chip),28,'/taste-mode',chip,input.chipRadius??14)
+    })
+    if(value){
+      const width=type(value,17,69,input.promptSize??19,composerFace,composerInk,'','left',0)
+      if(write<1)rect(19+width,58,1.2,22,0,composerInk)
+    }
+    const y=h-mix(27,37,open)
+    if(attached>0)for(const [i,index] of [12,3,4].entries()){
+      const p=pop(44.18+i*.19,45.45+i*.19)
+      const f=step(44.43,45.3)*p*(1-step(47.04,48.02))
+      layer(85+i*147,103+31*attached,.33+.67*f,f,()=>{
+        tile(art.works[index].image,-68,-39,136,78,10,7)
+      },(i-1)*.17*(1-f))
+    }
+    layer(37,y,.77+.23*tools,tools,()=>{
+      composerTools(pen,0,0,input,tools)
+    },-.36*(1-tools))
+    const size=mix(34,input.sendSize??40,open)
+    const icon=mix(21,input.sendIconSize??24,open)
+    composerSend(pen,mix(533,523,open),y,size,mix(17,input.sendRadius??20,open),icon,input,o.clock)
+    const caption=show(35.04,35.75,38.04,38.92)
+    if(caption>0)layer(66,h+52,1,caption,()=>{
+      const first=type('Start with an idea.',0,0,26,serif,composerInk,'italic')
+      const light=Math.round(mix(157,28,step(36.45,37.7)))
+      type(' Add a skill.',first,0,26,serif,'rgb('+light+','+light+','+light+')','italic')
+    })
+  },angle)
 }
 
 export function drawPolish(pen,o){
-  const {ctx,layer,rect,stroke,plate,type,tile,title}=pen
-  const {t,cy,cx,mobile,pop,step,show,art,input}=o
-  const enter=step(34.05,35.47)
-  const k=mobile?1.08:1.89
+  const {layer,rect,stroke,title}=pen
+  const {t,cy,cx,mobile,pop,step,input}=o
+  const enter=step(34.36,35.34)
   if(t<35.47){
     const appear=pop(30.27,31.41)
     const reveal=step(31.18,32.94)
@@ -74,68 +164,10 @@ export function drawPolish(pen,o){
       const height=radius*1.5
       rect(-width/2,-height/2,width,height,20,'#f5fdfc')
       stroke(-width/2,-height/2,width,height,20,'#bcd8d8',1.4)
-      title('Taste Mode',0,0,(mobile?70:109)*(1-.08*reveal))
+      layer(0,0,1,1-step(33.94,34.64),()=>title('Taste Mode',0,0,(mobile?70:109)*(1-.08*reveal)))
     })
   }
-  if(t<33.57||input.editor)return
-  const ready=step(35.82,36.41)
-  const typed='/taste-mode'.slice(0,Math.floor(11*step(36.72,38.04)))
-  const chip=step(38.16,38.88),polish=step(39.32,40.46)
-  const draw=step(41.19,42.9)
-  const focus=show(40.73,41.88,43.02,44.26)
-  const attached=show(44.03,45.37,47.47,48.44)
-  const write=step(42.96,44.31)
-  const zoom=k*(1+(mobile ? .06:.21)*focus)
-  const h=174+76*attached
-  const x0=cx+focus*(mobile?0:47),y0=cy-focus*36
-  const value=skills[0].prompt.slice(0,Math.floor(skills[0].prompt.length*write))
-  const exit=t<50.81?1:0
-  layer(x0,y0,zoom,enter*exit,()=>{
-    ctx.translate(-280,-h/2)
-    rect(0,0,560,h,6+14*ready,white)
-    stroke(0,0,560,h,6+14*ready,'#93a2a5',1)
-    layer(0,0,1,ready,()=>plate(0,0,560,h,20))
-    if(chip<1){
-      const label=typed||'Ask anything'
-      const dx=18,dy=33
-      layer(0,0,1,1-chip,()=>{
-        const length=type(label,dx,dy,19,serif,typed?ink:'#788484')
-        if(ready&&Math.cos(t*7)>.06)rect(dx+(typed?length+1:-3),dy-11,1.2,22,0,ink)
-      })
-    }
-    if(chip>0)layer(17,17,.92+chip*.08,chip,()=>{
-      commandChip(pen,0,0,mix(115,143,polish),28,'/taste-mode',polish)
-    })
-    if(value){
-      const length=type(value,17,72,19,serif)
-      if(write<1)rect(19+length,61,1.2,22,0,ink)
-    }
-    if(attached>0)for(let i=0;i<3;i++){
-      const a=pop(44.15+i*.235,45.29+i*.235)
-      const img=[art.works[12],art.works[3],art.works[4]][i].image
-      layer(69+i*113,132+18*(1-a),a,attached*a,()=>{
-        tile(img,-52,-30,104,60,6,5)
-      },(1-a)*.18)
-    }
-    const y=h-37
-    layer(0,0,1,1-step(41.04,41.72),()=>{
-      type('Attach',19,y,16,serif,muted)
-      type('@',85,y,19,serif,muted)
-      type('Send',502,y,16,serif,muted)
-    })
-    layer(0,0,1,draw,()=>{
-      rect(17,y-20,40,40,20,'#f1f5f5')
-      rect(503,y-20,40,40,20,ink)
-      const roll=step(41.22,42.16)
-      layer(37,y,1+.14*Math.sin(roll*Math.PI),1,()=>paintIcon(pen,'paperclip',0,0,23,roll),-.45*(1-roll))
-      paintIcon(pen,'at',82,y,22,step(41.53,42.48))
-      paintIcon(pen,'arrow-up',523,y-3*Math.sin(write*Math.PI),24,step(41.79,42.75),white,2)
-      for(let i=0;i<7;i++){
-        const v=4+(.5+.5*Math.cos(1.45*i-7*t))*(7+9*write)
-        rect(446+5.7*i,y-v/2,2.3,v,1.1,muted)
-      }
-    })
-  })
+  if(t>=34.05&&t<50.81&&!input.editor)drawPrompt(pen,o,enter)
 }
 
 // Both sides of the comparison use the same source records and crop rules.

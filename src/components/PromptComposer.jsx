@@ -19,7 +19,7 @@ export default function PromptComposer({
   onSend,
   onAttach,
   onMention,
-  sendSize=40, sendIconSize=24, sendRadius=20, surfaceRadius=20, chipRadius=6,
+  sendSize=40, sendIconSize=24, sendRadius=20, surfaceRadius=28, chipRadius=14,
   attachIconSize=23, promptSize=19,
   sendLabel = 'Send message',
   attachLabel = 'Attach file',

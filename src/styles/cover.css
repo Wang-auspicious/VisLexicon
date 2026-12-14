@@ -62,7 +62,7 @@ body:has(.cover[data-front='true']) :is(.jev-fab, .vl-section-rail) { visibility
   overflow:hidden;
   --bar:clamp(7rem,13vh,9rem);
 }
-.cover-light { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+.cover-light { opacity:var(--studio-light,1); position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
 .story-canvas {
   display:block;
   position:absolute;
@@ -240,46 +240,57 @@ html:has(.cover-theater[open]) { overflow:hidden; }
   position:absolute;
   top:calc((100% + var(--vl-header-h) - var(--bar)) / 2);
   left:50%;
-  transform:translate(-50%,-50%);
-  width:min(560px,92vw);
+  transform:translate(-50%,-50%) scale(var(--editor-scale,1));
+  width:560px;
   color:var(--cover-ink);
   color-scheme:light;
 }
 
-.film-composer .prompt-composer__input { max-height:min(280px,16svh); }
 .skill-chip,.skill-reference,.skill-switches,.skill-switches label,.skill-menu button {
   display:flex;
   align-items:center;
   justify-content:center;
   gap:.55rem;
 }
-.skill-chip {
+.story-screen .skill-chip {
+  white-space:nowrap;
   width:143px;
   height:28px;
-  padding:0 .35rem;
-  border-radius:6px;
-  border:1px solid #acdfe0;
-  background:#dcf5f6;
-  color:#06676d;
-  font:bold 14px var(--film-serif);
+  padding:0 8px;
+  gap:5px;
+  justify-content:flex-start;
+  border-radius:var(--chip-radius,14px);
+  border:0;
+  background:#f2f2ee;
+  color:#1c1c1a;
+  font:500 14px var(--vl-sans);
+  letter-spacing:0;
 }
+.story-screen .skill-chip:hover,.story-screen .skill-chip[aria-expanded="true"] { background:#e5e5df; }
+.skill-chip svg { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.72; stroke-linecap:round; stroke-linejoin:round; }
+.skill-chip svg:last-child { width:14px; height:14px; margin-left:auto; color:#686862; }
+.skill-chip[aria-expanded="true"] svg:last-child { transform:rotate(180deg); }
+.story-screen .film-composer :is(.prompt-composer,textarea,.skill-menu button,.skill-reference) { font-family:var(--vl-sans); letter-spacing:0; }
 .skill-reference { font-size:13px; }
 .skill-reference img,.skill-menu img { width:48px; border-radius:4px; }
 .skill-menu {
   position:absolute;
   left:1rem;
+  top:58%;
+  max-height:175px;
+  overflow:auto;
+  overscroll-behavior:contain;
   z-index:1;
   padding:.38rem;
   width:min(23rem,calc(100% - 2rem));
   border-radius:16px;
   background:white;
-  box-shadow:0 12px 36px rgb(16 64 67/.16);
-  border:1px solid #d8e1e2;
+  box-shadow:0 12px 36px rgb(28 28 26/.14);
+  border:1px solid #d8d8d2;
   font-size:13px;
 }
 .skill-menu button { width:100%; padding:.65rem .44rem; justify-content:flex-start; border-radius:10px; }
-.skill-menu button:is(:hover,:focus-visible) { background:var(--cover-mist); }
-.skill-menu code { color:#06676d; }
+.skill-menu button:is(:hover,:focus-visible) { background:#f2f2ee; }
 .skill-switches { margin-block:1.5rem; gap:1.25rem; font-size:13px; }
 .skill-switches label { font:13px var(--film-serif); cursor:pointer; }
 
@@ -291,36 +302,29 @@ html:has(.cover-theater[open]) { overflow:hidden; }
 @media(max-height:680px) {
 
   .skill-switches { margin-block:.65rem; }
-  .film-composer .prompt-composer__input { max-height:64px; }
 }
 @media(max-height:540px) {
   .story-screen { --bar:5.2rem; }
 
-  .film-composer .prompt-composer { gap:6px; padding:8px; }
-  .film-composer .prompt-composer__input { max-height:42px; }
-  .skill-menu { top:10%; }
   .story-screen .story-instruction,.story-screen[data-chapter="0"] .story-instruction { bottom:2.78rem; }
 }
 
 .story-screen[data-chapter="27"] .story-canvas { cursor:ew-resize; }
 
-.skill-menu { top:33%; max-height:min(32svh,260px); overflow:auto; overscroll-behavior:contain; }
-.skill-menu button code { flex-shrink:0; }
 .skill-menu button span { text-align:right; margin-left:auto; }
 .component-study { width:min(85vw,116vh); }
 .component-study img { display:block; width:100%; max-height:74svh; object-fit:contain; border-radius:12px; }
 .component-study a { display:block; padding:1rem; text-align:center; color:white; }
-.prompt-composer__actions button:hover svg { transform:translateY(-3px); }
-.prompt-composer__actions svg { transition:transform .22s cubic-bezier(.22,1,.36,1); }
 @media (prefers-reduced-motion:no-preference) {
-  .prompt-composer__actions button:hover path { animation:draw-command .62s ease-out; }
+  .prompt-composer__actions svg { transition:transform .22s cubic-bezier(.22,1,.36,1); }
+  .prompt-composer__actions button:enabled:hover svg { transform:translateY(-2px); }
+  .prompt-composer__actions button:enabled:hover path { animation:draw-command .62s ease-out; }
   @keyframes draw-command {from{stroke-dasharray:110;stroke-dashoffset:110}to{stroke-dasharray:110;stroke-dashoffset:0}}
 }
-@media(max-width:970px) {
-}
+
 @media(max-width:369px){
   .story-screen[data-chapter="12"] .story-instruction { font-size:.68rem; }
-  .skill-menu button { font-size:11px; }
+  .story-screen .film-composer .skill-menu { max-height:calc(21svh / var(--editor-scale,1)); }
 }
 
 .study-caption { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:1.25rem; }
@@ -335,32 +339,37 @@ html:has(.cover-theater[open]) { overflow:hidden; }
 }
 .story-controls select { width:10rem; }
 .story-instruction { font-size:1rem; }
-.story-screen .skill-chip { font-weight:400; font-size:15px; justify-content:flex-start; padding-left:12px; }
-.story-screen .skill-menu { top:calc(100% - 3.2rem); max-height:min(28svh,234px); }
-.story-screen .skill-menu button { font-size:15px; }
+.story-screen .skill-menu button { font-size:14px; }
 .story-screen .skill-menu button span:first-child { margin-left:0; }
-.story-screen .skill-menu button span:last-child { color:#526569; }
-.story-screen .prompt-composer__send { background:#172525; }
-.story-screen .prompt-composer__input { font-size:19px; }
-.story-screen .prompt-composer__actions svg { width:23px; height:23px; stroke-width:1.72; }
-.story-screen .prompt-composer__mention { background:transparent; color:#172525; }
-.story-screen .prompt-composer__mention:hover { background:#eff5f5; }
+.story-screen .skill-menu button span:last-child { color:#64645e; }
 @media(max-width:767px){
-  .story-screen .skill-menu { top:96%; max-height:20svh; }
-  .story-screen .skill-menu button { font-size:13px; }
+  .story-screen .film-composer .skill-menu {
+    width:calc(100% - 32px);
+    max-height:min(345px,calc(27svh / var(--editor-scale,1)));
+    padding:9px;
+    top:calc(100% + 10px);
+  }
+  .story-screen .skill-menu button {
+    padding:10px 14px;
+    font-size:clamp(17px,calc(13px / var(--editor-scale,1)),25px);
+    min-height:calc(40px / var(--editor-scale,1));
+  }
+  .story-screen .skill-switches .story-action {
+    min-height:calc(40px / var(--editor-scale,1));
+    font-size:clamp(17px,calc(14px / var(--editor-scale,1)),27px);
+  }
+  .story-screen .skill-menu button span:last-child { white-space:normal; }
+  .story-screen .skill-menu button span:first-child { white-space:nowrap; }
+  .story-screen .skill-reference { font-size:20px; }
+  .story-screen .film-composer .prompt-composer__input { max-height:140px; }
   .story-instruction { font-size:.92rem; }
-}
-@media(max-height:615px) {
-  .story-screen .skill-menu { max-height:24svh; top:58%; }
 }
 
 .film-detail {position:absolute;inset:var(--vl-header-h) 0 var(--bar);z-index:3;}
 .film-detail .vl-component-detail.dtl {position:absolute;inset:0;z-index:1;background:transparent}
 .film-detail .dtl-shell {inset:10px 20px}
-.film-composer {width:560px;transform:translate(-50%,-50%) scale(var(--editor-scale,1));transform-origin:center;}
 .film-composer .skill-switches {position:absolute;top:100%;left:0;width:100%;margin:.4rem auto;}
 .film-composer .prompt-composer {min-height:174px;}
-.film-composer .skill-menu {top:58%;max-height:175px;}
 .prompt-study {background:white;color:#10272a;border:none;border-radius:16px;width:min(900px,94vw);padding:0;margin:auto;}
 .prompt-study[open]{display:grid;grid-template-columns:46% 54%;}
 .prompt-study img{width:100%;height:100%;object-fit:cover;max-height:82svh;}
@@ -383,7 +392,5 @@ html:has(.cover-theater[open]) { overflow:hidden; }
   .film-detail .vl-component-detail .dtl-side {height:51%}
 }
 
-.story-screen .skill-chip {border-radius:var(--chip-radius,6px);}
-.story-screen .film-composer .prompt-composer__tags:empty {height:28px}
 .film-detail .dtl-stage iframe {display:block}
-.story-screen .film-composer .prompt-composer__input {max-height:var(--grow-height,280px)}
+@media(min-width:768px) { .story-screen .film-composer .prompt-composer__input { max-height:min(280px,36svh); } }

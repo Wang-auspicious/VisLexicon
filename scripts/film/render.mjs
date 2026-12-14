@@ -15,8 +15,9 @@ const assets=['src/assets/film/pocket.webp']
 for (const {file} of gallery) assets.push('src/assets/film/gallery/'+file)
 
 for(const {file} of collection)assets.push('src/assets/film/collection/'+file)
-const detailFiles=Array.from({length:15},(_,i)=>'move-'+i+'.jpg').concat('detail-2.jpg')
-const files = new Set(['collection-film','film-icons','gallery-camera','aqua-light','photo-search','composer-drawing','skill-sequence'].map(k=>'/src/lib/'+k+'.js'))
+for(const {file} of selection.rows)assets.push('src/assets/film/components/'+file)
+const detailFiles=Array.from({length:60},(_,i)=>'turn-'+i+'.jpg').concat('globe-code.jpg')
+const files = new Set(['collection-film','film-icons','gallery-camera','aqua-light','component-search','composer-drawing','skill-sequence'].map(k=>'/src/lib/'+k+'.js'))
 const proof = process.argv.includes('--proof')
 const browser = await chromium.launch({
   channel: process.env.FILM_BROWSER || 'chrome',
@@ -28,7 +29,7 @@ try {
   await page.route('**/*', route => {
     const path = new URL(route.request().url()).pathname
     if(path==='/') return route.fulfill({contentType:'text/html',body:'<canvas width="1920" height="1080"></canvas>'})
-    if(['/fonts/anthropic-serif-roman.woff2','/fonts/anthropic-serif-italic.woff2'].includes(path))
+    if(['/fonts/anthropic-sans-roman.woff2','/fonts/anthropic-serif-roman.woff2','/fonts/anthropic-serif-italic.woff2'].includes(path))
       return route.fulfill({path:join(root,'public',path),contentType:'font/woff2'})
     if(!files.has(path)) return route.abort()
     return route.fulfill({ path:join(root,path),contentType:'text/javascript' })
@@ -40,6 +41,7 @@ try {
       const face=new FontFace('Anthropic Serif','url(/fonts/anthropic-serif-'+kind+'.woff2)',{style,weight:'300 800'})
       document.fonts.add(await face.load())
     }
+    document.fonts.add(await new FontFace('Anthropic Sans','url(/fonts/anthropic-sans-roman.woff2)',{weight:'300 800'}).load())
     await document.fonts.ready
     const {galleryCamera}=await import('/src/lib/gallery-camera.js')
     const canvas=document.querySelector('canvas')
@@ -51,7 +53,9 @@ try {
     }))
     const works=gallery.map((g,i)=>({...g,image:images[i+1]}))
     const library=collection.map((row,i)=>({...row,image:images[i+1+works.length]}))
-    const art={collection:library,works,plan,search:selection,pocket:images[0],detail:images.slice(1+works.length+library.length)}
+    const offset=1+works.length+library.length
+    const rows=selection.rows.map((row,i)=>({...row,image:images[offset+i]}))
+    const art={collection:library,works,plan,search:{rows},pocket:images[0],detail:images.slice(offset+rows.length)}
     const frame=galleryCamera(canvas.getContext('2d',{alpha:false,willReadFrequently:true}),works,art)
     window.renderTime=t=>{
       frame(t)
@@ -78,9 +82,14 @@ try {
     }
     encode.stdin.end()
     if((await done)[0]!==0) throw Error('Master encode failed')
-    const web=spawn('ffmpeg',['-loglevel','error','-y','-i',join(dir,'Taste-Mode.mp4'),'-vf','scale=1440:810:flags=lanczos',
-      '-c:v','libx264','-crf','23','-preset','fast','-c:a','copy','-movflags','+faststart',join(root,'src/assets/film/taste-mode.mp4')],{stdio:'inherit'})
-    if((await once(web,'exit'))[0]!==0) throw Error('Web encode failed')
+    // Reserve room for the score under the static host's per-file limit.
+    for(const pass of [1,2]){
+      const target=pass===1?['-an','-f','null','-']:
+        ['-c:a','copy','-movflags','+faststart',join(root,'src/assets/film/taste-mode.mp4')]
+      const web=spawn('ffmpeg',['-loglevel','error','-y','-i',join(dir,'Taste-Mode.mp4'),'-c:v','libx264',
+        '-b:v','1440k','-preset','medium','-pass',String(pass),'-passlogfile',join(dir,'web-encode'),...target],{stdio:'inherit'})
+      if((await once(web,'exit'))[0]!==0)throw Error('Web encode failed on pass '+pass)
+    }
   }
 } finally {
   await browser.close()

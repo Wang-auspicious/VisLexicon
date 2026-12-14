@@ -1,5 +1,5 @@
 import { createAquaLight } from './aqua-light.js'
-import { drawSearch,filterSelection } from './photo-search.js'
+import { drawSearch,filterSelection } from './component-search.js'
 export {filterSelection}
 import { drawComposerPlan } from './composer-drawing.js'
 
@@ -12,10 +12,10 @@ export const chapters = [
   [6.48,'Curation'],
   [10,'Website'],
   [13.24,'Components'],
-  [17.99,'Photo galleries'],
-  [20.28,'Two edits'],
-  [22.57,'Image slider'],
-  [24.75,'Before & after'],
+  [17.99,'UI components'],
+  [20.28,'Dashboard'],
+  [22.57,'Data views'],
+  [24.75,'Interactive globe'],
   [28.03,'Details'],
   [32.72,'Taste Mode'],
   [36.28,'New prompt'],
@@ -26,8 +26,8 @@ export const chapters = [
   [53.6,'Blueprint'],
   [58.27,'Layers'],
   [62.88,'Atlas'],
-  [66.65,'Photo slider'],
-  [70.45,'Zoom in'],
+  [66.65,'Color study'],
+  [70.45,'Product shot'],
   [74.33,'Image prompts'],
   [78.17,'Images'],
   [82.34,'Slides'],
@@ -171,6 +171,12 @@ export function galleryCamera(ctx,works,art) {
     }
     const options={t,clock,mobile,W,H,cx,cy,step,pop,show,hit,input,art,live,pointer}
     if(!live)water(ctx,W,H,t,.58+.14*Math.cos(.39*t))
+    const paper=show(33.75,35.5,50.82,53.73)
+    if(live){
+      const bg=ctx.canvas.parentElement
+      if(bg&&bg.style.getPropertyValue('--studio-light')!==String(1-paper))bg.style.setProperty('--studio-light',String(1-paper))
+    }
+    else if(paper>0)rect(0,0,W,H,0,'rgba(255,255,255,'+paper+')')
     const fly=step(2.9,4.74),zoom=step(7.86,9.57)
     const form=step(10.58,12.18)
     const orbitMotion=tau*step(2.65,5.12)+.119*(Math.min(8.45,t)-5.12)+drift
@@ -261,7 +267,7 @@ export function galleryCamera(ctx,works,art) {
     }
     if(t>14.9&&t<30.9)drawSearch(pen,options,subsets)
     if(t>30.27&&t<51.45)drawPolish(pen,options)
-    if(t>50.61&&t<62.66)drawComposerPlan(pen,options)
+    if(t>=50.81&&t<62.66)drawComposerPlan(pen,options)
     if(t>=61.31&&t<89.54)drawCollection(pen,options)
     if(t>88.31&&t<105.58)drawUpgrade(pen,options)
     if(t>103.74){
@@ -269,14 +275,14 @@ export function galleryCamera(ctx,works,art) {
       const gather=step(107.32,110.75)
       const fade=1-step(110.86,112.29)
       const spread=grow*(1-gather)
-      const sources=[art.works[12],art.collection[2],art.works[4],art.collection[1],art.works[3],art.collection[0],art.works[0],art.collection[3]]
+      const sources=[art.works[12],art.collection[2],art.collection[4],art.collection[1],art.works[3],art.collection[0],art.works[0],art.collection[3]]
       for(const [i,row] of sources.entries()){
         const a=i*tau/sources.length+.16*clock
         const p=pop(103.75+i*.14,105.96+i*.14)
         const x=cx+Math.cos(a)*spread*(mobile?304:714)
         const y=cy+Math.sin(a)*spread*(mobile?430:331)
         const w=(mobile?154:269)*(1-.57*gather)
-        const h=w*(i%2 ? .99:.59)
+        const h=w*(i%2?(row.image.height/row.image.width):.59)
         layer(x,y+160*(1-p),p,fade*p,()=>{
           tile(row.image,-w/2,-h/2,w,h,8,18)
         },Math.sin(a)*.16+gather*.35)

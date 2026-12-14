@@ -6,20 +6,20 @@
   width: 100%;
   min-width: 0;
   padding: 16px;
-  border: 1px solid #d8e1e2;
-  border-radius: 20px;
-  background: #fdffff;
-  color: #172f32;
+  border: 1px solid #d8d8d2;
+  border-radius: 28px;
+  background: white;
+  color: #1c1c1a;
   color-scheme: light;
   font: 400 16px/24px var(--vl-sans, system-ui, sans-serif);
   text-align: left;
-  box-shadow: 0 2px 4px rgb(16 64 67 / 4%), 0 12px 32px rgb(16 64 67 / 6%);
+  box-shadow: 0 1px 2px rgb(28 28 26 / 4%), 0 11px 31px rgb(28 28 26 / 7.5%);
   transition: border-color 180ms, box-shadow 180ms;
 }
 
 .prompt-composer:focus-within {
-  border-color: #458b90;
-  box-shadow: 0 0 0 3px rgb(132 207 210 / 30%), 0 12px 32px rgb(16 64 67 / 8%);
+  border-color: #989891;
+  box-shadow: 0 0 0 2px rgb(28 28 26 / 5%), 0 12px 36px rgb(28 28 26 / 10%);
 }
 
 .prompt-composer__tags,
@@ -57,13 +57,13 @@
   border-radius: 0;
   outline: none;
   box-shadow: none;
-  caret-color: #086971;
+  caret-color: #1c1c1a;
   overflow-y: auto;
 }
 
 .prompt-composer__input::placeholder,
 .prompt-composer__status {
-  color: #536a6c;
+  color: #73736e;
   opacity: 1;
 }
 
@@ -90,14 +90,12 @@
   transition: background-color 160ms, transform 160ms;
 }
 
-.prompt-composer__attach {
-  color: #2d4e51;
-  background: #edf3f3;
-}
+.prompt-composer__attach { color: inherit; background: #f2f2ee; }
+.prompt-composer__mention { color: inherit; background: transparent; }
 
 .prompt-composer__send {
   margin-inline-start: auto;
-  background: #075961;
+  background: #1c1c1a;
   color: white;
 }
 
@@ -116,14 +114,16 @@
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.72;
+  transition:transform .22s cubic-bezier(.22,1,.36,1);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 @media (hover: hover) {
-  .prompt-composer__attach:enabled:hover { background: #d9eeee; }
-  .prompt-composer__send:enabled:hover { background: #023f45; }
+  .prompt-composer__attach:enabled:hover,
+  .prompt-composer__mention:enabled:hover { background: #e5e5df; }
+  .prompt-composer__send:enabled:hover { background: #070706; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

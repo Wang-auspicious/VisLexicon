@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { chapters, galleryCamera } from '../lib/gallery-camera.js'
 import { createAquaLight } from '../lib/aqua-light.js'
 import ComponentCodeDetail from './ComponentCodeDetail.jsx'
-import comparison from '../assets/film/comparison.json'
+import globe from '../assets/film/globe.json'
 import folderUrl from '../assets/film/pocket.webp'
-import { skills } from '../lib/skill-sequence.js'
+import { skills,composerScale } from '../lib/skill-sequence.js'
 import { atlasTerms,techniques,techniqueAt } from '../lib/collection-film.js'
 import FilmInspector from './FilmInspector.jsx'
+import { iconPaths } from '../lib/film-icons.js'
 import PromptComposer from './PromptComposer.jsx'
 import gallery from '../assets/film/gallery.json'
 import search from '../assets/film/component-index.json'
@@ -16,9 +17,10 @@ import '../styles/cover.css'
 
 const film = new URL('../assets/film/taste-mode.mp4', import.meta.url).href
 const sites = import.meta.glob('../assets/film/gallery/*.webp', { eager:true, import:'default' })
+const posters = import.meta.glob('../assets/film/components/*.jpg',{eager:true,import:'default'})
 const demoUnit = {
-  id:comparison.id, nameEn:comparison.title, nameZh:comparison.title,
-  sourceUrl:comparison.sourceUrl, codeResource:{initialItem:comparison, sourceAvailable:true},
+  id:globe.id, nameEn:globe.title, nameZh:globe.title,
+  sourceUrl:globe.sourceUrl, codeResource:{initialItem:globe, sourceAvailable:true},
 }
 const resources = import.meta.glob('../assets/film/collection/*.{jpg,webp}',{eager:true,import:'default'})
 const START = chapters[0][0], END = chapters.at(-1)[0]
@@ -40,6 +42,10 @@ function loadTextures() {
     }))),
     Promise.all(collection.map(async row=>({...row,image:await readImage(resources['../assets/film/collection/'+row.file])}))),
     readImage(folderUrl),
+    Promise.all(search.rows.map(async row=>({
+      ...row,image:await readImage(posters['../assets/film/components/'+row.file]),
+    }))),
+    document.fonts.load('400 19px "Anthropic Sans"'),
     document.fonts.load('400 36px "Anthropic Serif"'),
     document.fonts.load('italic 400 36px "Anthropic Serif"'),
   ]).catch(error => { textures = null; throw error })
@@ -170,7 +176,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
       screen.dataset.detail=String(detail)
       state.current.setDetail(detail)
     }
-    if(editor)screen.style.setProperty('--editor-scale',String(zoom*(mobile?1.08:1.89)))
+    if(editor)screen.style.setProperty('--editor-scale',String(zoom*composerScale(mobile)))
     if(screen.dataset.editor!==String(editor)){
       screen.dataset.editor=String(editor)
       state.current.toggleEditor(editor)
@@ -192,7 +198,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
     }
     const action=find(mouse)?.action
     canvas.style.cursor=drag?'grabbing':action?'pointer':time<7.85?'grab':'default'
-    if(time!==target||(!paused&&(time<9.5||(time>18&&time<30)||(time>85&&time<89)||(values.isLoading&&time>50&&time<62)))||Math.abs(x-mx)+Math.abs(y-my)>.005)request()
+    if(time!==target||(!paused&&(time<9.5||(time>16&&time<26)||(time>85&&time<89)||(values.isLoading&&time>50&&time<62)))||Math.abs(x-mx)+Math.abs(y-my)>.005)request()
   }
   function position(e) {
     const b=canvas.getBoundingClientRect()
@@ -370,7 +376,11 @@ function Composer({seek,values}) {
       onAttach={()=>setMenu(menu==='attach'?'':'attach')}>
       {(command||reference)&&<>
         {command&&<button type="button" disabled={disabled} className="skill-chip" aria-expanded={menu==='commands'}
-          onClick={()=>setMenu(menu==='commands'?'':'commands')}>{command.command}</button>}
+          onClick={()=>setMenu(menu==='commands'?'':'commands')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.sparkles}/></svg>
+            {command.command}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.chevron}/></svg>
+          </button>}
         {reference&&<button className="skill-reference" type="button" disabled={disabled} aria-label="Remove reference" onClick={()=>setReference(null)}>
           <img src={sites['../assets/film/gallery/'+reference.file]} alt="" />{reference.name} ×</button>}
       </>}
@@ -383,7 +393,7 @@ function Composer({seek,values}) {
       </button>)}
       {menu==='commands'&&!visible.length&&<button type="button" onClick={()=>setText('/')}>See all commands</button>}
     </div>}
-    {instruction&&<div className="skill-switches"><button type="button" className="story-action" onClick={copyPrompt}>
+    {instruction&&!menu&&<div className="skill-switches"><button type="button" className="story-action" onClick={copyPrompt}>
       {copied===instruction?'Copied':'Copy command'}</button></div>}
   </div>
 }
@@ -452,9 +462,9 @@ export default function Cover({ obscured }) {
     const change=()=>setPaused(preference.matches)
     preference.addEventListener('change',change)
     let dispose,dead=false
-    loadTextures().then(([works,library,pocket])=>{
+    loadTextures().then(([works,library,pocket,rows])=>{
       if(dead)return
-      dispose=mountStory(host.current,canvas.current,works,{works,collection:library,plan,search,pocket},state,jump,setChapter)
+      dispose=mountStory(host.current,canvas.current,works,{works,collection:library,plan,search:{rows},pocket},state,jump,setChapter)
       setStatus('ready')
     }).catch(()=>{if(!dead)setStatus('error')})
     return ()=>{dead=true;dispose?.();preference.removeEventListener('change',change)}

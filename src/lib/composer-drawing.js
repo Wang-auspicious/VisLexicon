@@ -1,6 +1,6 @@
-import {commandChip,paintIcon,rule} from './skill-sequence.js'
+import {commandChip,composerFace,composerInk,composerPaper,composerScale,composerSend,composerTools,rule} from './skill-sequence.js'
 
-const ink='#143638',blue='#2d747a',line='#66989b',white='#fff'
+const ink='#143638',blue='#2d747a',line='#66989b'
 const serif='"Anthropic Serif",Georgia,serif'
 const mix=(a,b,k)=>a+(b-a)*k
 
@@ -54,14 +54,14 @@ export function drawComposerPlan(pen,o){
   const iconSize=input.sendIconSize??Math.round(24-(live?0:6)*step(59.9,60.46))
   const nodes=art.plan.nodes.map(n=>{
     if(n.id==='send')return {...n,x:523-size/2,y:137-size/2,w:size,h:size,radius}
-    if(n.id==='surface')return {...n,radius:input.surfaceRadius??20}
-    if(n.id==='command')return {...n,radius:input.chipRadius??6}
+    if(n.id==='surface')return {...n,radius:input.surfaceRadius??n.radius}
+    if(n.id==='command')return {...n,radius:input.chipRadius??n.radius}
     return n
   })
   const spread=open*amount
   const selected=live?input.inspector:filmSelect>.5?'send':null
   const shift=live?(input.inspector?1:0):filmSelect
-  const k=(mobile?1.08:1.89)*(1-(mobile ? .1:.245)*open)*(1-shift*(mobile ? .2:.18))
+  const k=mix(composerScale(mobile),mobile?1.08:1.89,open)*(1-(mobile ? .1:.245)*open)*(1-shift*(mobile ? .2:.18))
   const x0=cx-(mobile?0:240)*shift,y0=cy+(mobile?23:20)*open-(mobile?178:0)*shift
   const tilt=input.tilt??0
   const planes=nodes.map((n,i)=>{
@@ -77,7 +77,7 @@ export function drawComposerPlan(pen,o){
     if(guides>0)layer(0,0,1,(1-open)*guides,()=>{
       planes[0].apply()
       ruler(pen,viewport,guides)
-      if(!mobile)center('16 px padding         12 px gap         20 px corners',w/2,h+58,16,blue)
+      if(!mobile)center('16 px padding         12 px gap         '+nodes[0].radius+' px corners',w/2,h+58,16,blue)
     })
     if(spread>0){
       for(const [u,v] of [[6,6],[w-6,6],[w-6,h-6],[6,h-6]]){
@@ -93,7 +93,7 @@ export function drawComposerPlan(pen,o){
       const active=selected===id||hover
       ctx.save()
       apply()
-      if(!n.layer)plate(0,0,w,h,n.radius,.96)
+      if(!n.layer)composerPaper(pen,w,h,n.radius)
       else if(open>0)layer(0,0,1,open,()=>{
         rect(0,0,w,h,12,active?'rgba(197,243,246,.56)':'rgba(217,245,247,.23)')
         stroke(0,0,w,h,12,active?blue:'#7eabad',active?1.65:.7)
@@ -104,22 +104,15 @@ export function drawComposerPlan(pen,o){
       })
       if(id==='field'){
         const value=input.placeholder||'Help me shape a portfolio.'
-        type(value.slice(0,46),x,y+15,input.promptSize??19,serif,ink)
+        ctx.save()
+        rect(x,y,nw,nh,0)
+        ctx.clip()
+        type(value,x,y+12,input.promptSize??19,composerFace,composerInk,'','left',0)
+        ctx.restore()
       }
       if(id==='command')commandChip(pen,x,y,nw,nh,input.command||'/taste-mode',1,n.radius)
-      if(id==='attachment'&&input.showAttach!==false){
-        dot(x+20,y+20,20,'#edf4f4')
-        paintIcon(pen,'paperclip',x+20,y+20,input.attachIconSize??23)
-        paintIcon(pen,'at',x+65,y+20,22)
-      }
-      if(id==='send'){
-        const busy=input.isLoading
-        rect(x,y,nw,nh,radius,input.disabled?'#b3c3c4':ink)
-        if(busy)layer(523,137,1,1,()=>{
-          ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,9,0,4.71);ctx.strokeStyle=white;ctx.stroke()
-        },o.clock*5)
-        else paintIcon(pen,'arrow-up',523,137,iconSize,1,white,2)
-      }
+      if(id==='attachment')composerTools(pen,x+20,y+20,input)
+      if(id==='send')composerSend(pen,x+nw/2,y+nh/2,size,radius,iconSize,input,o.clock)
       contour(pen,n,pop(51.19+.36*n.layer,52.88+.36*n.layer),active?ink:blue,active?2:.82)
       ctx.restore()
     }
