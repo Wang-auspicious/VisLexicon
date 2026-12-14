@@ -8,9 +8,9 @@ const controls = {
   sendRadius: {labelEn:'Corner radius',kind:'slider',min:0,max:24,step:1,unit:' px',defaultValue:20},
   sendIconSize: {labelEn:'Icon size',kind:'slider',min:12,max:28,step:1,unit:' px',defaultValue:24},
   surfaceRadius: {labelEn:'Panel corners',kind:'slider',min:0,max:32,step:1,unit:' px',defaultValue:plan.nodes[0].radius},
-  chipRadius: {labelEn:'Chip corners',kind:'slider',min:0,max:14,step:1,unit:' px',defaultValue:plan.nodes[2].radius},
-  attachIconSize: {labelEn:'Clip size',kind:'slider',min:12,max:32,step:1,unit:' px',defaultValue:23},
-  promptSize: {labelEn:'Text size',kind:'slider',min:14,max:24,step:1,unit:' px',defaultValue:19},
+  micIconSize: {labelEn:'Mic size',kind:'slider',min:12,max:30,step:1,unit:' px',defaultValue:20},
+  attachIconSize: {labelEn:'Plus size',kind:'slider',min:12,max:32,step:1,unit:' px',defaultValue:21},
+  promptSize: {labelEn:'Text size',kind:'slider',min:14,max:24,step:1,unit:' px',defaultValue:18},
   showAttach: { labelEn: 'Show attachment', kind: 'toggle', defaultValue: true },
   autoGrow: { labelEn: 'Auto grow', kind: 'toggle', defaultValue: true },
   maxAutoGrowPx: { labelEn: 'Maximum height', kind: 'slider', min: 48, max: 400, step: 8, unit: ' px', defaultValue: 280 },
@@ -22,10 +22,9 @@ const controls = {
   tilt: { labelEn: 'Tilt', kind: 'slider', min: -1, max: 1, step: .01, defaultValue: 0 },
 }
 
-// The slash command is projected content. Its host owns the editing state.
 const layerControls = {
   surface: ['surfaceRadius','disabled', 'readOnly', 'autoGrow', 'showAttach'],
-  command: ['chipRadius','readOnly', 'disabled'],
+  mic: ['micIconSize','readOnly', 'disabled'],
   field: ['promptSize','placeholder', 'readOnly', 'autoGrow', 'maxAutoGrowPx'],
   attachment: ['attachIconSize','showAttach', 'disabled'],
   send: ['sendSize','sendRadius','sendIconSize','isLoading','disabled'],

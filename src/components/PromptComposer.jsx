@@ -18,9 +18,9 @@ export default function PromptComposer({
   onChange,
   onSend,
   onAttach,
-  onMention,
-  sendSize=40, sendIconSize=24, sendRadius=20, surfaceRadius=28, chipRadius=14,
-  attachIconSize=23, promptSize=19,
+  onVoice, expanded=false,
+  sendSize=40, sendIconSize=24, sendRadius=20, surfaceRadius=28,
+  attachIconSize=21, micIconSize=20, promptSize=18,
   sendLabel = 'Send message',
   attachLabel = 'Attach file',
   isLoading = false,
@@ -31,7 +31,6 @@ export default function PromptComposer({
   placeholder = 'Ask anything',
   disabled = false,
   readOnly = false,
-  children,
 }) {
   const input = useRef(null)
   const locked = disabled || isLoading || readOnly
@@ -59,64 +58,40 @@ export default function PromptComposer({
     })
     observer.observe(field)
     return () => observer.disconnect()
-  }, [autoGrow, maxAutoGrowPx, value, placeholder])
+  }, [autoGrow, maxAutoGrowPx, value, placeholder, promptSize])
 
   function handleKeyDown(event) {
-    if (event.nativeEvent.isComposing || event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return
+    if (event.nativeEvent.isComposing || event.key !== 'Enter' || event.shiftKey) return
     event.preventDefault()
     if (canSend && !event.repeat) onSend()
   }
-
+  const send=Boolean(value.trim())||isLoading
   return (
-    <div className="prompt-composer" style={{borderRadius:surfaceRadius, "--chip-radius":chipRadius+"px"}} aria-busy={isLoading}>
-      {children && <div className="prompt-composer__tags">{children}</div>}
+    <div className="prompt-composer" style={{borderRadius:surfaceRadius}} aria-busy={isLoading}>
+      {showAttach&&onAttach&&<button type="button" className="prompt-composer__attach" aria-label={attachLabel}
+        aria-expanded={expanded} onClick={onAttach} disabled={locked}>
+        <svg width={attachIconSize} height={attachIconSize} viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.plus}/></svg>
+      </button>}
       <div className="prompt-composer__field">
-        <textarea
-          ref={input}
-          className="prompt-composer__input" style={{fontSize:promptSize}}
-          aria-label="Prompt"
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          rows={2}
-          value={value}
-          onChange={onChange}
-          onKeyDown={handleKeyDown}
-          disabled={disabled}
-          readOnly={readOnly || isLoading}
-          placeholder={placeholder}
-        />
-        {isLoading && <span className="prompt-composer__status" role="status">{loadingText}</span>}
+        <textarea ref={input} className="prompt-composer__input" style={{fontSize:promptSize}}
+          aria-label="Prompt" aria-keyshortcuts="Enter Control+Enter Meta+Enter" rows={1}
+          value={value} onChange={onChange} onKeyDown={handleKeyDown} disabled={disabled}
+          readOnly={readOnly || isLoading} placeholder={placeholder}/>
+        {isLoading&&<span className="prompt-composer__status" role="status">{loadingText}</span>}
       </div>
-      <div className="prompt-composer__actions" style={{height:40,position:"relative"}}>
-        {showAttach && onAttach && (
-          <button
-            type="button"
-            className="prompt-composer__attach"
-            aria-label={attachLabel}
-            onClick={() => onAttach()}
-            disabled={locked}
-          >
-            <svg style={{width:attachIconSize,height:attachIconSize}} viewBox="0 0 24 24" aria-hidden="true">
-              <path d={iconPaths.paperclip}/>
-            </svg>
-          </button>
-        )}
-        {onMention&&<button type="button" className="prompt-composer__mention" aria-label="Choose command" onClick={onMention} disabled={locked}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.at}/></svg>
-        </button>}
-        <button
-          type="button"
-          className="prompt-composer__send" style={{width:sendSize,height:sendSize,borderRadius:sendRadius,position:"absolute",right:20-sendSize/2,top:20-sendSize/2}}
-          aria-label={sendLabel}
-          onClick={() => onSend()}
-          disabled={!canSend}
-        >
-          <svg style={{width:sendIconSize,height:sendIconSize}} viewBox="0 0 24 24" aria-hidden="true">
-            {isLoading
-              ? <circle cx="12" cy="12" r="9" strokeDasharray="36 21" />
-              : <path d={iconPaths['arrow-up']}/>}
-          </svg>
-        </button>
-      </div>
+      <button type="button" className="prompt-composer__mic" aria-label="Try dictation example"
+        disabled={locked} onClick={()=>onVoice('dictation')}>
+        <svg width={micIconSize} height={micIconSize} viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.mic}/></svg>
+      </button>
+      <button type="button" className="prompt-composer__send"
+        style={{width:sendSize,height:sendSize,borderRadius:sendRadius,marginInline:(40-sendSize)/2}}
+        aria-label={send?sendLabel:'Try voice example'} onClick={send?onSend:()=>onVoice('voice')}
+        disabled={send?!canSend:locked}>
+        <svg width={sendIconSize} height={sendIconSize} viewBox="0 0 24 24" aria-hidden="true">
+          {isLoading?<circle cx="12" cy="12" r="9" strokeDasharray="36 21"/>:
+            <path d={send?iconPaths['arrow-up']:iconPaths.wave}/>}
+        </svg>
+      </button>
     </div>
   )
 }

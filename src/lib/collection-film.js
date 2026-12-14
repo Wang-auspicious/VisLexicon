@@ -1,10 +1,9 @@
-import {rule} from './skill-sequence.js'
+import {jev,rule} from './skill-sequence.js'
 
 const ink='#182c2c',teal='#245e61',serif='"Anthropic Serif", Georgia, serif'
 const mix=(a,b,p)=>a+(b-a)*p
 export const atlasTerms=[
   {name:'Before and after',key:'media/beforeafter'},
-  {name:'Zoom into card',key:'transition/zoomin'}
 ]
 export const techniques=[
   ['Knockout type','ppt-tech-mask-knockout-text-003',80.78],
@@ -38,140 +37,187 @@ function colorStudy(pen,image,w,h,ratio){
   ctx.restore()
 }
 
-function displayPrompt(pen,o){
-  const {t,mobile:m,cx,cy,step,pop,show,hit,art}=o
-  const {layer,tile,title,type,center}=pen
-  const product=art.collection[1]
-  const layout=step(71.11,73.09)
-  const spread=step(75.14,76.81)
-  const alpha=show(68.52,69.36,78.65,79.4)
-  const size=m?246:492
-  const h=mix(mix(901,m?628:864,layout),size*1.5,spread)
-  const w=h*2/3
-  const x=cx+(m?0:434)*layout*(1-spread)+(m?821:1410)*(1-step(68.33,69.61))
-  const y=cy+(m?187:0)*layout*(1-spread)
-  layer(m?cx:cx-365,m?105:cy-189,1,show(72.02,73.15,75.03,75.58),()=>{
-    title('Image prompts',0,0,m?62:87)
-    const lines=m?['Create a collectible action figure of a','vintage-style toy propeller airplane','with rounded wings, a front-mounted','spinning propeller…']:
-      ['Create a collectible action figure of a','vintage-style toy propeller airplane','with rounded wings, a front-mounted','spinning propeller, slightly worn','paint edges…']
-    lines.forEach((line,i)=>layer(m?-307:-363,(m?78:135)+i*(m?43:58),1,pop(72.12+i*.109,72.99+i*.115),()=>{
-      type(line,0,0,m?33:42,serif,ink,'','left',-.012)
-    }))
+const sans='"Anthropic Sans",Arial,sans-serif'
+const channels=[
+  ['Sites','#0a7cff',6.48],
+  ['Components','#00a896',17.99],
+  ['Atlas','#7c3aed',66.65],
+  ['Prompts','#e81c4f',70.45],
+  ['PPT','#f28418',80.78],
+  ['DESIGN.md','#a87954',87.47],
+  ['Pages','#12b76a',94.08],
+  ['Compare','#d946ef',102.63],
+]
+
+function wheel(pen,o){
+  const {mobile:m,step,hit,show}=o
+  const {layer,rect,stroke,type,ctx,dot}=pen
+  const spin=1+step(61.65,62.92)+step(68.14,69.29)+step(78.57,79.71)+step(84.82,85.91)+step(88.26,89.33)
+  const strength=show(61.54,62.4,88.7,89.47)
+  const x=m?212:62,y=m?145:540
+  const w=m?330:357,h=m?68:88
+  const pulse=Math.sin((spin%1)*Math.PI)
+  layer(x-100*(1-strength),y,1,strength,()=>{
+    rect(0,-h/2,w,h,22,'#ebf3f4')
+    stroke(0,-h/2,w,h,22,'#d4dfe0',1.7)
+    channels.forEach(([name,color,time],i)=>{
+      const a=(i-spin)*(m ? .58:.44)
+      if(Math.abs(a)>=1.45)return
+      const k=Math.cos(a),dy=Math.sin(a)*(m?139:251)
+      const active=Math.abs(a)<(m ? .29:.22)
+      const over=strength>.85&&k>.45&&hit(x,y+dy-h*k/2,w,h*k,'channel',time)
+      layer(0,dy,1,Math.pow(k,1.6),()=>{
+        ctx.scale(1,k)
+        dot(40,0,11,color)
+        type(name,73,0,m?34:38,sans,active||over?'#171b1a':'#626a6b',active?'700':'400','left',-.02)
+      })
+    })
+    jev(pen,w+51+18*pulse,-6*pulse,m ? .95:1.08)
   })
-  const gap=size+(m?16:33)
-  const items=[[2,'Infographic'],[1,'Packaging'],[3,'Illustration']]
-  for(const [j,[index,label]] of items.entries()){
-    const side=j-1
-    const p=side?pop(side<0?75.69:76.52,side<0?76.99:77.53):1
-    const xx=side?cx+side*gap+side*(1-p)*300:x
-    const yy=side?cy+(1-p)*160:y
-    const width=side?size:w,height=side?size*1.5:h
-    layer(xx,yy,1,alpha*p,()=>{
-      tile((side?art.collection[index]:product).image,-width/2,-height/2,width,height,9,22)
-      layer(0,height/2+51,1,spread,()=>center(label,0,0,m?32:36,ink,serif,'italic'))
-    },side*(1-p)*.075)
-    if(t>69&&p>.7&&alpha>.5)hit(xx-width/2,yy-height/2,width,height,'resource',index)
-  }
 }
 
-function slides(pen,o){
-  const {t,cx,cy,mobile,art,step,show,hit}=o
-  const {ctx,layer,tile,rect,title,center}=pen
-  const w=mobile?750:1480,h=mobile?648:754
-  const stage=techniqueAt(t)
-  const progress=show(79.08,79.78,84.83,85.48)
-  const base=art.collection[4].image
-  layer(cx,cy,1,progress,()=>{
-    center('Slide techniques',0,-h/2-61,mobile?39:37,teal)
-    const open=step(79.65,80.98)
-    const font=(mobile?165:325)*(1+.23*open)
-    if(t<82.53){
-      const mask=document.createElement('canvas')
-      mask.width=w;mask.height=h
-      const c=mask.getContext('2d')
-      c.font='bold '+font+'px '+serif
-      c.textBaseline='middle';c.textAlign='center'
-      c.fillText('Neon',w/2,h/2,w*.94)
-      c.globalCompositeOperation='source-in'
-      const k=Math.max(w/base.width,h/base.height)*(1+.08*open)
-      const dw=base.width*k,dh=base.height*k
-      c.drawImage(base,(w-dw)/2,(h-dh)*.68,dw,dh)
-      layer(0,0,1,1-step(81.76,82.53),()=>ctx.drawImage(mask,-w/2,-h/2))
-    }
-    if(stage===1){
-      rect(-w/2,-h/2,w,h,5)
-      ctx.save();ctx.clip()
-      for(let i=-1;i<6;i++){
-        const start=-w/2+w*i/5
-        const p=step(81.29+i*.066,82.36+i*.066)
-        ctx.save()
-        ctx.beginPath();ctx.moveTo(start,-h/2);ctx.lineTo(start+w/5-8,-h/2)
-        ctx.lineTo(start+w/5-8-h*.24,h/2);ctx.lineTo(start-h*.24,h/2)
-        ctx.closePath();ctx.clip()
-        tile(base,-w/2,-h/2+(i%2?1:-1)*(1-p)*h,w,h,0)
-        ctx.restore()
-      }
-      ctx.restore()
-    }else if(stage===2){
-      const p=step(83.12,84.48)
-      const strip=(w-24)/4
-      let x=-w/2
-      for(const i of [5,4,1,3]){
-        const width=strip*(i===4?1+1.74*p:1-.58*p)
-        tile(art.collection[i].image,x,-h/2,width,h,4)
-        x+=width+8
-      }
-    }
-    title(techniques[stage][0],0,h/2+66,mobile?48:46)
-    hit(cx-w/2,cy-h/2,w,h,'technique',stage)
+// Each selection opens from the active row, occupying the entire viewing area.
+// Only the settled frame registers interactive targets.
+function reveal(pen,o,from,to,draw){
+  const {mobile:m,t,step,pop}=o
+  if(t<from||t>=to)return
+  const e=pop(from,from+.97),exit=step(to-.49,to)
+  const scale=.19+.81*e+.023*Math.sin(e*Math.PI)-.04*exit
+  const x=mix(m?588:458,m?410:1187,e)+exit*140
+  const y=mix(m?145:540,m?711:540,e)-exit*16
+  const w=m?748:1256,h=m?817:900
+  pen.layer(x,y,scale,e*(1-exit),()=>{
+    draw({w,h,x,y,active:e>.99&&exit<.05})
   })
+}
+
+function atlas(pen,o,view){
+  const {mobile:m,art,input,t,hit}=o
+  const {layer,center}=pen
+  const {w,x,y,active}=view
+  const h=m?584:702
+  const ratio=input.trace??(.5+.32*Math.cos((t-63.53)*1.75))
+  center('Compare two versions of an image.',0,-h/2-71,m?45:53,ink,serif,'italic')
+  layer(-w/2,-h/2,1,1,()=>colorStudy(pen,art.collection[0].image,w,h,ratio))
+  center('Drag the divider to reveal the color.',0,h/2+55,m?32:30,teal,sans)
+  if(active)hit(x-w/2,y-h/2,w,h,'atlas',0)
+}
+
+const examples=[
+  [1,68.76,72.43,'Product packaging',['A vintage toy airplane','with worn paint and','a spinning propeller.']],
+  [2,72.43,75.79,'Technical illustration',['Trace the path from','coffee beans to a','freshly brewed cup.']],
+  [3,75.79,79.12,'Storybook art',['Keep the same hero','as the story moves','into a snowy forest.']],
+]
+function displayPrompt(pen,o,view,example){
+  const [index,start,,title,lines]=example
+  const {mobile:m,art,hit,pop}=o
+  const {tile,type,center,layer}=pen
+  const {w,h,x,y,active}=view
+  const pic=art.collection[index].image
+  const height=m?629:h
+  const width=height*pic.width/pic.height
+  const px=m?0:(w-width)/2,py=m?36:0
+  tile(pic,px-width/2,py-height/2,width,height,7,19)
+  if(m){
+    center(title,0,-349,49,ink,serif,'italic')
+    center('Open the image to read the prompt.',0,398,31,teal,sans)
+  }else{
+    const left=-w/2
+    type(title,left,-188,35,sans,teal,'500')
+    lines.forEach((line,i)=>layer(left,0,1,pop(start+.3+i*.13,start+1.03+i*.13),()=>{
+      type(line,0,-76+69*i,55,serif,ink,'','left',-.025)
+    }))
+    type('Open the image to read the prompt.',left,200,30,sans,teal)
+  }
+  if(active)hit(x+px-width/2,y+py-height/2,width,height,'resource',index)
+}
+
+function slides(pen,o,view){
+  const {t,mobile,art,step,hit}=o
+  const {ctx,layer,tile,rect,center}=pen
+  const {w,x,y,active}=view
+  const h=w*9/16
+  const stage=techniqueAt(t)
+  const base=art.collection[4].image
+  const guide=['Fill the letters with a photograph.','Slide the image in, one slice at a time.','Expand one panel to reveal the scene.'][stage]
+  center(guide,0,-h/2-(mobile?85:65),mobile?40:49,ink,serif,'italic')
+  const open=step(79.72,80.96)
+  const font=(mobile?179:302)*(1+.23*open)
+  if(t<82.53){
+    const mask=document.createElement('canvas')
+    mask.width=w;mask.height=Math.round(h)
+    const c=mask.getContext('2d')
+    c.font='bold '+font+'px '+serif
+    c.textBaseline='middle';c.textAlign='center'
+    c.fillText('Neon',w/2,h/2,w*.94)
+    c.globalCompositeOperation='source-in'
+    const k=Math.max(w/base.width,h/base.height)*(1+.08*open)
+    const dw=base.width*k,dh=base.height*k
+    c.drawImage(base,(w-dw)/2,(h-dh)*.68,dw,dh)
+    layer(0,0,1,1-step(81.76,82.53),()=>ctx.drawImage(mask,-w/2,-h/2))
+  }
+  if(stage===1){
+    ctx.save()
+    rect(-w/2,-h/2,w,h,5)
+    ctx.clip()
+    for(let i=0;i<6;i++){
+      const start=-w/2+w*i/5
+      const p=step(81.29+i*.066,82.36+i*.066)
+      ctx.save()
+      ctx.beginPath();ctx.moveTo(start,-h/2);ctx.lineTo(start+w/5-8,-h/2)
+      ctx.lineTo(start+w/5-8-h*.24,h/2);ctx.lineTo(start-h*.24,h/2)
+      ctx.closePath();ctx.clip()
+      tile(base,-w/2,-h/2+(i%2?1:-1)*(1-p)*h,w,h,0)
+      ctx.restore()
+    }
+    ctx.restore()
+  }else if(stage===2){
+    const p=step(83.12,84.48)
+    const strip=(w-24)/4
+    let edge=-w/2
+    for(const i of [5,4,1,3]){
+      const width=strip*(i===4?1+1.74*p:1-.58*p)
+      tile(art.collection[i].image,edge,-h/2,width,h,4)
+      edge+=width+8
+    }
+  }
+  center(techniques[stage][0],0,h/2+(mobile?76:60),mobile?36:32,teal,sans,'500')
+  if(active)hit(x-w/2,y-h/2,w,h,'technique',stage)
 }
 export const techniqueAt=t=>t<81.34?0:t<83.02?1:2
 
+function design(pen,o,view){
+  const {mobile:m,art,pop,step,hit}=o
+  const {layer,tile,type,rect,center}=pen
+  const {w,x,y,active}=view
+  center('Turn a reference into a design system.',0,m?-356:-402,m?41:52,ink,serif,'italic')
+  const image=art.works[12].image
+  const height=m?390:543,top=m?-286:-315
+  tile(image,-w/2,top,w,height,7,12)
+  const colors=['#f2efe9','#d99253','#353835','#171b19']
+  const base=m?143:286
+  const sw=m?183:137
+  for(const [i,color] of colors.entries()){
+    const f=pop(85.62+i*.095,86.53+i*.095)
+    layer(-w/2+sw*i,base+38*(1-f),1,f,()=>{
+      rect(0,0,sw-6,71,2,color)
+      type(color.toUpperCase(),0,98,m?26:22,sans,ink)
+    })
+  }
+  layer(m?-w/2:0,m?293:304,1,step(86.4,87.13),()=>{
+    type('Aa',0,22,90,serif,ink)
+    type('Anthropic Serif',155,18,39,serif,ink,'italic')
+    rule(pen,0,61,m?w:607,61,'#afbfbd',1.5)
+    type('Spacing',0,97,29,sans,teal)
+    type('8     16     24     48',190,97,29,sans,ink)
+  })
+  if(active)hit(x-w/2,y+top,w,height+200,'system')
+}
+
 export function drawCollection(pen,o){
-  const {layer,title,center,tile,rect,type}=pen
-  const {t,cy,cx,mobile:m,step,pop,show,art,input,hit}=o
-  if(t<69.61){
-    const rise=pop(61.63,63.21),enter=step(63.61,64.85)
-    const fade=1-step(68.22,69.18)
-    const w=m?698:1035,h=m?636:701
-    const ratio=input.trace??(.5+.32*Math.sin((t-64)*2))
-    layer(cx-(m?821:1410)*step(68.18,69.38),cy,1,rise*fade,()=>{
-      title('Visual Atlas',0,mix(0,-h/2-95,enter),mix(m?80:131,m?66:73,enter))
-      if(enter>0)layer(-w/2,-h/2,1,enter,()=>{
-        colorStudy(pen,art.collection[0].image,w,h,ratio)
-      })
-      if(enter>.1)center('Drag to compare',0,h/2+78,38,teal)
-    })
-    if(enter>.8&&fade>.95)hit(cx-w/2,cy-h/2,w,h,'atlas',0)
-  }
-  if(t>68.38&&t<79.92)displayPrompt(pen,o)
-  if(t>78.94&&t<85.66)slides(pen,o)
-  if(t>84.93){
-    const p=show(85.33,85.94,88.33,89.46)
-    const width=m?693:1440
-    layer(cx,cy,1,p,()=>{
-      title('Design skills',0,-390,m?73:88)
-      center('Build a design system from a reference',0,-279,m?35:40,teal)
-      const image=art.works[12].image
-      const w=m?660:761,h=m?354:519
-      const x=m?0:-334,y=m?-40:61
-      tile(image,x-w/2,y-h/2,w,h,5,18)
-      const colors=['#f2efe9','#d99253','#353835','#171b19']
-      const left=m?-319:162
-      const top=m?192:-103
-      for(const [i,color] of colors.entries()){
-        const f=pop(85.44+i*.12,86.61+i*.12)
-        layer(left+126*i,top+38*(1-f),1,f,()=>rect(0,0,119,76,2,color))
-      }
-      layer(left,top+139,1,step(86.07,86.87),()=>{
-        type('Aa',0,0,105,serif,ink)
-        type('Anthropic Serif',190,0,40,serif,ink,'italic')
-        rule(pen,0,79,492,79,teal)
-        type('Spacing',0,129,32,serif,teal)
-        type('8     16     24     48',200,129,33)
-      })
-      hit(cx-width/2,cy-345,width,814,'system')
-    })
-  }
+  reveal(pen,o,62.27,68.76,v=>atlas(pen,o,v))
+  for(const example of examples)reveal(pen,o,example[1],example[2],v=>displayPrompt(pen,o,v,example))
+  reveal(pen,o,79.12,85.36,v=>slides(pen,o,v))
+  reveal(pen,o,85.36,89.03,v=>design(pen,o,v))
+  wheel(pen,o)
 }

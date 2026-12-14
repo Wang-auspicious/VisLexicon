@@ -4,7 +4,7 @@ import { createAquaLight } from '../lib/aqua-light.js'
 import ComponentCodeDetail from './ComponentCodeDetail.jsx'
 import globe from '../assets/film/globe.json'
 import folderUrl from '../assets/film/pocket.webp'
-import { skills,composerScale } from '../lib/skill-sequence.js'
+import { skills,composerScale,composerTime,composerNote,greeting,attachmentTypes } from '../lib/skill-sequence.js'
 import { atlasTerms,techniques,techniqueAt } from '../lib/collection-film.js'
 import FilmInspector from './FilmInspector.jsx'
 import { iconPaths } from '../lib/film-icons.js'
@@ -170,13 +170,16 @@ function mountStory(host,canvas,works,art,state,jump,update) {
       }
     }
     lift+=((focus==='open'?1:0)-lift)*speed
-    const editor=time>=48.51&&time<50.81
+    const editor=time>=35.96&&time<36.51?'agent':time>=49.32&&time<composerTime.plan?'composer':''
     const detail=time>=25.6&&time<30.22
     if(screen.dataset.detail!==String(detail)){
       screen.dataset.detail=String(detail)
       state.current.setDetail(detail)
     }
-    if(editor)screen.style.setProperty('--editor-scale',String(zoom*composerScale(mobile)))
+    if(editor){
+      screen.style.setProperty('--editor-scale',String(zoom*(editor==='agent'?(mobile?1.27:1.88):composerScale(mobile))))
+      screen.style.setProperty('--editor-offset',zoom*(editor==='agent'?10:17)+'px')
+    }
     if(screen.dataset.editor!==String(editor)){
       screen.dataset.editor=String(editor)
       state.current.toggleEditor(editor)
@@ -257,6 +260,7 @@ function mountStory(host,canvas,works,art,state,jump,update) {
         case 'feature':selected=i;jump(2);break
         case 'source':window.open(works[i].source,'_blank','noopener,noreferrer');break
         case 'component':jump(art.search.rows[i].featured?8:Math.min(8,active+1));break
+        case 'channel':state.current.seek(i);break
         case 'skill':state.current.seek(skills[i].time);break
         case 'direction':settings.direction=i;break
         case 'layer':state.current.inspect(plan.nodes[i].id);break
@@ -330,7 +334,7 @@ function PromptStudy({item,close}){
   </dialog>
 }
 
-function Composer({seek,values}) {
+function AgentRequest({seek}) {
   const [command,setCommand]=useState(skills[0])
   const [text,setText]=useState(skills[0].prompt)
   const [menu,setMenu]=useState('')
@@ -338,53 +342,57 @@ function Composer({seek,values}) {
   const [copied,copy]=useState('')
   const field=useRef(null)
   const instruction=[command?.command,text.trim(),reference?.source].filter(Boolean).join(' ')
+  const visible=skills.filter(s=>!text.startsWith('/')||s.command.startsWith(text))
   async function copyPrompt(){
     try{await navigator.clipboard.writeText(instruction);copy(instruction)}
     catch{window.prompt('Copy command',instruction)}
   }
   function send(){
-    if(!text.trim()||values.disabled||values.isLoading||values.readOnly)return
-    const key=command?.command
-    if(!command||key==='/taste-hunt'||key==='/taste-reframe'){
-      window.location.hash=(key==='/taste-reframe'?'/atlas':'/components')+'?q='+encodeURIComponent(text.trim())
-    }else seek(command.time)
+    if(!text.trim())return
+    if(command?.command==='/taste-hunt'||command?.command==='/taste-reframe'){
+      window.location.hash=(command.command==='/taste-hunt'?'/components':'/atlas')+'?q='+encodeURIComponent(text.trim())
+    }else seek(command?.time??composerTime.start)
   }
   function choose(row){
     setCommand(row)
     setText(row.prompt)
     setMenu('')
-    field.current.querySelector('textarea').focus({preventScroll:true})
+    field.current.focus({preventScroll:true})
   }
-  const label=command?command.name:'Search components'
-  const visible=skills.filter(s=>!text.startsWith('/')||s.command.startsWith(text))
-  const disabled=values.disabled||values.isLoading||values.readOnly
-  return <div className="film-composer" ref={field} onKeyDown={e=>{
-    if(e.key==='Escape')setMenu('')
-    if(e.key==='Enter'&&menu==='commands'&&visible.length&&!e.nativeEvent.isComposing){
-      e.preventDefault();choose(visible[0])
-    }
-    if(e.key==='Backspace'&&command&&!text&&!disabled)setCommand(null)
-  }}>
-    <PromptComposer value={text} {...values}
-      onChange={e=>{
-        setText(e.target.value)
-        setMenu(e.target.value.startsWith('/')?'commands':'')
-        if(e.target.value.startsWith('/'))setCommand(null)
-      }}
-      onSend={send} sendLabel={label} attachLabel="Add site reference"
-      onMention={()=>setMenu(menu==='commands'?'':'commands')}
-      onAttach={()=>setMenu(menu==='attach'?'':'attach')}>
-      {(command||reference)&&<>
-        {command&&<button type="button" disabled={disabled} className="skill-chip" aria-expanded={menu==='commands'}
-          onClick={()=>setMenu(menu==='commands'?'':'commands')}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.sparkles}/></svg>
-            {command.command}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.chevron}/></svg>
-          </button>}
-        {reference&&<button className="skill-reference" type="button" disabled={disabled} aria-label="Remove reference" onClick={()=>setReference(null)}>
-          <img src={sites['../assets/film/gallery/'+reference.file]} alt="" />{reference.name} ×</button>}
-      </>}
-    </PromptComposer>
+  return <div className="film-composer film-agent" onKeyDown={e=>{if(e.key==='Escape')setMenu('')}}>
+    <div className="agent-card">
+      <div className="agent-id"><i aria-hidden="true"/>Design agent
+        {reference?<button className="skill-reference" type="button" aria-label="Remove reference" onClick={()=>setReference(null)}>
+          <img src={sites['../assets/film/gallery/'+reference.file]} alt=""/>{reference.name} ×</button>:
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.file}/></svg>Composer.tsx</span>}
+      </div>
+      <div className="agent-message">
+        {command&&<button type="button" className="skill-chip" aria-expanded={menu==='commands'}
+          onClick={()=>setMenu(menu==='commands'?'':'commands')}>{command.command}</button>}
+        <input ref={field} aria-label="Agent message" value={text} onChange={e=>{
+          const next=e.target.value
+          setText(next)
+          setMenu(next.startsWith('/')?'commands':'')
+          if(next.startsWith('/'))setCommand(null)
+        }} onKeyDown={e=>{
+          if(e.nativeEvent.isComposing)return
+          if(e.key==='Enter'){
+            e.preventDefault()
+            if(menu==='commands'){if(visible.length)choose(visible[0])}
+            else if(!e.repeat)send()
+          }
+          if(e.key==='Backspace'&&!text)setCommand(null)
+        }}/>
+      </div>
+      <div className="agent-actions">
+        <button aria-label="Add site reference" type="button" onClick={()=>setMenu(menu==='attach'?'':'attach')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.paperclip}/></svg></button>
+        <button aria-label="Choose command" type="button" onClick={()=>setMenu(menu==='commands'?'':'commands')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.at}/></svg></button>
+        <button aria-label="Send to agent" type="button" disabled={!text.trim()} onClick={send}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths['arrow-up']}/></svg></button>
+      </div>
+    </div>
     {menu&&<div className="skill-menu" aria-label={menu==='commands'?'Commands':'Site references'}>
       {menu==='commands'?visible.map(row=><button key={row.command} type="button" onClick={()=>choose(row)}>
         <span>{row.command}</span><span>{row.name}</span>
@@ -398,6 +406,44 @@ function Composer({seek,values}) {
   </div>
 }
 
+function Composer({values}) {
+  const [text,setText]=useState('')
+  const [menu,setMenu]=useState(false)
+  const [sample,setSample]=useState('')
+  const [attachment,setAttachment]=useState('')
+  const field=useRef(null)
+  function example(kind){
+    setMenu(false)
+    setSample(kind==='voice'?'Voice example':'Dictation example')
+    setText(kind==='voice'?'Interactive globe':'Image slider')
+    field.current.querySelector('textarea').focus({preventScroll:true})
+  }
+  function attach(accept){
+    const input=field.current.querySelector('input[type=file]')
+    input.accept=accept
+    input.click()
+    setMenu(false)
+  }
+  return <div ref={field} className="film-composer film-finished" onKeyDown={e=>{if(e.key==='Escape')setMenu(false)}}>
+    <div className="composer-welcome">{greeting}</div>
+    <PromptComposer value={text} {...values} onChange={e=>{setText(e.target.value);setSample('');setMenu(false)}}
+      expanded={menu} onVoice={example} onAttach={()=>setMenu(!menu)}
+      onSend={()=>{window.location.hash='/components?q='+encodeURIComponent(text.trim())}}/>
+    <input type="file" hidden onChange={e=>{
+      setAttachment(e.target.files?.[0]?.name||'')
+      e.target.value=''
+    }}/>
+    {menu?<div className="skill-menu composer-menu">
+      {attachmentTypes.map(([icon,label,accept])=><button key={icon} type="button" onClick={()=>attach(accept)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths[icon]}/></svg>{label}
+      </button>)}
+    </div>:<div className="composer-hint" role="status">
+      {attachment?<button type="button" aria-label="Remove attachment" onClick={()=>setAttachment('')}>Local preview · {attachment} ×</button>:
+        sample?sample+' · Press Enter to search.':text?'Press Enter to search components.':composerNote}
+    </div>}
+  </div>
+}
+
 function SceneActions({chapter,jump,slide,seek,compare,setCompare,inspect,control}) {
   const action=(name,to)=><button type="button" className="story-action" onClick={()=>jump(to)}>{name}</button>
   if(!chapter)return <button type="button" className="story-open" onClick={()=>jump(1)}>Explore</button>
@@ -405,7 +451,8 @@ function SceneActions({chapter,jump,slide,seek,compare,setCompare,inspect,contro
   if(chapter===2)return <button type="button" onClick={()=>control('next')}>Next website</button>
   if(chapter>=4&&chapter<=7)return action(chapter===7?'Open component':'Refine search',chapter+1)
   if(chapter===8)return action('Taste Mode',9)
-  if(chapter>=10&&chapter<=13)return action('Try the composer',14)
+  if(chapter===10)return action('See the redesign',11)
+  if(chapter>=11&&chapter<=13)return action(chapter===13?'Try the composer':'Next change',chapter+1)
   if(chapter===14)return action('Inspect layers',15)
   if(chapter===15||chapter===16)return <select aria-label="Inspect a layer" value="" onChange={e=>inspect(e.target.value)}>
     <option disabled value="">Inspect a layer</option>
@@ -477,7 +524,8 @@ export default function Cover({ obscured }) {
       {detail&&<div className="film-detail">
         <ComponentCodeDetail embedded unit={demoUnit} en onClose={()=>jump(7)}/>
       </div>}
-      {editor&&<Composer seek={seek} values={values} />}
+      {editor==='agent'&&<AgentRequest seek={seek}/>}
+      {editor==='composer'&&<Composer values={values}/>}
       {inspector&&<FilmInspector layer={inspector} values={values}
         onChange={(name,value)=>setValues(previous=>({...previous,[name]:value}))} onClose={()=>inspect(null)} />}
       <div className="story-tools">

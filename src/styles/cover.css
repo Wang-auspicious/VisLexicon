@@ -236,102 +236,17 @@ html:has(.cover-theater[open]) { overflow:hidden; }
 .story-instruction a:hover,.story-action:hover { text-decoration:underline; text-underline-offset:4px; }
 .story-instruction button[aria-label$="website"] { font:1.25rem Arial,sans-serif; width:2.2rem; }
 .story-instruction button[aria-label$="website"]:hover { background:white; border-radius:50%; }
-.film-composer {
-  position:absolute;
-  top:calc((100% + var(--vl-header-h) - var(--bar)) / 2);
-  left:50%;
-  transform:translate(-50%,-50%) scale(var(--editor-scale,1));
-  width:560px;
-  color:var(--cover-ink);
-  color-scheme:light;
-}
-
-.skill-chip,.skill-reference,.skill-switches,.skill-switches label,.skill-menu button {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:.55rem;
-}
-.story-screen .skill-chip {
-  white-space:nowrap;
-  width:143px;
-  height:28px;
-  padding:0 8px;
-  gap:5px;
-  justify-content:flex-start;
-  border-radius:var(--chip-radius,14px);
-  border:0;
-  background:#f2f2ee;
-  color:#1c1c1a;
-  font:500 14px var(--vl-sans);
-  letter-spacing:0;
-}
-.story-screen .skill-chip:hover,.story-screen .skill-chip[aria-expanded="true"] { background:#e5e5df; }
-.skill-chip svg { flex:none; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.72; stroke-linecap:round; stroke-linejoin:round; }
-.skill-chip svg:last-child { width:14px; height:14px; margin-left:auto; color:#686862; }
-.skill-chip[aria-expanded="true"] svg:last-child { transform:rotate(180deg); }
-.story-screen .film-composer :is(.prompt-composer,textarea,.skill-menu button,.skill-reference) { font-family:var(--vl-sans); letter-spacing:0; }
-.skill-reference { font-size:13px; }
-.skill-reference img,.skill-menu img { width:48px; border-radius:4px; }
-.skill-menu {
-  position:absolute;
-  left:1rem;
-  top:58%;
-  max-height:175px;
-  overflow:auto;
-  overscroll-behavior:contain;
-  z-index:1;
-  padding:.38rem;
-  width:min(23rem,calc(100% - 2rem));
-  border-radius:16px;
-  background:white;
-  box-shadow:0 12px 36px rgb(28 28 26/.14);
-  border:1px solid #d8d8d2;
-  font-size:13px;
-}
-.skill-menu button { width:100%; padding:.65rem .44rem; justify-content:flex-start; border-radius:10px; }
-.skill-menu button:is(:hover,:focus-visible) { background:#f2f2ee; }
-.skill-switches { margin-block:1.5rem; gap:1.25rem; font-size:13px; }
-.skill-switches label { font:13px var(--film-serif); cursor:pointer; }
-
-@media(max-width:767px) {
-  .skill-switches { flex-wrap:wrap; gap:.85rem; margin-block:1rem; }
-  .skill-switches label { font-size:.75rem; gap:.35rem; }
-  .story-screen { --bar:9.6rem; }
-}
-@media(max-height:680px) {
-
-  .skill-switches { margin-block:.65rem; }
-}
+@media(max-width:767px) { .story-screen { --bar:9.6rem; } }
 @media(max-height:540px) {
   .story-screen { --bar:5.2rem; }
-
   .story-screen .story-instruction,.story-screen[data-chapter="0"] .story-instruction { bottom:2.78rem; }
 }
-
 .story-screen[data-chapter="27"] .story-canvas { cursor:ew-resize; }
-
-.skill-menu button span { text-align:right; margin-left:auto; }
-.component-study { width:min(85vw,116vh); }
-.component-study img { display:block; width:100%; max-height:74svh; object-fit:contain; border-radius:12px; }
-.component-study a { display:block; padding:1rem; text-align:center; color:white; }
-@media (prefers-reduced-motion:no-preference) {
-  .prompt-composer__actions svg { transition:transform .22s cubic-bezier(.22,1,.36,1); }
-  .prompt-composer__actions button:enabled:hover svg { transform:translateY(-2px); }
-  .prompt-composer__actions button:enabled:hover path { animation:draw-command .62s ease-out; }
-  @keyframes draw-command {from{stroke-dasharray:110;stroke-dashoffset:110}to{stroke-dasharray:110;stroke-dashoffset:0}}
-}
-
-@media(max-width:369px){
-  .story-screen[data-chapter="12"] .story-instruction { font-size:.68rem; }
-  .story-screen .film-composer .skill-menu { max-height:calc(21svh / var(--editor-scale,1)); }
-}
-
 .study-caption { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:1.25rem; }
 .study-caption button { position:static; width:auto; font:500 15px Arial,sans-serif; }
 .study-caption button:hover { text-decoration:underline; }
 
-.cover :is(button, select, textarea, input, a, time, label),.cover .film-inspector,.cover .prompt-composer { font-family:var(--film-serif); }
+.cover :is(button, select, textarea, input, a, time, label),.cover .film-inspector { font-family:var(--film-serif); }
 .cover-watch time { font-size:.94rem; }
 .story-controls select,.story-instruction select {
   padding:.33rem 1.4rem .33rem .45rem;
@@ -339,37 +254,10 @@ html:has(.cover-theater[open]) { overflow:hidden; }
 }
 .story-controls select { width:10rem; }
 .story-instruction { font-size:1rem; }
-.story-screen .skill-menu button { font-size:14px; }
-.story-screen .skill-menu button span:first-child { margin-left:0; }
-.story-screen .skill-menu button span:last-child { color:#64645e; }
-@media(max-width:767px){
-  .story-screen .film-composer .skill-menu {
-    width:calc(100% - 32px);
-    max-height:min(345px,calc(27svh / var(--editor-scale,1)));
-    padding:9px;
-    top:calc(100% + 10px);
-  }
-  .story-screen .skill-menu button {
-    padding:10px 14px;
-    font-size:clamp(17px,calc(13px / var(--editor-scale,1)),25px);
-    min-height:calc(40px / var(--editor-scale,1));
-  }
-  .story-screen .skill-switches .story-action {
-    min-height:calc(40px / var(--editor-scale,1));
-    font-size:clamp(17px,calc(14px / var(--editor-scale,1)),27px);
-  }
-  .story-screen .skill-menu button span:last-child { white-space:normal; }
-  .story-screen .skill-menu button span:first-child { white-space:nowrap; }
-  .story-screen .skill-reference { font-size:20px; }
-  .story-screen .film-composer .prompt-composer__input { max-height:140px; }
-  .story-instruction { font-size:.92rem; }
-}
-
+@media(max-width:767px) { .story-instruction { font-size:.92rem; } }
 .film-detail {position:absolute;inset:var(--vl-header-h) 0 var(--bar);z-index:3;}
 .film-detail .vl-component-detail.dtl {position:absolute;inset:0;z-index:1;background:transparent}
 .film-detail .dtl-shell {inset:10px 20px}
-.film-composer .skill-switches {position:absolute;top:100%;left:0;width:100%;margin:.4rem auto;}
-.film-composer .prompt-composer {min-height:174px;}
 .prompt-study {background:white;color:#10272a;border:none;border-radius:16px;width:min(900px,94vw);padding:0;margin:auto;}
 .prompt-study[open]{display:grid;grid-template-columns:46% 54%;}
 .prompt-study img{width:100%;height:100%;object-fit:cover;max-height:82svh;}
@@ -393,4 +281,3 @@ html:has(.cover-theater[open]) { overflow:hidden; }
 }
 
 .film-detail .dtl-stage iframe {display:block}
-@media(min-width:768px) { .story-screen .film-composer .prompt-composer__input { max-height:min(280px,36svh); } }

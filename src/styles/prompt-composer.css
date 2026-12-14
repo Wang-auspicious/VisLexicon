@@ -1,138 +1,89 @@
+.film-composer {
+  position:absolute;
+  top:calc((100% + var(--vl-header-h) - var(--bar)) / 2 + var(--editor-offset,0px));
+  left:50%;
+  transform:translate(-50%,-50%) scale(var(--editor-scale,1));
+  width:560px;
+  color:#1c1c1a;
+  color-scheme:light;
+}
+.story-screen .film-composer,
+.story-screen .film-composer :is(textarea,input,button) {font-family:var(--vl-sans);letter-spacing:0}
+.agent-card,.prompt-composer,.skill-menu {
+  box-sizing:border-box;
+  background:white;
+  border:1px solid #d8d8d2;
+  box-shadow:0 1px 2px rgb(28 28 26 / 4%),0 11px 31px rgb(28 28 26 / 7.5%);
+}
+.agent-card {height:151px;border-radius:19px;display:grid;grid-template-rows:46px 50px 44px;padding-inline:18px}
+.agent-id,.agent-id span,.agent-message,.agent-actions,.skill-menu button,.skill-reference {display:flex;align-items:center;gap:9px}
+.agent-id {font-size:14px;font-weight:600}
+.agent-id i {position:relative;width:26px;height:21px;border-radius:8px;background:#101817}
+.agent-id i::before {content:"";position:absolute;inset:7px auto auto 8px;width:3px;height:7px;border-radius:2px;background:#86d2d4;box-shadow:8px 0 #86d2d4}
+.agent-id i::after {content:"";position:absolute;top:100%;left:9px;border:4px solid transparent;border-top-color:#101817}
+.agent-id span,.skill-reference {margin-inline-start:auto;color:#5b6567;font-weight:400}
+.skill-reference img,.skill-menu img {width:44px;border-radius:4px}
+.film-composer svg {display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.agent-id svg {width:16px;height:16px}
+.agent-message input {flex:1;min-width:0;font-size:16px;line-height:26px;border:0;background:none;color:inherit;outline:none;padding:0}
+.agent-card:focus-within,.prompt-composer:focus-within {border-color:#989891}
+.story-screen .skill-chip {font-size:16px;font-weight:600;color:#087374}
+.skill-chip:hover {text-decoration:underline}
+.agent-actions {margin-inline:-8px;gap:0}
+.agent-actions button,.prompt-composer button {display:grid;place-items:center;border:0;padding:0;width:40px;height:40px;border-radius:50%;color:inherit;background:transparent}
+.agent-actions button {width:38px;height:38px}
+.agent-actions svg {width:21px;height:21px}
+.agent-actions button:last-child {margin-left:auto;background:#1c1c1a;color:white}
+.agent-actions button:last-child svg {width:23px;height:23px}
+.agent-actions button:disabled,.prompt-composer button:disabled {opacity:.55;cursor:default}
+.skill-menu {position:absolute;left:8px;top:calc(100% + 8px);z-index:2;padding:5px;width:372px;max-height:166px;overflow:auto;overscroll-behavior:contain;border-radius:15px}
+.skill-menu button {width:100%;padding:10px 14px;text-align:left;border-radius:10px;font-size:14px;line-height:18px}
+.skill-menu button span:last-child {color:#64645e;margin-left:auto}
+.skill-menu button:is(:hover,:focus-visible),.agent-actions button:not(:last-child):hover {background:#f2f2ee}
+.film-composer .skill-switches {position:absolute;top:100%;left:0;width:100%;text-align:center;margin-top:10px;font-size:14px}
+.film-composer .skill-switches button {font-size:inherit}
+.composer-welcome,.composer-hint {position:absolute;text-align:center;left:0;width:100%;margin:0}
+.composer-welcome {font:600 30px/40px var(--vl-sans);bottom:calc(100% + 34px);letter-spacing:-.02em}
+.composer-hint {font:400 15px/24px var(--vl-sans);color:#73736e;top:calc(100% + 12px)}
+.composer-hint button {font-size:inherit;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}
+.composer-menu {width:194px}
+.composer-menu button {font-size:15px;gap:11px;padding:9px}
+.composer-menu svg {width:17px;height:17px}
 .prompt-composer {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid #d8d8d2;
-  border-radius: 28px;
-  background: white;
-  color: #1c1c1a;
-  color-scheme: light;
-  font: 400 16px/24px var(--vl-sans, system-ui, sans-serif);
-  text-align: left;
-  box-shadow: 0 1px 2px rgb(28 28 26 / 4%), 0 11px 31px rgb(28 28 26 / 7.5%);
-  transition: border-color 180ms, box-shadow 180ms;
+  display:flex;
+  align-items:center;
+  width:100%;
+  min-height:56px;
+  padding:7px;
+  gap:6px;
+  font:400 18px/28px var(--vl-sans);
+  transition:border-color .2s;
 }
-
-.prompt-composer:focus-within {
-  border-color: #989891;
-  box-shadow: 0 0 0 2px rgb(28 28 26 / 5%), 0 12px 36px rgb(28 28 26 / 10%);
+.prompt-composer button {flex:none}
+.prompt-composer .prompt-composer__attach,.prompt-composer .prompt-composer__mic {background:#f2f2ee;box-shadow:inset 0 0 0 1px #d8d8d2}
+.prompt-composer .prompt-composer__send {background:#1c1c1a;color:white}
+.prompt-composer__field {min-width:0;flex:1;position:relative}
+.prompt-composer__input {display:block;box-sizing:border-box;width:100%;margin:0;padding:0;outline:none;resize:none;border:none;box-shadow:none;color:inherit;background:transparent;font:inherit;line-height:28px;max-height:min(140px,32svh)}
+.prompt-composer__input::placeholder,.prompt-composer__status {color:#8a8a83;opacity:1}
+.prompt-composer[aria-busy="true"] textarea {opacity:0}
+.prompt-composer__status {position:absolute;inset:0;pointer-events:none}
+@media (hover:hover) {
+  .prompt-composer button:enabled:hover {box-shadow:inset 0 0 0 1.5px #8a8a83}
 }
-
-.prompt-composer__tags,
-.prompt-composer__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+@media (prefers-reduced-motion:no-preference) {
+  .prompt-composer button svg {transition:transform .2s}
+  .prompt-composer button:enabled:hover svg {transform:translateY(-2px)}
+  .prompt-composer__attach[aria-expanded=true] svg {transform:rotate(45deg)}
+  .prompt-composer[aria-busy="true"] .prompt-composer__send svg {animation:prompt-spin .85s linear infinite}
+  @keyframes prompt-spin {to{transform:rotate(1turn)}}
 }
-
-.prompt-composer__tags {
-  min-height: 28px;
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
+@media(max-width:767px){
+  .story-screen .film-composer .skill-menu {width:calc(100% - 16px);max-height:calc(25svh / var(--editor-scale));padding:7px}
+  .story-screen .skill-menu button,.film-composer .skill-switches button {min-height:calc(40px / var(--editor-scale));font-size:clamp(17px,calc(13px / var(--editor-scale)),26px)}
+  .story-screen .composer-hint {font-size:20px}
+  .skill-menu button span:first-child {white-space:nowrap}
+  .story-screen .skill-menu svg {width:28px;height:28px}
 }
-
-.prompt-composer__tags > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.prompt-composer__field {
-  position: relative;
-}
-
-.prompt-composer__input {
-  display: block;
-  width: 100%;
-  resize: none;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  box-shadow: none;
-  caret-color: #1c1c1a;
-  overflow-y: auto;
-}
-
-.prompt-composer__input::placeholder,
-.prompt-composer__status {
-  color: #73736e;
-  opacity: 1;
-}
-
-.prompt-composer[aria-busy="true"] .prompt-composer__input {
-  opacity: 0;
-}
-
-.prompt-composer__status {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  pointer-events: none;
-}
-
-.prompt-composer__actions button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  border: 0;
-  transition: background-color 160ms, transform 160ms;
-}
-
-.prompt-composer__attach { color: inherit; background: #f2f2ee; }
-.prompt-composer__mention { color: inherit; background: transparent; }
-
-.prompt-composer__send {
-  margin-inline-start: auto;
-  background: #1c1c1a;
-  color: white;
-}
-
-.prompt-composer__actions button:focus-visible {
-  outline: 2px solid #086971;
-  outline-offset: 3px;
-}
-
-.prompt-composer__actions button:disabled {
-  cursor: default;
-  opacity: .58;
-}
-
-.prompt-composer__actions svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.72;
-  transition:transform .22s cubic-bezier(.22,1,.36,1);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-@media (hover: hover) {
-  .prompt-composer__attach:enabled:hover,
-  .prompt-composer__mention:enabled:hover { background: #e5e5df; }
-  .prompt-composer__send:enabled:hover { background: #070706; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .prompt-composer__actions button:enabled:active { transform: scale(.94); }
-  .prompt-composer[aria-busy="true"] .prompt-composer__send svg {
-    animation: prompt-spin .85s linear infinite;
-  }
-}
-
-@keyframes prompt-spin {
-  to { transform: rotate(1turn); }
+@media(max-height:690px) {
+  .story-screen .film-composer .skill-menu {max-height:calc(21svh / var(--editor-scale))}
 }

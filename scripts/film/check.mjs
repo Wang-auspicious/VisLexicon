@@ -92,11 +92,11 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   await shot('code')
   await detail.getByRole('tab',{name:'Preview',exact:true}).click()
   console.log(name,'globe, tilt and source OK')
-  for(const i of [9,10,11,12,13,14]){await jump(i);await shot('shot'+i)}
-  const prompt=p.getByRole('textbox',{name:'Prompt',exact:true})
-  assert.equal(await prompt.getAttribute('placeholder'),'Ask anything')
-  assert.ok((await prompt.inputValue()).length>0)
-  await prompt.fill('/')
+  for(const i of [9,10]){await jump(i);await shot('shot'+i)}
+  const agent=p.getByRole('textbox',{name:'Agent message',exact:true})
+  assert.match(await agent.inputValue(),/Refine this composer/)
+  assert.equal(await p.locator('.prompt-composer').count(),0)
+  await agent.fill('/')
   assert.equal(await p.locator('.skill-menu button').count(),9)
   if(mobile){
     const menu=await p.locator('.skill-menu').boundingBox()
@@ -105,36 +105,58 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
     assert.ok(menu.y+menu.height<=footer.y&&first.height>=39,'command menu fits above controls')
   }
   await shot('commands')
-  await prompt.fill('/taste-mo')
-  await prompt.press('Enter')
+  await agent.fill('/taste-mo')
+  await agent.press('Enter')
   assert.equal(await p.locator('.skill-chip').innerText(),'/taste-mode')
-  if(!mobile){
-    const geometry=await p.locator('.prompt-composer').evaluate(el=>{
-      const root=el.getBoundingClientRect()
-      return [el,...['textarea','.skill-chip','.prompt-composer__attach','.prompt-composer__send'].map(s=>el.querySelector(s))].map(node=>{
-        const r=node.getBoundingClientRect()
-        return [r.x-root.x,r.y-root.y,r.width,r.height].map(x=>Math.round(x*560/root.width))
-      })
-    })
-    assert.deepEqual(geometry,plan.nodes.map(n=>[n.x,n.y,n.w,n.h]))
-  }
   await button('Add site reference').click()
   await p.locator('.skill-menu button').first().click()
   await shot('edit')
+  await button('Send to agent').click()
+  await settle(chapters[11][0])
+  await shot('shot11')
+  for(const i of [12,13,14]){await jump(i);await shot('shot'+i)}
+  const prompt=p.getByRole('textbox',{name:'Prompt',exact:true})
+  assert.equal(await prompt.getAttribute('placeholder'),'Ask anything')
+  assert.equal(await prompt.inputValue(),'')
+  assert.equal(await p.locator('.skill-chip,.film-agent').count(),0)
+  const geometry=await p.locator('.prompt-composer').evaluate(el=>{
+    const root=el.getBoundingClientRect()
+    return [el,...['textarea','.prompt-composer__attach','.prompt-composer__mic','.prompt-composer__send'].map(s=>el.querySelector(s))].map(node=>{
+      const r=node.getBoundingClientRect()
+      return [r.x-root.x,r.y-root.y,r.width,r.height].map(x=>Math.round(x*560/root.width))
+    })
+  })
+  assert.deepEqual(geometry,plan.nodes.map(n=>[n.x,n.y,n.w,n.h]))
+  await button('Try voice example').click()
+  assert.equal(await prompt.inputValue(),'Interactive globe')
+  await button('Send message').waitFor()
+  await prompt.fill('')
+  await button('Try dictation example').click()
+  assert.equal(await prompt.inputValue(),'Image slider')
+  await prompt.fill('')
+  await button('Attach file').click()
+  assert.equal(await p.locator('.composer-menu button').count(),3)
+  await shot('plus')
+  const choice=p.waitForEvent('filechooser')
+  await button('Attach a file').click()
+  await (await choice).setFiles({name:'example.txt',mimeType:'text/plain',buffer:Buffer.from('Example')})
+  await button('Remove attachment').click()
+  await prompt.fill('Find a photo slider.')
+  await shot('typed')
   await jump(15);await shot('ruler')
   await jump(16);await shot('layers')
   const select=p.getByLabel('Inspect a layer',{exact:true})
   const panel=p.locator('.film-inspector')
   for(const [key,x,y] of (mobile?
-    [['surface',410,846],['field',400,716],['command',235,608],['attachment',247,508]]:
-    [['surface',944,811],['field',946,677],['command',710,565],['attachment',717,484]])){
+    [['surface',394,927],['field',382,779],['attachment',192,674],['mic',597,421]]:
+    [['surface',944,913],['field',925,752],['attachment',645,656],['mic',1226,344]])){
     await p.mouse.click(...await locate(x,y))
     await panel.waitFor()
     assert.equal(await panel.getAttribute('data-layer'),key)
     await button('Close inspector').click()
     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   }
-  const send=await locate(mobile?642:1292,mobile?344:284)
+  const send=await locate(mobile?645:1291,mobile?258:161)
   await p.mouse.click(...send)
   await panel.waitFor()
   assert.equal(await panel.getAttribute('data-layer'),'send')
@@ -157,20 +179,29 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   for(const i of [17,18,19,20,21,22,23,24,25,26,27]){
     await jump(i)
     await shot('shot'+i)
-    if(i===20||i===21){
-      const width=i===20?(mobile?419:576):(mobile?246:492)
-      const x=i===20?(mobile?410:1394):(mobile?148:435)
-      for(const [j,index] of (i===20?[1]:[2,1,3]).entries()){
-        await p.mouse.click(...await locate(x+j*(width+(mobile?16:33)),mobile?(i===20?767:580):540))
-        const modal=p.locator('dialog.prompt-study')
-        await modal.waitFor()
-        assert.equal(await modal.locator('h2').textContent(),resources[index].title)
-        assert.equal(await modal.locator('p').textContent(),resources[index].prompt)
-        assert.equal(await modal.locator('a').getAttribute('href'),resources[index].source)
-        if(i===20)await shot('prompt')
-        await p.keyboard.press('Escape')
-        await modal.waitFor({state:'detached'})
-      }
+    if(i>=19&&i<=21){
+      const index=i-18
+      await p.mouse.click(...await locate(mobile?410:1515,mobile?747:540))
+      const modal=p.locator('dialog.prompt-study')
+      await modal.waitFor()
+      assert.equal(await modal.locator('h2').textContent(),resources[index].title)
+      assert.equal(await modal.locator('p').textContent(),resources[index].prompt)
+      assert.equal(await modal.locator('a').getAttribute('href'),resources[index].source)
+      if(i===20)await shot('prompt')
+      await p.keyboard.press('Escape')
+      await modal.waitFor({state:'detached'})
+    }
+    if(i===18){
+      const row=await locate(mobile?375:226,mobile?221:647)
+      await p.mouse.click(...row)
+      await settle(chapters[19][0])
+      await p.mouse.click(...row)
+      await settle(80.78)
+      await p.mouse.click(...row)
+      await settle(chapters[23][0])
+      await p.mouse.click(...await locate(mobile?375:226,mobile?69:433))
+      await settle(80.78)
+      console.log(name,'forward and reverse menu OK')
     }
     if(i===22){
       for(const [index,t] of [80.78,82.74,84.56].entries()){

@@ -3,7 +3,7 @@ import { drawSearch,filterSelection } from './component-search.js'
 export {filterSelection}
 import { drawComposerPlan } from './composer-drawing.js'
 
-import { drawPolish, drawUpgrade } from './skill-sequence.js'
+import { composerTime, drawPolish, drawUpgrade } from './skill-sequence.js'
 import { drawCollection } from './collection-film.js'
 
 export const duration = 115
@@ -18,18 +18,18 @@ export const chapters = [
   [24.75,'Interactive globe'],
   [28.03,'Details'],
   [32.72,'Taste Mode'],
-  [36.28,'New prompt'],
-  [39.44,'Command'],
-  [43.06,'Icons'],
-  [46.7,'References'],
-  [49.32,'Live composer'],
+  [composerTime.agent,'Ask the agent'],
+  [composerTime.start,'First draft'],
+  [41.29,'Send icon'],
+  [44.96,'Group tools'],
+  [composerTime.live,'Live composer'],
   [53.6,'Blueprint'],
   [58.27,'Layers'],
-  [62.88,'Atlas'],
+  [63.88,'Atlas'],
   [66.65,'Color study'],
-  [70.45,'Product shot'],
-  [74.33,'Image prompts'],
-  [78.17,'Images'],
+  [70.45,'Packaging'],
+  [74.33,'Infographic'],
+  [77.51,'Illustration'],
   [82.34,'Slides'],
   [87.47,'Design skills'],
   [90.24,'Page draft'],
@@ -171,7 +171,7 @@ export function galleryCamera(ctx,works,art) {
     }
     const options={t,clock,mobile,W,H,cx,cy,step,pop,show,hit,input,art,live,pointer}
     if(!live)water(ctx,W,H,t,.58+.14*Math.cos(.39*t))
-    const paper=show(33.75,35.5,50.82,53.73)
+    const paper=show(32.96,34.17,51.32,53.88)+show(61.54,62.55,88.64,89.96)*.97
     if(live){
       const bg=ctx.canvas.parentElement
       if(bg&&bg.style.getPropertyValue('--studio-light')!==String(1-paper))bg.style.setProperty('--studio-light',String(1-paper))
@@ -266,8 +266,8 @@ export function galleryCamera(ctx,works,art) {
       layer(cx,cy+86*(1-rise)-smoke*302,(mobile ? .92:1.12)*(.58+.42*rise),rise*(1-step(16.56,16.95)),()=>dissolve(ctx,smoke))
     }
     if(t>14.9&&t<30.9)drawSearch(pen,options,subsets)
-    if(t>30.27&&t<51.45)drawPolish(pen,options)
-    if(t>=50.81&&t<62.66)drawComposerPlan(pen,options)
+    if(t>30.27&&t<composerTime.plan)drawPolish(pen,options)
+    if(t>=composerTime.plan&&t<62.66)drawComposerPlan(pen,options)
     if(t>=61.31&&t<89.54)drawCollection(pen,options)
     if(t>88.31&&t<105.58)drawUpgrade(pen,options)
     if(t>103.74){
