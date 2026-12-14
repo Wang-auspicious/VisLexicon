@@ -243,6 +243,9 @@ export default function ComponentCodeDetail({ unit, en, onClose, embedded = fals
     const receive = event => {
       if (event.source !== iframe.current?.contentWindow) return
       if (event.data?.type === 'vislexicon:usage' && typeof event.data.usage === 'string' && event.data.usage.length < 100000) setUsage(event.data.usage)
+      if (event.data?.type === 'vislexicon:open-change' && typeof event.data.open === 'boolean') {
+        setValues(prev => Object.hasOwn(prev,'open') && prev.open !== event.data.open ? {...prev,open:event.data.open} : prev)
+      }
       if (event.data?.type === 'vislexicon:ready') { setReady(true); setPreviewError(false) }
       if (event.data?.type === 'vislexicon:error') { setPreviewError(true); setReady(false) }
       if (event.data?.type === 'vislexicon:escape') closeAction.current?.()
