@@ -4,7 +4,7 @@ The interactive opening and the 115-second film share the drawing code in `src/l
 
 Drag the gallery to turn the site previews from `gallery.json`. The component sequence illustrates a scripted search through 20 different component previews. Dashboard, data visualization and globe filters keep 9, 6 and 1 matches. Source links and the presentation order live in `component-index.json`. Open the globe to drag it, change its map and city markers, or inspect the original source and license.
 
-In the Design agent scene, type a slash or select the mention icon to choose a command. Copy command includes the selected website reference. Sending the sample request starts the local redesign sequence. Commands navigate to scenes or library searches without contacting a remote agent.
+Taste Mode is a collection of skills for an existing coding agent. In the Run a skill scene, type a slash or select the mention icon to choose a command. Copy command includes the selected website reference. Sending the sample request starts the local redesign sequence. Commands navigate to scenes or library searches without contacting a remote agent.
 
 The separate finished composer starts empty. Its plus button previews a local filename. Voice and dictation use example phrases without recording audio. Enter searches Components, and Shift+Enter creates another line. The blueprint uses the measured geometry in `composer-plan.json`. Select a part to inspect its properties. Tilt and separation change the drawing view only.
 

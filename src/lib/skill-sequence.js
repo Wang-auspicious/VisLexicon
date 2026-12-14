@@ -109,32 +109,26 @@ function guide(pen,o,text,a,b,y,below=false){
 export const attachmentTypes=[['image','Add an image','image/*'],['file','Attach a file',''],['video','Add a video','video/*']]
 export const greeting='Good morning.'
 export const composerNote='Type to search or add a reference.'
-export const composerTime={agent:36.15,start:38.92,live:49.86,plan:51.2}
+export const composerTime={skill:36.15,start:38.92,live:49.86,plan:51.2}
 
-function drawAgent(pen,o){
+function drawSkillRequest(pen,o){
   const {cx,cy,step,pop,show,mobile,t,input}=o
-  const {layer,type,rect,center,ctx}=pen
+  const {layer,type,rect,center}=pen
   const enter=pop(33.46,34.52)
   const send=step(36.53,37.26)
   const leave=step(37.46,38.62)
   const press=show(36.29,36.5,36.54,36.78)
   const scale=mobile?1.27:1.88
   const x=cx+send*(mobile?36:159),y=cy+10-156*send-225*leave
-  guide(pen,o,'Ask your agent to refine a component.',33.51,36.96,cy-(mobile?202:251))
-  if(input.editor==='agent')return
+  guide(pen,o,'Run the skill in your coding agent.',33.51,36.96,cy-(mobile?171:210))
+  if(input.editor==='skill')return
   layer(x,y+63*(1-enter),scale*(.94+.06*enter),enter*(1-leave),()=>{
-    const w=mix(560,455,send),h=mix(151,69,send)
+    const w=mix(560,455,send),h=mix(112,69,send)
     const left=-w/2,top=-h/2
     layer(left,top,1,1,()=>{
       composerPaper(pen,w,h,19)
       rect(1,1,w-2,h-2,18,'rgba(219,236,255,'+send+')')
-      layer(19,24,1,1-send,()=>{
-        jev(pen,12,0,.39)
-        type('Design agent',33,0,14,composerFace,composerInk,'600')
-        paintIcon(pen,'file',409,0,16,1,'#5b6567')
-        type('Composer.tsx',422,0,14,composerFace,'#5b6567')
-      })
-      const mid=mix(72,34,send)
+      const mid=mix(31,34,send)
       const command='/taste-mode'.slice(0,Math.floor(step(34.25,34.85)*11))
       const message=skills[0].prompt.slice(0,Math.floor(step(34.8,35.98)*skills[0].prompt.length))
       type(command,19,mid,16,composerFace,'#087374','600','left',0)
@@ -142,22 +136,14 @@ function drawAgent(pen,o){
       const length=type(message,dx,mid,16,composerFace,composerInk,'','left',0)
       if(t>34.84&&t<36.15)rect(dx+length+1,mid-9,1.4,18,0,composerInk)
       layer(0,0,1,1-send,()=>{
-        paintIcon(pen,'paperclip',30,119,21)
-        paintIcon(pen,'at',67,119,19)
-        layer(528,119,1-.16*press,1,()=>composerSend(pen,0,0,38,19,23))
-        const aim=step(35.73,36.34)
-        layer(605-73*aim,176-54*aim,1-.12*press,show(35.72,35.98,36.57,36.84),()=>{
-          ctx.beginPath()
-          ctx.moveTo(0,0);ctx.lineTo(6,22);ctx.lineTo(11,14);ctx.lineTo(21,12);ctx.closePath()
-          ctx.strokeStyle=white;ctx.lineWidth=2.1;ctx.lineJoin='round';ctx.stroke()
-          ctx.fillStyle=composerInk;ctx.fill()
-        })
+        paintIcon(pen,'paperclip',30,81,21)
+        paintIcon(pen,'at',67,81,19)
+        layer(528,81,1-.16*press,1,()=>composerSend(pen,0,0,38,19,23))
       })
     })
   })
-  layer(cx-(mobile?0:189),cy+56-125*leave,1,show(36.91,37.37,37.87,38.37),()=>{
-    jev(pen,mobile?-256:-363,0,mobile ? .8:1.04)
-    center("I'll start with the send button.",mobile?41:53,0,mobile?35:47,ink,composerFace)
+  layer(cx,cy+56-125*leave,1,show(36.91,37.37,37.87,38.37),()=>{
+    center('First, refine the send button.',0,0,mobile?38:48,ink,serif,'italic')
   })
 }
 
@@ -279,7 +265,7 @@ export function drawPolish(pen,o){
       layer(0,0,1,1-step(33.94,34.64),()=>title('Taste Mode',0,0,(mobile?70:109)*(1-.08*reveal)))
     })
   }
-  if(t>=33.46&&t<38.65)drawAgent(pen,o)
+  if(t>=33.46&&t<38.65)drawSkillRequest(pen,o)
   if(t>=37.98&&t<composerTime.plan)drawPrompt(pen,o)
 }
 

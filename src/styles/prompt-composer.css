@@ -9,37 +9,32 @@
 }
 .story-screen .film-composer,
 .story-screen .film-composer :is(textarea,input,button) {font-family:var(--vl-sans);letter-spacing:0}
-.agent-card,.prompt-composer,.skill-menu {
+.skill-request,.prompt-composer,.skill-menu {
   box-sizing:border-box;
   background:white;
   border:1px solid #d8d8d2;
   box-shadow:0 1px 2px rgb(28 28 26 / 4%),0 11px 31px rgb(28 28 26 / 7.5%);
 }
-.agent-card {height:151px;border-radius:19px;display:grid;grid-template-rows:46px 50px 44px;padding-inline:18px}
-.agent-id,.agent-id span,.agent-message,.agent-actions,.skill-menu button,.skill-reference {display:flex;align-items:center;gap:9px}
-.agent-id {font-size:14px;font-weight:600}
-.agent-id i {position:relative;width:26px;height:21px;border-radius:8px;background:#101817}
-.agent-id i::before {content:"";position:absolute;inset:7px auto auto 8px;width:3px;height:7px;border-radius:2px;background:#86d2d4;box-shadow:8px 0 #86d2d4}
-.agent-id i::after {content:"";position:absolute;top:100%;left:9px;border:4px solid transparent;border-top-color:#101817}
-.agent-id span,.skill-reference {margin-inline-start:auto;color:#5b6567;font-weight:400}
+.skill-request {height:112px;border-radius:19px;display:grid;grid-template-rows:60px 40px;padding-inline:18px}
+.skill-message,.skill-actions,.skill-menu button,.skill-reference {display:flex;align-items:center;gap:9px}
+.skill-actions .skill-reference {display:flex;width:auto;max-width:350px;gap:8px;border-radius:9px;padding-inline:10px;color:#525a5c;font-size:14px}
 .skill-reference img,.skill-menu img {width:44px;border-radius:4px}
 .film-composer svg {display:block;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.agent-id svg {width:16px;height:16px}
-.agent-message input {flex:1;min-width:0;font-size:16px;line-height:26px;border:0;background:none;color:inherit;outline:none;padding:0}
-.agent-card:focus-within,.prompt-composer:focus-within {border-color:#989891}
+.skill-message input {flex:1;min-width:0;font-size:16px;line-height:26px;border:0;background:none;color:inherit;outline:none;padding:0}
+.skill-request:focus-within,.prompt-composer:focus-within {border-color:#989891}
 .story-screen .skill-chip {font-size:16px;font-weight:600;color:#087374}
 .skill-chip:hover {text-decoration:underline}
-.agent-actions {margin-inline:-8px;gap:0}
-.agent-actions button,.prompt-composer button {display:grid;place-items:center;border:0;padding:0;width:40px;height:40px;border-radius:50%;color:inherit;background:transparent}
-.agent-actions button {width:38px;height:38px}
-.agent-actions svg {width:21px;height:21px}
-.agent-actions button:last-child {margin-left:auto;background:#1c1c1a;color:white}
-.agent-actions button:last-child svg {width:23px;height:23px}
-.agent-actions button:disabled,.prompt-composer button:disabled {opacity:.55;cursor:default}
+.skill-actions {margin-inline:-8px;gap:0}
+.skill-actions button,.prompt-composer button {display:grid;place-items:center;border:0;padding:0;width:40px;height:40px;border-radius:50%;color:inherit;background:transparent}
+.skill-actions button {width:38px;height:38px}
+.skill-actions svg {width:21px;height:21px}
+.skill-actions button:last-child {margin-left:auto;background:#1c1c1a;color:white}
+.skill-actions button:last-child svg {width:23px;height:23px}
+.skill-actions button:disabled,.prompt-composer button:disabled {opacity:.55;cursor:default}
 .skill-menu {position:absolute;left:8px;top:calc(100% + 8px);z-index:2;padding:5px;width:372px;max-height:166px;overflow:auto;overscroll-behavior:contain;border-radius:15px}
 .skill-menu button {width:100%;padding:10px 14px;text-align:left;border-radius:10px;font-size:14px;line-height:18px}
 .skill-menu button span:last-child {color:#64645e;margin-left:auto}
-.skill-menu button:is(:hover,:focus-visible),.agent-actions button:not(:last-child):hover {background:#f2f2ee}
+.skill-menu button:is(:hover,:focus-visible),.skill-actions button:not(:last-child):hover {background:#f2f2ee}
 .film-composer .skill-switches {position:absolute;top:100%;left:0;width:100%;text-align:center;margin-top:10px;font-size:14px}
 .film-composer .skill-switches button {font-size:inherit}
 .composer-welcome,.composer-hint {position:absolute;text-align:center;left:0;width:100%;margin:0}

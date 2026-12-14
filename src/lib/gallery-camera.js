@@ -18,7 +18,7 @@ export const chapters = [
   [24.75,'Interactive globe'],
   [28.03,'Details'],
   [32.72,'Taste Mode'],
-  [composerTime.agent,'Ask the agent'],
+  [composerTime.skill,'Run a skill'],
   [composerTime.start,'First draft'],
   [41.29,'Send icon'],
   [44.96,'Group tools'],

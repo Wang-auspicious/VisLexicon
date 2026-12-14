@@ -170,15 +170,15 @@ function mountStory(host,canvas,works,art,state,jump,update) {
       }
     }
     lift+=((focus==='open'?1:0)-lift)*speed
-    const editor=time>=35.96&&time<36.51?'agent':time>=49.32&&time<composerTime.plan?'composer':''
+    const editor=time>=35.96&&time<36.51?'skill':time>=49.32&&time<composerTime.plan?'composer':''
     const detail=time>=25.6&&time<30.22
     if(screen.dataset.detail!==String(detail)){
       screen.dataset.detail=String(detail)
       state.current.setDetail(detail)
     }
     if(editor){
-      screen.style.setProperty('--editor-scale',String(zoom*(editor==='agent'?(mobile?1.27:1.88):composerScale(mobile))))
-      screen.style.setProperty('--editor-offset',zoom*(editor==='agent'?10:17)+'px')
+      screen.style.setProperty('--editor-scale',String(zoom*(editor==='skill'?(mobile?1.27:1.88):composerScale(mobile))))
+      screen.style.setProperty('--editor-offset',zoom*(editor==='skill'?10:17)+'px')
     }
     if(screen.dataset.editor!==String(editor)){
       screen.dataset.editor=String(editor)
@@ -334,7 +334,7 @@ function PromptStudy({item,close}){
   </dialog>
 }
 
-function AgentRequest({seek}) {
+function SkillRequest({seek}) {
   const [command,setCommand]=useState(skills[0])
   const [text,setText]=useState(skills[0].prompt)
   const [menu,setMenu]=useState('')
@@ -359,17 +359,12 @@ function AgentRequest({seek}) {
     setMenu('')
     field.current.focus({preventScroll:true})
   }
-  return <div className="film-composer film-agent" onKeyDown={e=>{if(e.key==='Escape')setMenu('')}}>
-    <div className="agent-card">
-      <div className="agent-id"><i aria-hidden="true"/>Design agent
-        {reference?<button className="skill-reference" type="button" aria-label="Remove reference" onClick={()=>setReference(null)}>
-          <img src={sites['../assets/film/gallery/'+reference.file]} alt=""/>{reference.name} ×</button>:
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.file}/></svg>Composer.tsx</span>}
-      </div>
-      <div className="agent-message">
+  return <div className="film-composer film-skill" onKeyDown={e=>{if(e.key==='Escape')setMenu('')}}>
+    <div className="skill-request">
+      <div className="skill-message">
         {command&&<button type="button" className="skill-chip" aria-expanded={menu==='commands'}
           onClick={()=>setMenu(menu==='commands'?'':'commands')}>{command.command}</button>}
-        <input ref={field} aria-label="Agent message" value={text} onChange={e=>{
+        <input ref={field} aria-label="Skill request" value={text} onChange={e=>{
           const next=e.target.value
           setText(next)
           setMenu(next.startsWith('/')?'commands':'')
@@ -384,12 +379,14 @@ function AgentRequest({seek}) {
           if(e.key==='Backspace'&&!text)setCommand(null)
         }}/>
       </div>
-      <div className="agent-actions">
+      <div className="skill-actions">
         <button aria-label="Add site reference" type="button" onClick={()=>setMenu(menu==='attach'?'':'attach')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.paperclip}/></svg></button>
         <button aria-label="Choose command" type="button" onClick={()=>setMenu(menu==='commands'?'':'commands')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths.at}/></svg></button>
-        <button aria-label="Send to agent" type="button" disabled={!text.trim()} onClick={send}>
+        {reference&&<button className="skill-reference" type="button" aria-label="Remove reference" onClick={()=>setReference(null)}>
+          <img src={sites['../assets/film/gallery/'+reference.file]} alt=""/>{reference.name} ×</button>}
+        <button aria-label="Run skill" type="button" disabled={!text.trim()} onClick={send}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={iconPaths['arrow-up']}/></svg></button>
       </div>
     </div>
@@ -524,7 +521,7 @@ export default function Cover({ obscured }) {
       {detail&&<div className="film-detail">
         <ComponentCodeDetail embedded unit={demoUnit} en onClose={()=>jump(7)}/>
       </div>}
-      {editor==='agent'&&<AgentRequest seek={seek}/>}
+      {editor==='skill'&&<SkillRequest seek={seek}/>}
       {editor==='composer'&&<Composer values={values}/>}
       {inspector&&<FilmInspector layer={inspector} values={values}
         onChange={(name,value)=>setValues(previous=>({...previous,[name]:value}))} onClose={()=>inspect(null)} />}

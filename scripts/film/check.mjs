@@ -93,10 +93,12 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
   await detail.getByRole('tab',{name:'Preview',exact:true}).click()
   console.log(name,'globe, tilt and source OK')
   for(const i of [9,10]){await jump(i);await shot('shot'+i)}
-  const agent=p.getByRole('textbox',{name:'Agent message',exact:true})
-  assert.match(await agent.inputValue(),/Refine this composer/)
+  const request=p.getByRole('textbox',{name:'Skill request',exact:true})
+  assert.equal(await p.locator('.skill-request').evaluate(el=>el.children.length),2)
+  assert.equal(await p.locator('.skill-reference').count(),0)
+  assert.match(await request.inputValue(),/Refine this composer/)
   assert.equal(await p.locator('.prompt-composer').count(),0)
-  await agent.fill('/')
+  await request.fill('/')
   assert.equal(await p.locator('.skill-menu button').count(),9)
   if(mobile){
     const menu=await p.locator('.skill-menu').boundingBox()
@@ -105,20 +107,22 @@ for(const [name,width,height] of [['phone',390,844],['compact',320,640],['deskto
     assert.ok(menu.y+menu.height<=footer.y&&first.height>=39,'command menu fits above controls')
   }
   await shot('commands')
-  await agent.fill('/taste-mo')
-  await agent.press('Enter')
+  await request.fill('/taste-mo')
+  await request.press('Enter')
   assert.equal(await p.locator('.skill-chip').innerText(),'/taste-mode')
   await button('Add site reference').click()
   await p.locator('.skill-menu button').first().click()
   await shot('edit')
-  await button('Send to agent').click()
+  await button('Remove reference').click()
+  assert.equal(await p.locator('.skill-reference').count(),0)
+  await button('Run skill').click()
   await settle(chapters[11][0])
   await shot('shot11')
   for(const i of [12,13,14]){await jump(i);await shot('shot'+i)}
   const prompt=p.getByRole('textbox',{name:'Prompt',exact:true})
   assert.equal(await prompt.getAttribute('placeholder'),'Ask anything')
   assert.equal(await prompt.inputValue(),'')
-  assert.equal(await p.locator('.skill-chip,.film-agent').count(),0)
+  assert.equal(await p.locator('.skill-chip,.film-skill').count(),0)
   const geometry=await p.locator('.prompt-composer').evaluate(el=>{
     const root=el.getBoundingClientRect()
     return [el,...['textarea','.prompt-composer__attach','.prompt-composer__mic','.prompt-composer__send'].map(s=>el.querySelector(s))].map(node=>{
