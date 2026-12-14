@@ -110,6 +110,21 @@ function Control({ control, value, en, onChange, onHint }) {
   const leave = () => { clearTimeout(timer.current); onHint(null) }
   const label = (en ? control.labelEn : control.labelZh) ?? control.key
   const bar = control.kind === 'slider' && Number.isFinite(control.min) && Number.isFinite(control.max)
+  useEffect(() => {
+    const el = node.current
+    if (!bar || !el) return
+    const wheel = event => {
+      if (event.ctrlKey || event.metaKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+      const step = control.step ?? 1
+      const next = Number((Number(value) - Math.sign(event.deltaY) * step).toFixed(decimals(step)))
+      const clamped = Math.max(control.min, Math.min(control.max, next))
+      if (clamped === Number(value)) return
+      event.preventDefault()
+      onChange(clamped)
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [bar, control, value, onChange])
   const atX = (element, x, immediate) => {
     const box = element.getBoundingClientRect(), step = control.step ?? 1
     const ratio = Math.min(1, Math.max(0, (x - box.left) / box.width))
@@ -275,7 +290,7 @@ export default function ComponentCodeDetail({ unit, en, onClose, embedded = fals
       </div>
       <aside className="dtl-side"><header className="dtl-head"><div className="dtl-id"><h2 className="dtl-title">{title}</h2></div><div className="dtl-acts"><button className="dtl-x" type="button" aria-label="Close" title={t('关闭，返回组件列表', 'Close and return to components')} onClick={close}><Glyph name="close"/></button></div>{brief && <p className="dtl-say">{brief}</p>}</header>
         <div className="dtl-ctls" ref={ctls}>
-          {shot ? <div className="dtl-group"><div className="dtl-ctl"><span className="dtl-ctl-label">{t('状态', 'State')}</span><div className="dtl-seg">{frames.map((entry, index) => <button className="dtl-seg-btn" type="button" data-on={shotIndex === index ? 'true' : undefined} aria-pressed={shotIndex === index} key={entry.src} onClick={() => { cue(sound); setShotIndex(index) }}>{entry.kind === 'hover' ? t('悬停', 'Hover') : entry.kind === 'frame2' ? t('第二帧', 'Frame 2') : t('默认', 'Default')}</button>)}</div></div></div> : groups.map(group => <div className="dtl-group" key={group.group}><span className="dtl-group-name">{group.group}</span>{group.controls.map(control => <Control key={control.key} control={control} value={values[control.key] ?? control.default ?? ''} en={en} onChange={value => change(control.key, value)} onHint={setHint}/>)}</div>)}
+          {shot ? <div className="dtl-group"><div className="dtl-ctl"><span className="dtl-ctl-label">{t('状态', 'State')}</span><div className="dtl-seg">{frames.map((entry, index) => <button className="dtl-seg-btn" type="button" data-on={shotIndex === index ? 'true' : undefined} aria-pressed={shotIndex === index} key={entry.src} onClick={() => { cue(sound); setShotIndex(index) }}>{entry.kind === 'hover' ? t('悬停', 'Hover') : entry.kind === 'frame2' ? t('第二帧', 'Frame 2') : t('默认', 'Default')}</button>)}</div></div></div> : previewError && mode === 'preview' ? null : groups.map(group => <div className="dtl-group" key={group.group}><span className="dtl-group-name">{group.group}</span>{group.controls.map(control => <Control key={control.key} control={control} value={values[control.key] ?? control.default ?? ''} en={en} onChange={value => change(control.key, value)} onHint={setHint}/>)}</div>)}
         </div>
         <div className="dtl-foot"><button className="dtl-share" type="button" data-done={copied === 'share' ? 'true' : 'false'} aria-label="Copy a link to this component" onClick={share}><Glyph name={copied === 'share' ? 'check' : 'link'} size={15}/>{copied === 'share' ? t('已复制链接', 'Copied') : t('分享', 'Share')}</button>{shot ? <a className="dtl-put" href={sourceUrl} target="_blank" rel="noreferrer">{t('打开原站', 'Open original source')} ↗</a> : <button className="dtl-put" type="button" title={addError || undefined} onClick={addToBench}>{addError ? t('保存失败，请重试', 'Could not save — retry') : t('加入工作台', 'Add to bench')}</button>}</div>
       </aside>
