@@ -1,3 +1,4 @@
+import charts from '../chart-desk/catalogue.js'
 import { withStudio } from '../process/catalog.js'
 import original from '../data/creative-practices.json' with { type: 'json' }
 import expanded from '../data/resource-studies.json' with { type: 'json' }
@@ -12,7 +13,7 @@ const imageEffects = withStudio(graphicsEffects).map(item => ({ ...item,
 }))
 
 // Image-processing search exposes reviewed visual examples and prompts only.
-export default mergeResourceKits([...[...original, ...expanded].filter(item => item.category !== 'ppt'), ...designDocuments, ...presentationResources, ...imageEffects], RESOURCE_KITS.filter(item => item.category !== 'graphics' && item.category !== 'ppt'))
+export default mergeResourceKits([...charts, ...[...original, ...expanded].filter(item => !['ppt','science'].includes(item.category)), ...designDocuments, ...presentationResources, ...imageEffects], RESOURCE_KITS.filter(item => !['graphics','ppt','science'].includes(item.category)))
 
 export function practiceTopics(practices, category) {
   const seen = new Map()

@@ -1,3 +1,4 @@
+import {currentIndex,currentScopes} from '../src/lib/edition-index.js'
 import { guardLegacyScreenshot } from '../src/lib/component-preview-state.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -17,6 +18,7 @@ export async function discoveryIndexFiles(root, scope) {
   return [path.join(root, `public/data/discovery/scopes/${scope}.json`), await discoveryDataFile(root, 'index.json'), await discoveryDataFile(root, 'relations.json'), ...(scope === 'atlas' ? await atlasSearchFiles(root) : []), ...(scope === 'curation' ? [await componentCodeIndexFile(root)] : [])]
 }
 export async function loadDiscoveryIndex(root,scope,theme='') {
+  if(currentScopes.includes(scope))return currentIndex(scope,theme)
   if(!Object.hasOwn(DISCOVERY_SCOPES,scope))throw new Error('INVALID_SCOPE')
   const read=p=>fs.readFile(path.join(root,p),'utf8').then(JSON.parse)
   const readPrivate=async name=>JSON.parse(await fs.readFile(await discoveryDataFile(root,name),'utf8'))

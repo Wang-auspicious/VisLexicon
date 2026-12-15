@@ -22,7 +22,7 @@ export function applyResourceChanges(archive, additions, withdrawn = []) {
 }
 
 const loaders = {
-  science: () => import('../data/resource-studies.json'),
+  science: () => import('../chart-desk/catalogue.js'),
   ppt: () => import('../slide-lab/catalog.js'),
   graphics: async () => {
     const [archive, studio] = await Promise.all([import('../data/graphics-effects.json'), import('../process/catalog.js')])
@@ -39,7 +39,7 @@ export function loadResourceEntries(category) {
       kz: [...new Set([item.topicZh, ...item.tags])], kw: [...new Set([item.topicEn, ...(item.tagsEn || [])])],
       practice: { caption: { zh: item.titleZh, en: item.titleEn } },
     }))
-    if (category === 'ppt') return entries
+    if (category === 'ppt' || category === 'science') return entries
     if (category !== 'image') return mergeResourceKits(entries, RESOURCE_KITS.filter(item => item.category === category))
     return entries.map(item => ({ ...item, zh: item.titleZh, en: item.titleEn, dz: item.descriptionZh, de: item.descriptionEn || item.titleEn,
       kz: [...new Set([item.topicZh, ...item.tags])], kw: [...new Set([topicEnglish(item.topicZh), ...(item.tagsEn || item.tags.filter(tag => !hasHan(tag)))])],

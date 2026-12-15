@@ -1,3 +1,4 @@
+import {currentIndex,currentScopes} from './edition-index.js'
 import { guardLegacyScreenshot } from './component-preview-state.js'
 // Production builds have no Node server. This answers /api/discovery/* in the
 // browser by running the same handler as the local middleware over the static
@@ -21,6 +22,7 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
   const getManifest = () => manifest ??= json(`${base}/manifest.json`).catch(error => { manifest = null; throw error })
   const slimIds = new Set()
   const loader = async (scope) => {
+    if (currentScopes.includes(scope)) return currentIndex(scope)
     const entry = (await getManifest()).scopes?.[scope]
     if (!entry) throw new Error('INVALID_SCOPE')
     const index = await json(`${base}/${entry.file}`)
@@ -28,11 +30,11 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
     if (index.unitParts) index.units = (await Promise.all(index.unitParts.map((file) => json(`${base}/${file}`)))).flatMap((part) => part.units)
     index.units = index.units.map(guardLegacyScreenshot)
     if (index.slimUnits) for (const unit of index.units) slimIds.add(unit.id)
-    return index
+    return scope==='all' ? currentIndex(scope,'',index) : index
   }
   const cards = new Map()
   const hydrate = (list) => Promise.all(list.map(async (card) => {
-    if (!slimIds.has(card.id)) return card
+    if (!slimIds.has(card.id) || currentScopes.includes(card.channel)) return card
     const cardsBase = (await manifest).cardsBase || `${base}/u`
     if (!cards.has(card.id)) cards.set(card.id, json(`${cardsBase}/${unitFileName(card.id)}`).catch((error) => { cards.delete(card.id); throw error }))
     const full = guardLegacyScreenshot(await cards.get(card.id))

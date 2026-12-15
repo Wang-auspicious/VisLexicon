@@ -1,3 +1,4 @@
+import {splitEditionQuery,matchesEdition} from './edition-search.js'
 import { matchesRequirements, queryRequirements } from './discovery-scopes.js'
 
 /* These resources are independent content units, separate from published Site Entries. */
@@ -24,11 +25,11 @@ export const RESOURCE_SECTIONS = {
     output: 'PPTX',
   },
   science: {
-    channel: 'science', path: '#/science', code: '04 / SCIENTIFIC FIGURES',
-    titleZh: '科研绘图', titleEn: 'Scientific figures',
-    descriptionZh: '为论文和研究表达找工具：统计图、方法示意图、网络结构与科学可视化。',
-    descriptionEn: 'Resources for research plots, method diagrams, network architectures, and scientific visualization.',
-    output: 'SVG / PDF / PNG',
+    channel: 'science', path: '#/science', code: '04 / CHARTS',
+    titleZh: '图表', titleEn: 'Charts',
+    descriptionZh: '按数据关系挑图，复制可执行的绘图指令。每张图都能下载可编辑的 PPT、矢量图、数据和脚本。',
+    descriptionEn: 'Browse charts by relationship and download editable slides, SVG, data, or code.',
+    output: 'SVG / PNG / PPTX',
   },
   graphics: {
     channel: 'graphics', path: '#/graphics', code: '05 / IMAGE PROCESSING',
@@ -48,6 +49,7 @@ export function filterResources(resources, { category, kind = 'all', query = '' 
   const hasRequirements = Object.values(queryRequirements(query)).some(Boolean)
   const lexical = hasRequirements ? normalized.replace(/免费|不花钱|不收费|零成本|可商用|商业使用|商用|开源|源代码|源码|能改代码|\bfree\b|no[- ]cost|open[- ]source|source[- ]?code|commercial(?:\s+use)?/giu, ' ') : normalized
   const words = lexical.trim().split(/\s+/).filter(Boolean)
+  const edition=splitEditionQuery(lexical)
   return resources.filter((resource) => {
     if (category && resource.category !== category) return false
     if (kind !== 'all' && resource.type !== kind) return false
@@ -56,10 +58,13 @@ export function filterResources(resources, { category, kind = 'all', query = '' 
     // Practices carry the flat bilingual shape the atlas uses; library entries
     // carry title/descriptionZh/tags. Accept either so one search covers both.
     const text = [resource.title, resource.titleZh, resource.titleEn, resource.zh, resource.en, resource.repo, resource.sourceName, resource.document?.repository, resource.document?.fileName,
-      resource.descriptionZh ?? resource.dz, resource.descriptionEn ?? resource.de,
+      resource.searchHints, resource.descriptionZh ?? resource.dz, resource.descriptionEn ?? resource.de,
       resource.principle ?? resource.pz, section?.titleZh, section?.titleEn,
       resource.execution?.runtime, resource.execution?.filename, resource.outputFormat, ...(resource.inputs || []), ...(resource.outputs || []), ...(resource.inputsEn || []), ...(resource.outputsEn || []),
       ...(resource.tags || []), ...(resource.kz || []), ...(resource.kw || [])].join(' ').normalize('NFKC').toLowerCase()
+    if(resource.type==='chart'||resource.type==='presentation-resource'){
+      return matchesEdition(edition,text,resource.type==='chart',resource.styleZh)
+    }
     return words.every((word) => text.includes(word))
   })
 }
@@ -67,7 +72,7 @@ export function filterResources(resources, { category, kind = 'all', query = '' 
 export function resourceHref(resource) {
   if (resource.type === 'resource-kit') return `${RESOURCE_SECTIONS[resource.category].path}?id=${encodeURIComponent(resource.id)}`
   if (resource.type === 'prompt') return `#/skills/image?id=${encodeURIComponent(resource.id)}`
-  if (['practice', 'markdown', 'presentation-resource', 'recipe', 'tool', 'file-api', 'image-effect'].includes(resource.type)) return resource.category === 'atlas'
+  if (['chart', 'practice', 'markdown', 'presentation-resource', 'recipe', 'tool', 'file-api', 'image-effect'].includes(resource.type)) return resource.category === 'atlas'
     ? `#/atlas?stageId=${resource.atlasCategory}&termId=${resource.id}`
     : `${RESOURCE_SECTIONS[resource.category].path}?id=${encodeURIComponent(resource.id)}`
   return `${RESOURCE_SECTIONS[resource.category].path}?q=${encodeURIComponent(resource.title)}`

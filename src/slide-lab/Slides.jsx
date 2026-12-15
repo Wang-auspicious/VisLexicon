@@ -8,6 +8,14 @@ const pictures=[
  new URL('../process/media/source-2.webp',import.meta.url).href,
  new URL('../process/media/source-3.webp',import.meta.url).href,
  new URL('../process/media/source-4.webp',import.meta.url).href,
+ null,
+ new URL('../process/media/source-6.webp',import.meta.url).href,
+ new URL('../process/media/source-7.webp',import.meta.url).href,
+ null,
+ new URL('../process/media/source-9.webp',import.meta.url).href,
+ null,
+ null,
+ null,
 ]
 async function getImage(index){
  const img=new Image()
@@ -30,7 +38,7 @@ function ObjectView({o,uid}){
  const {x,y,w,h}=o,cx=x+w/2,cy=y+h/2
  const fill=o.fill||'none'
  const style={fill,stroke:o.stroke||'none',strokeWidth:o.line||1}
- const contour=o.kind==='ellipse'?<ellipse cx={cx} cy={cy} rx={w/2} ry={h/2} {...style}/>:
+ const contour=o.paths?<path d={o.paths.map(path=>'M'+path.map(([u,v])=>(x+w*u)+','+(y+h*v)).join('L')+(o.open?'':'Z')).join(' ')} fillRule="evenodd" clipRule="evenodd" strokeLinejoin="round" strokeLinecap="round" {...style}/>:o.kind==='ellipse'?<ellipse cx={cx} cy={cy} rx={w/2} ry={h/2} {...style}/>:
    o.points?<polygon points={o.points.map(([u,v])=>(x+w*u)+','+(y+h*v)).join(' ')} {...style}/>:
    <rect x={x} y={y} width={w} height={h} rx={o.kind==='roundRect'?Math.min(w,h)/6:0} {...style}/>
  let image
@@ -38,9 +46,9 @@ function ObjectView({o,uid}){
    const [l,t,r,b]=o.crop,iw=w/(1-l-r),ih=h/(1-t-b)
    image=<><clipPath id={uid}>{contour}</clipPath><image clipPath={'url(#'+uid+')'} href={pictures[o.src]} preserveAspectRatio="none" x={x-iw*l} y={y-ih*t} width={iw} height={ih}/></>
  }
- return <g opacity={o.alpha??1} transform={o.turn?'rotate('+o.turn+' '+cx+' '+cy+')':undefined}>
+ return <g opacity={o.alpha??1} transform={[(o.turn?'rotate('+o.turn+' '+cx+' '+cy+')':''),(o.flipX?'translate('+(2*cx)+' 0) scale(-1 1)':'')].filter(Boolean).join(' ')||undefined}>
   {image}{contour}
-  {o.text&&<text x={o.left?x:cx} y={cy} fill={o.ink} textAnchor={o.left?'start':'middle'} dy=".34em" fontSize={o.size} fontWeight={o.bold?700:400} fontFamily="Arial, Microsoft YaHei, sans-serif">{o.text}</text>}
+  {o.text&&<text x={o.left?x:o.right?x+w:cx} y={cy} fill={o.ink} textAnchor={o.left?'start':o.right?'end':'middle'} dy=".34em" fontSize={o.size} fontWeight={o.bold?700:400} fontFamily={o.serif?"Georgia, Source Han Serif SC, SimSun, serif":"Arial, Microsoft YaHei, sans-serif"}>{o.text}</text>}
  </g>
 }
 function guides(nodes,axis){
@@ -102,6 +110,11 @@ function usePlay(ms,start=0){
  }
  useEffect(()=>()=>cancelAnimationFrame(raf.current),[])
  return {pos,seek,play,stop,playing}
+}
+export function SlideCover({item,en}){
+ const pages=useMemo(()=>pagesFor(item,en),[item,en])
+ const title=en?item.en:item.zh
+ return item.lesson.sheet?<Layout page={item.lesson.sheet} label={title}/>:<Stage pages={pages} pos={item.lesson.base==='edgeflip'?0:1} label={title}/>
 }
 export function SlideCard({item,en,open}){
  const pages=useMemo(()=>pagesFor(item,en),[item,en])

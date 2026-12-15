@@ -1,6 +1,8 @@
+import {subjects} from '../chart-desk/editions.js'
 // Keep navigation small; the full keyword list remains searchable.
 const includes = (item, pattern) => pattern.test([item.zh, item.en, ...(item.kz || [])].join(' '))
 export const USABLE_RESOURCE_TOPICS = {
+  science: Object.values(subjects).map(([zh,en])=>({zh,en,matches: item=>item.groupZh===zh})),
   ppt: [
     { zh: '章节导航', en: 'Navigation', matches: item => item.groupZh === '章节导航' },
     { zh: '切换与显影', en: 'Reveals', matches: item => item.groupZh === '切换与显影' },

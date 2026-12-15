@@ -1,3 +1,4 @@
+import {phraseCandidates} from './edition-search.js'
 export const DISCOVERY_INDEX_URL = '/data/discovery/index.json'
 // Evidence retrieval is independent from the model. Model output can only reorder known IDs.
 import { queryRequirements, offerMatches } from './discovery-scopes.js'
@@ -79,6 +80,8 @@ export function explicitConflicts(query, unit) {
   return conflicts
 }
 export function lexicalCandidates(query, units, { limit=32, includeZero=false }={}) {
+  const precise = phraseCandidates(query,units,units.length)
+  if(precise)return precise.filter(({unit})=>!explicitConflicts(query,unit).length).slice(0,limit)
   const terms=queryTerms(query)
   const wantsButton=/按钮|\bbutton\b/i.test(query), wantsCard=/卡片|\bcard\b/i.test(query)
   return units.map(unit=>{

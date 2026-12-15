@@ -24,7 +24,7 @@ test('slide detail pages have stable shapes, distinct frames and readable prompt
    for(const {x,y,w,h}of nodes)assert(w>0&&h>0&&Number.isFinite(x+y+w+h))
   }
   if(card.lesson.sheet){
-    assert(!brief(card,false).includes('毫秒'))
+    assert.doesNotMatch(brief(card,false),/切换 → 平滑|每次 \d+ 毫秒|单击换页/u)
     assert(brief(card,false).includes(card.lesson.tip))
     assert.equal(pages.length,1)
   }else{

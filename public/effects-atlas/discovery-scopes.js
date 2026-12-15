@@ -2,9 +2,9 @@ export const DISCOVERY_SCOPES = {
   curation: { zh:'策展', en:'Curation', promptZh:'描述具体组件的外观与动效；寻找网站或组件库时请直接说明。', promptEn:'Describe a specific component and its appearance or motion. Explicitly ask for a website or library when that is what you need.' },
   atlas: { zh:'图鉴', en:'Atlas', promptZh:'描述形状、颜色、尺寸或动效。找到效果后，可以查看已核实包含它的原网站。', promptEn:'Describe a shape, color, size or motion. Matching effects can link to verified original examples.' },
   skills: { zh:'Skill', en:'Skills', promptZh:'描述你想交给 Agent 的设计规则或生图方法。', promptEn:'Describe the design rules or image-making method your agent needs.' },
-  ppt: { zh:'PPT 资源', en:'Presentations', promptZh:'找完整演示、模板、主题或 PPT Skill。', promptEn:'Find complete decks, templates, themes, or presentation Skills.' },
+  ppt: { zh:'PPT 资源', en:'Presentations', promptZh:'描述演示文稿的版式、转场或局部细节。', promptEn:'Search for slide layouts, transitions or presentation details.' },
   graphics: { zh:'图像处理', en:'Image processing', promptZh:'描述需要的图像效果，或搜索 PSD、蒙版、抠图、调色。', promptEn:'Find image effects, PSD tools, masks, cutouts, or color operations.' },
-  science: { zh:'科研绘图', en:'Scientific figures', promptZh:'描述数据、方法或关系，以及需要的图形形式。', promptEn:'Describe the data, method or relationship and the figure you need.' },
+  science: { zh:'图表', en:'Charts', promptZh:'描述数据、方法或关系，以及需要的图形形式。', promptEn:'Describe the data, method or relationship and the figure you need.' },
 }
 
 export function queryRequirements(query) {
