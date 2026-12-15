@@ -9,11 +9,12 @@ test('each effect has unique art, a readable method and bounded reproducible con
   const entries = withStudio([])
   assert.equal(new Set(entries.map(item => item.id)).size,series.length)
   assert.equal(new Set(series.map(r => r.preview)).size, series.length)
-  assert.equal(new Set(series.map(r => r.source)).size,4)
+  assert.ok(new Set(series.map(r => r.source)).size >= 4)
   for (const r of series) {
     assert.ok(existsSync(new URL(r.source)) && existsSync(new URL(r.preview)),r.key)
     for (const k of ['manual','method','fix','methodEn']) assert.ok(r[k].length>6,r.key)
-    assert.equal(r.controls.length,2)
+    assert.equal(r.controls.length,r.key.includes('-') ? 4 : 2)
+    if(r.key.includes('-')) assert.ok(series.some(row=>row.key===r.key.split('-')[0]))
     for (const [,min,max,value] of r.controls) assert.ok(min < max && value >= min && value <= max,r.key)
     const values=r.controls.map(c=>c[2])
     for (const en of [true,false]) {
