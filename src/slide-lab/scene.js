@@ -1,3 +1,4 @@
+import {advance} from './advanced.js'
 // All values in points. Geometry and object names are shared by the preview, prompt and native slides.
 export function scene(item,t,en=false){
  const {base,op,labels,theme}=item.lesson
@@ -22,7 +23,9 @@ export function scene(item,t,en=false){
  const w3=i=>[0,1,2].forEach(i)
  const inkOn=c=>parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11>156?dark:paper
  const ex=base==='chapter'
- if(ex){
+ if(item.lesson.sequence){
+   advance(base,t,en,{rect,add,txt,poly,dot,edge,photo,inkOn,bg,accent,pale,ink,paper,dark})
+ }else if(ex){
    const list=en?['Background','Methods','Results']:['研究背景','研究方法','研究结果']
    rect('active',45+t*290,70,282,88,accent)
    w3(i=>txt('chapter'+i,45+i*290,70,282,88,list[i],32,i===t?inkOn(accent):ink))

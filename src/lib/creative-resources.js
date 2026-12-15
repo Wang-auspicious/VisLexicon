@@ -19,8 +19,8 @@ export const RESOURCE_SECTIONS = {
   ppt: {
     channel: 'ppt', path: '#/ppt', code: '03 / PRESENTATION',
     titleZh: 'PPT 资源', titleEn: 'Presentation resources',
-    descriptionZh: '选一个细节，看翻页前后的变化，复制指令或下载三页小样。',
-    descriptionEn: 'Preview a transition, copy the instructions or download three editable slides.',
+    descriptionZh: '单页构图、版式骨架与平滑动效，附可编辑小样。',
+    descriptionEn: 'Layouts, structure and transitions with editable samples.',
     output: 'PPTX',
   },
   science: {

@@ -7,6 +7,7 @@ const pictures=[
  new URL('../process/media/source-1.webp',import.meta.url).href,
  new URL('../process/media/source-2.webp',import.meta.url).href,
  new URL('../process/media/source-3.webp',import.meta.url).href,
+ new URL('../process/media/source-4.webp',import.meta.url).href,
 ]
 async function getImage(index){
  const img=new Image()
@@ -42,6 +43,37 @@ function ObjectView({o,uid}){
   {o.text&&<text x={o.left?x:cx} y={cy} fill={o.ink} textAnchor={o.left?'start':'middle'} dy=".34em" fontSize={o.size} fontWeight={o.bold?700:400} fontFamily="Arial, Microsoft YaHei, sans-serif">{o.text}</text>}
  </g>
 }
+function guides(nodes,axis){
+ const side=axis==='x'?'w':'h',max=axis==='x'?960:540
+ const edges=nodes.flatMap(o=>[o[axis],o[axis]+o[side]]).filter(v=>v>14&&v<max-14)
+ const groups=[]
+ for(const edge of edges){
+   const current=groups.find(g=>Math.abs(edge-g.value)<7)
+   if(current)current.weight++
+   else groups.push({value:edge,weight:1})
+ }
+ return groups.sort((a,b)=>b.weight-a.weight).slice(0,5).map(g=>g.value)
+}
+function Layout({page,label,view}){
+ const id=useId().replace(/[^a-zA-Z0-9_-]/g,'')
+ const shapes=view==='structure',guiding=view==='alignment'
+ const nodes=page.nodes
+ return <svg className="slide-stage" viewBox="0 0 960 540" role="img" aria-label={label} style={{background:shapes?'#f2f1ed':page.bg}}>
+   {nodes.map((node,i)=>{
+     if(!shapes)return <ObjectView key={node.id} uid={id+'-node-'+i} o={node}/>
+     if(node.text){
+       const width=Math.min(node.w,[...node.text].reduce((a,ch)=>a+node.size*(ch.charCodeAt(0)>255?1:.59),0))
+       return <rect key={node.id} x={node.left?node.x:node.x+(node.w-width)/2} y={node.y+(node.h-node.size*.8)/2} width={width} height={node.size*.8} fill={node.size>=32?'#212123':'#686968'} stroke="#f2f1ed" strokeWidth="1"/>
+     }
+     const {src,fill,stroke,...s}=node
+     return <ObjectView key={node.id} uid={id+i} o={{...s,fill:src!=null?'#a5a6a5':fill?'#d2d0ca':null,stroke:src!=null?'#efede7':stroke?'#777574':null}}/>
+   })}
+   {guiding&&<g stroke="#fd4917" strokeWidth="2" strokeDasharray="8 5">
+     {guides(nodes,'x').map(x=><line key={'x'+x} x1={x} x2={x} y1="0" y2="540"/>)}
+     {guides(nodes,'y').map(y=><line key={'y'+y} x1="0" x2="960" y1={y} y2={y}/>)}
+   </g>}
+ </svg>
+}
 function Stage({pages,pos,label}){
  const uid=useId().replace(/[^a-zA-Z0-9_-]/g,'')
  const index=Math.min(1,Math.floor(pos)),u=pos-index
@@ -73,16 +105,19 @@ function usePlay(ms,start=0){
 }
 export function SlideCard({item,en,open}){
  const pages=useMemo(()=>pagesFor(item,en),[item,en])
- const {pos,play,seek}=usePlay(770,1)
+ const sheet=item.lesson.sheet
+ const still=item.lesson.base==='edgeflip'?0:1
+ const {pos,play,seek}=usePlay(770,still)
+ const hover=()=>{if(!sheet)play()}
  const [copied,setCopied]=useState('')
  const title=en?item.en:item.zh
- return <article className="rl-study rl-card slide-card" onMouseEnter={()=>play()} onMouseLeave={()=>seek(1)}>
-   <button className="slide-open" onClick={open} onFocus={()=>play()} onBlur={()=>seek(1)}>
-     <Stage pages={pages} pos={pos} label={title}/>
+ return <article className="rl-study rl-card slide-card" onMouseEnter={hover} onMouseLeave={()=>seek(still)}>
+   <button className="slide-open" onClick={open} onFocus={hover} onBlur={()=>seek(still)}>
+     {sheet?<Layout page={sheet} label={title}/>:<Stage pages={pages} pos={pos} label={title}/>}
      <h2>{title}</h2>
      <p>{en?item.de:item.dz}</p>
    </button>
-   <div className="slide-foot"><span>{en?item.groupEn:item.groupZh}</span>
+   <div className="slide-foot"><span>{sheet?(en?'Layout':'单页版式'):(en?'Morph':'平滑动效')}</span>
     <button onClick={async()=>{try{await navigator.clipboard.writeText(brief(item,en));setCopied(en?'Copied':'已复制')}catch{open()}}}>{copied||(en?'Copy prompt':'复制指令')}</button>
    </div>
  </article>
@@ -90,6 +125,8 @@ export function SlideCard({item,en,open}){
 export function SlideDetail({item,en,back}){
  const [ms,setMs]=useState(item.lesson.ms),[message,tell]=useState('')
  const {pos,seek,play,stop,playing}=usePlay(ms)
+ const [view,setView]=useState('finished')
+ const sheet=item.lesson.sheet
  const pages=useMemo(()=>pagesFor(item,en),[item,en])
  const prompt=useMemo(()=>brief(item,en,ms),[item,en,ms])
  const title=en?item.en:item.zh
@@ -112,7 +149,10 @@ export function SlideDetail({item,en,back}){
    <div className="rl-breadcrumb"><button onClick={back}>{say('← 返回列表','← Back')}</button>　{en?item.groupEn:item.groupZh}</div>
    <h2>{title}</h2><p>{en?item.de:item.dz+'。'}</p>
    <div className="slide-work"><div>
-    <div className="slide-player" tabIndex={0} onKeyDown={e=>{
+    {sheet?<><div className="slide-player"><Layout page={sheet} label={title} view={view}/></div>
+     <div className="layout-toggle">{[['finished','成品','Slide'],['structure','版式骨架','Structure'],['alignment','对齐线','Guides']].map(([key,zh,english])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{say(zh,english)}</button>)}</div>
+     <small>{view==='structure'?say('深色表示文字层级，中灰表示图片，浅灰表示图形。','Dark bars indicate type, medium grey marks images, light grey marks shapes.'):view==='alignment'?say('虚线标出主要对象边缘，不会写入下载的文件。','Dashed guides are for inspection only.'):say('查看骨架，可以先看比例和留白。','Inspect structure to compare scale and spacing.')}</small>
+    </>:<><div className="slide-player" tabIndex={0} onKeyDown={e=>{
       if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
     }}><Stage pages={pages} pos={pos} label={title}/></div>
     <div className="slide-play">
@@ -122,16 +162,18 @@ export function SlideDetail({item,en,back}){
      <button aria-label={say('下一步','Next step')} disabled={pos>=1.5} onClick={()=>step(1)}>→</button>
      <output>{Math.round(pos)+1} / 3</output>
     </div>
-    <div className="slide-frames">{pages.map((_,i)=><button key={i} aria-pressed={Math.round(pos)===i} onClick={()=>seek(i)}><Stage pages={pages} pos={i} label={title+' '+(i+1)}/></button>)}</div>
+    <div className="slide-frames">{pages.map((_,i)=><button key={i} aria-pressed={Math.round(pos)===i} onClick={()=>seek(i)}><Stage pages={pages} pos={i} label={title+' '+(i+1)}/></button>)}</div></>}
    </div>
    <div className="slide-tools">
-     <label>{say('每次平滑','Duration')}<input type="range" min="400" max="2400" step="100" value={ms} onChange={e=>{stop();tell('');setMs(+e.target.value)}}/><output>{(ms/1000).toFixed(1)} s</output></label>
-     <button className="slide-copy" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);tell(say('已复制三页对象和切换指令','Copied all three states'))}catch{instructions.current.open=true;tell(say('请在下方选中指令复制','Select the instructions below'))}}}>{say('复制给 Agent','Copy for agent')}</button>
-     <button className="slide-down" onClick={download}>{say('下载可编辑小样','Download editable slides')} ↓</button>
+     {!sheet&&<label>{say('每次平滑','Duration')}<input type="range" min="400" max="2400" step="100" value={ms} onChange={e=>{stop();tell('');setMs(+e.target.value)}}/><output>{(ms/1000).toFixed(1)} s</output></label>}
+     <button className="slide-copy" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);tell(sheet?say('已复制单页排版指令','Copied layout instructions'):say('已复制三页对象和切换指令','Copied all three states'))}catch{instructions.current.open=true;tell(say('请在下方选中指令复制','Select the instructions below'))}}}>{say('复制给 Agent','Copy for agent')}</button>
+     <button className="slide-down" onClick={download}>{sheet?say('下载可编辑单页','Download slide'):say('下载可编辑小样','Download editable slides')} ↓</button>
      <small role="status">{message}</small>
+     {sheet?<><h3>{say('为什么这样排','Layout notes')}</h3><p>{sheet.tip}。</p><p>{say('替换为自己的内容时先保留主次和留白。图表与表格使用独立形状和文本，数字为排版示例。','Preserve the hierarchy and spacing. Charts and tables are editable shapes and text with illustrative numbers.')}</p></>:<>
+     {item.lesson.tip&&<p>{item.lesson.tip}。</p>}
      <h3>{say('在演示文稿里复用','Reuse in PowerPoint')}</h3>
      <p>{say('把三页一起复制到演示文稿，保留源格式。按顺序替换文字和图片，保留选择窗格里的同名对象。','Copy all three slides with source formatting. Replace content without renaming matched objects.')}</p>
-     <p>{say('放映时单击或滚动翻页。第 2、3 页使用对象平滑，不支持时退为淡化。网页演示运动路径，实际节奏以放映为准。','Advance by click or wheel. Slides 2 and 3 use Morph with a Fade fallback. Browser timing is illustrative.')}</p>
+     <p>{say('放映时单击或滚动翻页。第 2、3 页使用对象平滑，不支持时退为淡化。网页演示运动路径，实际节奏以放映为准。','Advance by click or wheel. Slides 2 and 3 use Morph with a Fade fallback. Browser timing is illustrative.')}</p></>}
    </div></div>
    <details ref={instructions}><summary>{say('查看完整指令与坐标','View prompt and coordinates')}</summary><pre>{prompt}</pre></details>
  </article>

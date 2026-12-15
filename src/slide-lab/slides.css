@@ -32,3 +32,12 @@
 .slide-detail summary{cursor:pointer}
 .slide-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.7}
 @media(max-width:950px){.slide-work{grid-template-columns:minmax(0,1fr)}.slide-detail{padding-right:0}.slide-play{gap:6px}.slide-play button{padding:5px 10px}.slide-play{padding-right:42px}.slide-tools{padding-right:36px}}
+
+.slide-card .slide-open{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.slide-card .slide-open h2,.slide-card .slide-open p{text-align:left}
+.slide-card .slide-open svg{flex:none}
+.layout-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 10px}
+.layout-toggle button{font:inherit;font-size:14px;cursor:pointer;border-radius:30px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:none;color:inherit;padding:8px 16px}
+.layout-toggle button[aria-pressed=true]{background:#24211c;color:#fff}
+.slide-work small{font-size:13px;line-height:1.6}
+@media(max-width:750px){.layout-toggle button{padding:7px 12px}.slide-frames{padding-right:42px}}

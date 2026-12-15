@@ -39,7 +39,7 @@ function topicsFor(category, all, selectedTopic) {
 
 function introFor(category, section, en) {
   return {
-    ppt: en ? 'Preview a transition, copy the instructions or download three editable slides.' : '选一个细节，看翻页前后的变化，复制指令或下载三页小样。',
+    ppt: en ? 'Explore layouts and motion. Copy instructions or download editable slides.' : '看成品与版式骨架，拆解构图或预览翻页。每例可复制指令、下载可编辑文件。',
     graphics: en ? 'Try a photo, tune the effect and export the result or prompt.' : '用自己的照片试效果，调整参数，导出图片或复制提示词。',
     science: en ? 'Statistical plots and figure layouts with real examples, original code and documented limits.' : '统计图与多图排版，附真实示例、原始代码和适用边界。',
     image: en ? 'Start from the image and pull apart a reusable prompt for composition, light and material.' : '从画面出发，拆解可复用的构图、光线与材质提示。',
@@ -65,7 +65,9 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
   const section = RESOURCE_SECTIONS[category]
   const keyword = query.q || ''
   const [composing, setComposing] = useState(false)
-  const all = use(loadResourceEntries(category))
+  const inventory = use(loadResourceEntries(category))
+  const format = category === 'ppt' && ['layout','motion'].includes(query.format) ? query.format : ''
+  const all = useMemo(()=>format ? inventory.filter(r=>Boolean(r.lesson?.sheet)===(format==='layout')) : inventory,[inventory,format])
   const topics = topicsFor(category, all, query.topic)
   const topic = topics.some((entry) => entry.zh === query.topic) ? query.topic : '全部'
   const candidates = useMemo(() => all.filter(item => matchesResourceTopic(item, topic)), [all, topic])
@@ -83,7 +85,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
    * card (and every image node) at once, which made route changes and scrolling
    * compete with hundreds of layout/paint tasks. More cards are appended as
    * the user approaches the end, so the existing grid and ordering stay intact. */
-  const viewKey = `${category}|${topic}|${keyword}`
+  const viewKey = format + "|" + `${category}|${topic}|${keyword}`
   const [visibleState, setVisibleState] = useState({ key: '', count: RESOURCE_PAGE_SIZE })
   const visibleCount = visibleState.key === viewKey ? visibleState.count : RESOURCE_PAGE_SIZE
   const { items: renderedVisible, hasMore: hasLocalMore } = progressiveWindow(visible, visibleCount)
@@ -106,7 +108,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
   }, [viewKey, visible.length, visibleCount, hasMore, hasLocalMore, hasRemoteMore, jev.response?.refineToken, jev.loadingMore,jev.pageError,loadMore])
   const selected = all.find((item) => item.id === (query.id === 'ppt-tech-vec-chevron-chevron-077' ? 'slide-steps' : query.id === 'gfx-halftone-dot-screen-024' ? 'print-lab-press' : query.id))
   const navigate = (patch, replace = false) => {
-    const next = { q: keyword, topic, ...patch }
+    const next = { q: keyword, topic, ...(format ? { format } : {}), ...patch }
     if (Object.hasOwn(patch, 'q')) jev.updateQuery(next.q)
     const params = new URLSearchParams()
     Object.entries(next).forEach(([key, value]) => { if (value && value !== '全部') params.set(key, value) })
@@ -130,7 +132,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
       </nav>}
       <nav className="rl-topic-nav" aria-label={en ? 'Entry topics' : '作品分类'}>
         {topics.map((entry) => <button type="button" key={entry.zh} aria-pressed={topic === entry.zh} onClick={() => navigate({ topic: entry.zh })}>
-          <span>{en ? entry.en : entry.zh}</span>
+          <span>{category==='ppt' && entry.zh==='章节导航' ? (en?'Covers & navigation':'封面与导航') : en ? entry.en : entry.zh}</span>
           <small>{entry.zh === '全部' ? all.length : all.filter((item) => matchesResourceTopic(item, entry.zh)).length}</small>
         </button>)}
       </nav>
@@ -143,6 +145,10 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
           <h1>{en ? section.titleEn : section.titleZh}</h1>
           <p className="rl-intro">{introFor(category, section, en)}</p>
         </header>
+        {category==='ppt' && <div className="layout-toggle" role="group" aria-label={en?'Format':'查看方式'}>
+          {[['','全部','All'],['layout','单页版式','Layouts'],['motion','平滑动效','Motion']].map(([key,zh,label])=>
+           <button key={key} type="button" aria-pressed={format===key} onClick={()=>navigate({format:key,topic:'',page:'',q:''})}>{en?label:zh}</button>)}
+        </div>}
         <div className="rl-gallery-toolbar">
           <span role="status">{status}</span>
           <label className="rl-search">
