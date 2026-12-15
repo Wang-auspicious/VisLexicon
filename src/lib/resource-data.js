@@ -24,7 +24,10 @@ export function applyResourceChanges(archive, additions, withdrawn = []) {
 const loaders = {
   science: () => import('../data/resource-studies.json'),
   ppt: () => import('../data/presentation-resources.json'),
-  graphics: () => import('../data/graphics-effects.json'),
+  graphics: async () => {
+    const [archive, studio] = await Promise.all([import('../data/graphics-effects.json'), import('../process/catalog.js')])
+    return { default: studio.withStudio(archive.default) }
+  },
   design: () => withAdditions(import('../data/design-documents.json'), 'documents'),
   image: () => withAdditions(import('../data/image-prompts.json'), 'prompts'),
 }

@@ -1,3 +1,4 @@
+import { withStudio } from '../process/catalog.js'
 import original from '../data/creative-practices.json' with { type: 'json' }
 import expanded from '../data/resource-studies.json' with { type: 'json' }
 import designDocuments from '../data/design-documents.json' with { type: 'json' }
@@ -5,7 +6,7 @@ import presentationResources from '../data/presentation-resources.json' with { t
 import graphicsEffects from '../data/graphics-effects.json' with { type: 'json' }
 import { mergeResourceKits, RESOURCE_KITS } from './resource-kits.js'
 
-const imageEffects = graphicsEffects.map(item => ({ ...item,
+const imageEffects = withStudio(graphicsEffects).map(item => ({ ...item,
   zh: item.titleZh, en: item.titleEn, dz: item.descriptionZh, de: item.descriptionEn,
   kz: [item.topicZh, ...item.tags], kw: [item.topicEn, ...(item.tagsEn || [])],
 }))

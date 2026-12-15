@@ -1,0 +1,29 @@
+.fx{color:var(--ink,inherit);padding:0 28px 2rem 0}
+.fx .fx-work{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);gap:clamp(20px,3.5vw,64px);align-items:start}
+.fx .fx-left{position:sticky;top:86px;min-width:0}
+.fx fieldset{border:none;padding:0;min-width:0;margin:0}
+.fx .fx-canvas{display:grid;place-items:center;overflow:hidden;border-radius:14px;background:color-mix(in srgb,currentColor 5%,transparent);min-height:220px}
+.fx canvas{display:block;max-width:100%;max-height:62vh;height:auto;object-fit:contain}
+.fx .fx-row,.fx .fx-series>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0 7px}
+.fx .fx-row button,.fx .fx-pick,.fx .fx-series button,.fx .fx-word{position:relative;padding:8px 14px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:24px;background:none;color:inherit;line-height:1.3;font:inherit;font-size:14px;cursor:pointer}
+.fx button:disabled,.fx fieldset:disabled label{opacity:.55;cursor:default}
+.fx .fx-pick input{opacity:0;position:absolute;width:100%;height:100%;inset:0;cursor:pointer}
+.fx .fx-pick:focus-within,.fx .fx-sample[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+.fx .fx-row .fx-sample{padding:0;border:0;border-radius:6px}
+.fx .fx-sample img{width:37px;height:37px;display:block;border-radius:5px}
+.fx .fx-row .fx-compare{margin-left:auto}
+.fx .fx-settings{min-width:0}
+.fx .fx-settings h2{font-size:clamp(24px,2.6vw,38px);line-height:1.22;margin:0 0 12px;font-family:Georgia,"Songti SC",serif;letter-spacing:-.03em}
+.fx p{line-height:1.8;font-size:15px;margin:8px 0 12px;overflow-wrap:anywhere}
+.fx .fx-slider{display:grid;grid-template-columns: minmax(70px,auto) 1fr 58px;align-items:center;gap:11px;font-size:14px;margin:12px 0}
+.fx .fx-slider output{text-align:right;font-variant-numeric:tabular-nums}
+.fx .fx-slider input{width:100%;min-width:0;accent-color:currentColor;cursor:ew-resize}
+.fx .fx-word{width:100%;cursor:text;border-radius:8px}
+.fx .fx-row .fx-primary,.fx .fx-series button[aria-pressed=true]{background:#24221e;color:white}
+.fx .fx-row .fx-primary{flex:1;min-height:44px;font-weight:600}
+.fx button:hover,.fx summary:hover{opacity:.78}
+.fx details,.fx .fx-series{margin-top:20px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:14px 0 0}
+.fx summary,.fx legend{font-size:15px;font-weight:600;cursor:pointer}
+.fx small,.fx [role=status]{font-size:13px;opacity:.8;line-height:1.6}
+.fx .fx-series legend{padding-right:14px;cursor:default}
+@media(max-width:840px){.fx{padding-right:0}.fx .fx-work{grid-template-columns:1fr;gap:24px}.fx .fx-left{position:static}.fx .fx-row .fx-sample img{width:29px;height:29px}.fx .fx-row button,.fx .fx-pick{font-size:13px;padding:7px 10px}.fx canvas{max-height:46vh}.fx .fx-row{gap:7px}}

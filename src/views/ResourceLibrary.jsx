@@ -4,6 +4,7 @@ import { jevErrorMessage } from '../lib/jev-status.js'
 import { lazy, use, useEffect, useMemo, useRef, useState } from 'react'
 const DesignDocumentDetail = lazy(() => import('../components/DesignDocumentDetail.jsx'))
 const UsableResourceDetail = lazy(() => import('../components/UsableResourceDetail.jsx'))
+const Workshop = lazy(() => import('../process/Workshop.jsx'))
 const ImagePromptDetail = lazy(() => import('../components/resource-library/ImagePromptDetail.jsx'))
 const PracticeDetail = lazy(() => import('../components/resource-library/PracticeDetail.jsx'))
 import { KitDetail } from './ResourceKit.jsx'
@@ -37,7 +38,7 @@ function topicsFor(category, all, selectedTopic) {
 function introFor(category, section, en) {
   return {
     ppt: en ? 'Complete templates, original Skills, and presentation files ready to use.' : '完整模板、原始 Skill 与演示文件，找到就能取用。',
-    graphics: en ? 'Choose a real image example, then copy a prompt for an image editing model.' : '先看真实图片效果，再复制一段可用于图像编辑 AI 的提示词。',
+    graphics: en ? 'Try a photo, tune the effect and export the result or prompt.' : '用自己的照片试效果，调整参数，导出图片或复制提示词。',
     science: en ? 'Statistical plots and figure layouts with real examples, original code and documented limits.' : '统计图与多图排版，附真实示例、原始代码和适用边界。',
     image: en ? 'Start from the image and pull apart a reusable prompt for composition, light and material.' : '从画面出发，拆解可复用的构图、光线与材质提示。',
     design: en ? 'Original design specifications and Skills. Read, copy or download the complete Markdown.' : '来自原始项目与作者的设计规范和 Skill，完整 Markdown 可直接阅读、复制、下载。',
@@ -49,6 +50,7 @@ function DetailFor({ category, item, back }) {
   if (item.type === 'resource-kit') return <KitDetail key={item.id} item={item.kit} en={en} back={back} />
   if (category === 'design') return <DesignDocumentDetail key={item.id} item={item} back={back} />
   if (category === 'image') return <ImagePromptDetail key={item.id} item={item} back={back} />
+  if (category === 'graphics' && item.recipe) return <Workshop key={item.id} item={item} en={en} back={back}/>
   if (category === 'graphics' && item.resourceType === 'image-effect') return <ImagePromptDetail key={item.id} item={item} back={back} />
   if (['ppt', 'graphics'].includes(category)) return <UsableResourceDetail key={item.id} item={item} back={back} />
   return <PracticeDetail key={item.id} item={item} back={back} />
@@ -99,7 +101,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [viewKey, visible.length, visibleCount, hasMore, hasLocalMore, hasRemoteMore, jev.response?.refineToken, jev.loadingMore,jev.pageError,loadMore])
-  const selected = all.find((item) => item.id === query.id)
+  const selected = all.find((item) => item.id === (query.id === 'gfx-halftone-dot-screen-024' ? 'print-lab-press' : query.id))
   const navigate = (patch, replace = false) => {
     const next = { q: keyword, topic, ...patch }
     if (Object.hasOwn(patch, 'q')) jev.updateQuery(next.q)
