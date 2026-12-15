@@ -1,12 +1,23 @@
 import { mergeResourceKits, RESOURCE_KITS } from './resource-kits.js'
 import { hasHan, topicEnglish } from './localized-content.js'
 
+const additions = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
+  ? import.meta.glob('../curated-additions/{documents,prompts}.js') : {}
+
+async function withAdditions(original, name) {
+  const [archive, extra] = await Promise.all([original, additions['../curated-additions/' + name + '.js']?.()])
+  if (!extra) return archive
+  const ids = new Set(extra.default.map(item => item.id))
+  const prefix = extra.default.map(item => ({ ...item, collectionAddition: true }))
+  return { default: [...prefix, ...archive.default.filter(item => !ids.has(item.id))] }
+}
+
 const loaders = {
   science: () => import('../data/resource-studies.json'),
   ppt: () => import('../data/presentation-resources.json'),
   graphics: () => import('../data/graphics-effects.json'),
-  design: () => import('../data/design-documents.json'),
-  image: () => import('../data/image-prompts.json'),
+  design: () => withAdditions(import('../data/design-documents.json'), 'documents'),
+  image: () => withAdditions(import('../data/image-prompts.json'), 'prompts'),
 }
 const promises = new Map()
 export function loadResourceEntries(category) {

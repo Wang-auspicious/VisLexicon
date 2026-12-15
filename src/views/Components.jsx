@@ -1,3 +1,4 @@
+import { prioritizeComponents, extraComponents, originComponentPage, decorateComponentPage, matchExtraComponents } from '../lib/component-order.js'
 import Pagination from '../components/Pagination.jsx'
 import { memo, startTransition, useEffect, useRef, useState } from 'react'
 import { discoveryPageState } from '../lib/discovery-pagination.js'
@@ -45,7 +46,9 @@ export default function Components() {
   const jev=useDiscoverySearch({query:q,scope:'curation',filters:{kind:'website-component',source,type},composing,pageSize:24})
   const loadMore=jev.loadMore
   const currentSearch=jev.displayResponse?.query===q.trim()?jev.displayResponse:null
-  const pageState=discoveryPageState(requestedPage,currentSearch?.matchCount)
+  const matches = q.trim() ? matchExtraComponents(q, source, type) : []
+  const matchCount = matches.length + (currentSearch?.matchCount ?? 0)
+  const pageState = discoveryPageState(requestedPage, currentSearch ? matchCount : undefined)
   const page=q.trim()?pageState.page:requestedPage
   const pageNeedsClamp=Boolean(q.trim()&&currentSearch&&requestedPage!==page)
   useEffect(()=>{
@@ -57,11 +60,11 @@ export default function Components() {
     window.history.replaceState(window.history.state,'',route+(params.size?'?'+params:''))
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   },[pageNeedsClamp,page])
-  const searchUnits=jev.displayResponse?.units||[]
-  const result=q.trim()?{...view.result,allCount:view.result?.allCount||0,total:jev.displayResponse?.matchCount||0,page,pages:pageState.pages||1,units:searchUnits.slice((page-1)*24,page*24)}:view.result
-  const waitingPage=Boolean(q.trim()&&page>1&&searchUnits.length<=(page-1)*24&&(jev.displayResponse?.matchCount||0)>(page-1)*24)
+  const searchUnits = [...matches, ...(jev.displayResponse?.units || [])]
+  const result=q.trim()?{...view.result,allCount:view.result?.allCount||0,total:matchCount,page,pages:pageState.pages||1,units:searchUnits.slice((page-1)*24,page*24)}:view.result
+  const waitingPage=Boolean(q.trim()&&page>1&&searchUnits.length<=(page-1)*24&&(matchCount)>(page-1)*24)
   const status=waitingPage?'loading':q.trim()?(searchUnits.length||(jev.status==='ready'&&!(jev.response?.remainingCount>0))?'ready':jev.status==='error'?'error':'loading'):(view.key === requestKey ? view.status : 'loading')
-  useEffect(()=>{if(q.trim()&&page*24>searchUnits.length&&searchUnits.length<(jev.displayResponse?.matchCount||0)&&!jev.loadingMore&&!jev.pageError)loadMore()},[q,page,searchUnits.length,jev.displayResponse?.matchCount,jev.response?.refineToken,jev.loadingMore,jev.pageError,loadMore])
+  useEffect(()=>{if(q.trim()&&page*24>searchUnits.length&&searchUnits.length<(matchCount)&&!jev.loadingMore&&!jev.pageError)loadMore()},[q,page,searchUnits.length,matchCount,jev.response?.refineToken,jev.loadingMore,jev.pageError,loadMore])
   const [preview, setPreview] = useState(null)
   const heading = useRef(null)
   const update = (patch,replace=false) => {
@@ -73,8 +76,22 @@ export default function Components() {
   }
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/discovery/browse?' + new URLSearchParams({ source, type, q:'', page: String(browsePage) }), { signal: controller.signal })
-      .then(response => { if (!response.ok) throw Error('unavailable'); return response.json() })
+    const params = new URLSearchParams({ source, type, q:'', page:String(browsePage) })
+    const fetchPage = async query => {
+      const response = await fetch('/api/discovery/browse?' + query, { signal: controller.signal })
+      if (!response.ok) throw Error('unavailable')
+      return prioritizeComponents(await response.json(), query)
+    }
+    const load = async () => {
+      if (!extraComponents.length) return fetchPage(params)
+      const first = await fetchPage('page=1')
+      const target = originComponentPage(params, first)
+      const useFirst = target === null || (target === 1 && !source && !type)
+      const origin = new URLSearchParams(params)
+      origin.set('page', String(target))
+      return decorateComponentPage(useFirst ? first : await fetchPage(origin), params, first)
+    }
+    load()
       .then(data => { if (!controller.signal.aborted) { setView({ key: requestKey, result: data, status: 'ready' }) } })
       .catch(() => { if (!controller.signal.aborted) setView(old => ({ ...old, key: requestKey, status: 'error' })) })
     return () => controller.abort()
@@ -82,6 +99,8 @@ export default function Components() {
   useEffect(() => {
     if (!query.component || !/^[a-zA-Z0-9_.-]{1,180}$/.test(query.component)) return
     const controller = new AbortController()
+    const extra = extraComponents.find(row => row.id === query.component)
+    if (extra) { setPreview(extra); return }
     const detailUrl = `/data/component-code/items/${encodeURIComponent(query.component)}.json`
     readComponentDetail(detailUrl).then(item => {
       const title = item.title ?? item.name ?? item.id

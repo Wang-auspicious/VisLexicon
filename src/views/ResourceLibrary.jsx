@@ -70,7 +70,10 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
   const loadMore=jev.loadMore
   const localFallback=Boolean(keyword.trim()&&!jev.response)
   const localMatches=useMemo(()=>filterResources(candidates,{query:keyword}).filter(item=>matchesRequirements(keyword,item)),[candidates,keyword])
-  const visible = keyword.trim() ? (localFallback?localMatches:(jev.displayResponse?.units||[]).map(unit=>byId.get(unit.id)).filter(Boolean)) : candidates
+  const ranked = (jev.displayResponse?.units || []).map(unit => byId.get(unit.id)).filter(Boolean)
+  const visible = !keyword.trim() ? candidates : localFallback ? localMatches : [
+    ...localMatches.filter(item => item.collectionAddition && !ranked.includes(item)), ...ranked,
+  ]
   /* Keep the DOM small on large resource columns. The old list mounted every
    * card (and every image node) at once, which made route changes and scrolling
    * compete with hundreds of layout/paint tasks. More cards are appended as
