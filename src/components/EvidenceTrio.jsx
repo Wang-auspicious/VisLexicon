@@ -75,8 +75,12 @@ export default function EvidenceTrio({ pages, name, homepage }) {
       setHeroIndex(absoluteIndex)
       return
     }
-    start.call(document, () => {
+    const transition = start.call(document, () => {
       flushSync(() => setHeroIndex(absoluteIndex))
+    })
+    // 快速连点会取消前一个截图动画，主图状态仍由更新回调提交。
+    transition.ready.catch(error => {
+      if (!['AbortError', 'InvalidStateError'].includes(error.name)) throw error
     })
   }
 
@@ -95,7 +99,7 @@ export default function EvidenceTrio({ pages, name, homepage }) {
                 <button
                   type="button"
                   className="sd-ev-thumb"
-                  key={page.sourceUrl || page.role || absoluteIndex}
+                  key={page.role || absoluteIndex}
                   onClick={() => promote(absoluteIndex)}
                   aria-label={t('promoteShot').replace('{label}', label)}
                 >

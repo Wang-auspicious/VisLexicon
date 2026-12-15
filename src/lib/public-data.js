@@ -1,3 +1,4 @@
+import { siteSupplement } from './site-supplement.js'
 import {
   assertNoInternalKeys,
   assertPublicDetail,
@@ -58,6 +59,7 @@ export function createPublicDataClient({ fetcher = globalThis.fetch, basePath = 
     if (!releasePromise) {
       releasePromise = fetchJson(fetcher, urlFor(RELEASE_URL))
         .then(assertReleaseManifest)
+        .then(release => siteSupplement.extend(release))
         .catch((error) => {
           releasePromise = null
           throw error
@@ -73,7 +75,7 @@ export function createPublicDataClient({ fetcher = globalThis.fetch, basePath = 
         loadReleaseManifest({ reload }),
         fetchJson(fetcher, urlFor('/data/site-index.json')),
       ])
-        .then(([release, index]) => assertSameRelease(assertPublicIndex(index), release, 'site-index'))
+        .then(async ([release, index]) => assertSameRelease(assertPublicIndex(await siteSupplement.merge(release, index, 'entries')), release, 'site-index'))
         .catch((error) => {
           indexPromise = null
           throw error
@@ -86,7 +88,7 @@ export function createPublicDataClient({ fetcher = globalThis.fetch, basePath = 
     if (reload) cardsPromise = null
     if (!cardsPromise) cardsPromise = loadReleaseManifest({ reload }).then(async release => {
       const index = await fetchJson(fetcher, urlFor(release.endpoints.siteCards || release.endpoints.siteIndex))
-      return assertSameRelease(assertPublicIndex(index), release, 'site-cards')
+      return assertSameRelease(assertPublicIndex(await siteSupplement.merge(release, index, 'cards')), release, 'site-cards')
     }).catch(error => { cardsPromise = null; throw error })
     return cardsPromise
   }
@@ -97,7 +99,8 @@ export function createPublicDataClient({ fetcher = globalThis.fetch, basePath = 
     if (reload) detailPromises.delete(id)
     const fetchDetail = (requestSignal) => Promise.all([
         loadReleaseManifest({ reload }),
-        fetchJson(fetcher, urlFor(`/data/site/${encodeURIComponent(id)}.json`), { signal: requestSignal }),
+        loadReleaseManifest().then(async release => await siteSupplement.record(release, id, 'detail') ??
+          fetchJson(fetcher, urlFor(`/data/site/${encodeURIComponent(id)}.json`), { signal: requestSignal })),
       ]).then(([release, detail]) => {
         if (detail?.entryId !== id) throw missingRecordError(id)
         return assertSameRelease(assertPublicDetail(detail), release, `site/${id}`)
@@ -121,7 +124,8 @@ export function createPublicDataClient({ fetcher = globalThis.fetch, basePath = 
     if (reload) registryPromises.delete(id)
     const fetchRegistry = (requestSignal) => Promise.all([
         loadReleaseManifest({ reload }),
-        fetchJson(fetcher, urlFor(`/r/${encodeURIComponent(id)}.json`), { signal: requestSignal }),
+        loadReleaseManifest().then(async release => await siteSupplement.record(release, id, 'registry') ??
+          fetchJson(fetcher, urlFor(`/r/${encodeURIComponent(id)}.json`), { signal: requestSignal })),
       ]).then(([release, item]) => {
         if (item?.entryId !== id) throw missingRecordError(id)
         assertNoInternalKeys(item)
@@ -148,6 +152,11 @@ export function createPublicDataClient({ fetcher = globalThis.fetch, basePath = 
     if (reload) markdownPromises.delete(id)
     const fetchMarkdown = async (requestSignal) => {
       const release = await loadReleaseManifest({ reload })
+      const markdown = await siteSupplement.record(release, id, 'markdown')
+      if (markdown != null) {
+        if (!markdown.includes('#/site/' + id) || !markdown.includes(release.releaseId)) throw missingRecordError(id)
+        return markdown
+      }
       const url = urlFor(`/site/${encodeURIComponent(id)}.md`)
       let response
       try {

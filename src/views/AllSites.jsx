@@ -1,3 +1,4 @@
+import { siteSupplement } from '../lib/site-supplement.js'
 import { orderSiteResults } from '../lib/curated-order.js'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
 import { matchesRequirements } from '../lib/discovery-scopes.js'
@@ -124,7 +125,7 @@ export default function AllSites() {
    * 先筛后排完全一致，但敲键时只剩 O(n) 的筛选。 */
   const ordered = useMemo(() => {
     const sorted = sortSites(items, browse.sort)
-    return browse.sort === 'checked' ? orderSiteResults(sorted) : sorted
+    return browse.sort === 'checked' ? siteSupplement.promote(orderSiteResults(sorted)) : sorted
   }, [items, browse.sort])
   const candidates=useMemo(()=>filterSites(ordered,{selections:browse.selections}),[ordered,browse.selections])
   const allowedIds=useMemo(()=>candidates.map(item=>'site--'+item.entryId),[candidates])
@@ -132,8 +133,15 @@ export default function AllSites() {
   const jev=useDiscoverySearch({query:browse.q,scope:'curation',allowedIds,composing,pageSize:60})
   const loadMore=jev.loadMore
   const localFallback=Boolean(browse.q.trim()&&!jev.response)
-  const results=browse.q.trim()?(localFallback?filterSites(candidates,{q:browse.q}).filter(item=>matchesRequirements(browse.q,item)):(jev.displayResponse?.units||[]).map(unit=>byId.get(unit.id)).filter(Boolean)):candidates
-  const totalResults=browse.q.trim()&&!localFallback?jev.displayResponse?.matchCount||0:results.length
+  const extraMatches = useMemo(() => {
+    if (!browse.q.trim() || localFallback) return []
+    return filterSites(candidates.filter(siteSupplement.includes), { q: browse.q })
+      .filter(item => matchesRequirements(browse.q, item))
+  }, [browse.q, localFallback, candidates])
+  const results = !browse.q.trim() ? candidates : localFallback
+    ? filterSites(candidates, { q: browse.q }).filter(item => matchesRequirements(browse.q, item))
+    : extraMatches.concat((jev.displayResponse?.units || []).map(unit => byId.get(unit.id)).filter(item => item && !siteSupplement.includes(item)))
+  const totalResults = browse.q.trim() && !localFallback ? (jev.displayResponse?.matchCount || 0) + extraMatches.length : results.length
   const searchStatus=localFallback?(locale==='en'?`${results.length} local keyword matches · ${jev.error?'Jev is not connected':'Jev is checking…'}`:`本地关键词筛选 ${results.length} 条 · ${jev.error?'Jev 未连接':'Jev 正在判断…'}`):jev.statusText(locale==='en')
 
   useEffect(() => {
