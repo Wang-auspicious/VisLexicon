@@ -1,3 +1,4 @@
+import { collectionStage } from '../lib/component-collection.js'
 import { isScreenshotPreview } from '../lib/component-preview-state.js'
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -181,6 +182,16 @@ export default function ComponentCodeDetail({ unit, en, onClose, embedded = fals
   const shown = useDeferredValue(values), t = (zh, english) => en ? english : zh
   const frameState = useRef(null)
   const controls = useMemo(() => controlsOf(item), [item])
+  const stage = collectionStage(unit.id)
+  const [documentHtml, setDocumentHtml] = useState('')
+  useEffect(() => {
+    if (!stage) return
+    let active = true
+    stage().then(module => {
+      if (active) setDocumentHtml(module.default.document.html)
+    }).catch(() => { if (active) setPreviewError(true) })
+    return () => { active = false }
+  }, [stage])
   const previewUrl = previewOf(item), shot = isScreenshotPreview(item, unit, previewUrl)
   const rawLicense = typeof item.license === 'object' ? item.license : { spdx: item.license ?? item.source?.license, url: item.source?.licenseUrl }
   const license = shot ? {} : rawLicense ?? {}
@@ -279,7 +290,7 @@ export default function ComponentCodeDetail({ unit, en, onClose, embedded = fals
     <div className="dtl-shell" role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-label={title} tabIndex={-1} ref={shell} data-pull={mobilePull.pull && !mobilePull.sheeting ? '' : undefined} data-sheet={mobilePull.sheeting ? '' : undefined} style={mobilePull.pull ? { transform: `translateY(${mobilePull.pull.toFixed(1)}px)` } : undefined} {...mobilePull.bind}>
       <div className="dtl-block" data-tone="light" data-view={mode} ref={block}>
         <div className="dtl-stage" data-ready={ready ? 'true' : undefined}>
-          {previewUrl && <>{poster && <img className="dtl-poster" src={poster} alt=""/>}<iframe ref={iframe} title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" src={previewUrl} onLoad={() => { send('vislexicon:props', { values: shown }); send('vislexicon:theme', { theme: effectiveTheme }); send('vislexicon:sound', { enabled: sound }); send('vislexicon:view', { mode }) }}/></>}
+          {previewUrl && <>{!stage && poster && <img className="dtl-poster" src={poster} alt=""/>}<iframe ref={iframe} title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={stage ? documentHtml || undefined : undefined} src={stage ? undefined : previewUrl} onLoad={() => { send('vislexicon:props', { values: shown }); send('vislexicon:theme', { theme: effectiveTheme }); send('vislexicon:sound', { enabled: sound }); send('vislexicon:view', { mode }) }}/></>}
           {shot && frames[shotIndex]?.src && <img className="dtl-shot" src={frames[shotIndex].src} alt={title}/>}
           {previewError && <p className="dtl-error">{t('实时预览未能运行，当前保留实际预览图，可前往原站。', 'The live preview could not run. The actual poster remains available; open the original source.')}</p>}
         </div>

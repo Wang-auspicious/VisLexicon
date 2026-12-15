@@ -1,3 +1,4 @@
+import { collectionDetail, collectionStage } from './component-collection.js'
 // One request per detail, shared across deep links, React StrictMode and panels.
 // Bounded fulfilled entries avoid retaining a large imported catalogue in memory.
 export function createComponentDetailCache({ fetcher = (...args) => fetch(...args), maxEntries = 24, maxBytes = 8 * 1024 * 1024 } = {}) {
@@ -32,6 +33,7 @@ const packagedDetails = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
   ? import.meta.glob('../prepared-details/*.js') : {}
 export function readComponentDetail(url, options) {
   const id = /^\/data\/component-code\/items\/([a-z0-9_-]+)\.json$/.exec(url)?.[1]
+  if (id && collectionStage(id)) return collectionDetail(id)
   const load = id && packagedDetails['../prepared-details/' + id + '.js']
   return load ? load().then(mod => mod.default) : cache.read(url, options)
 }

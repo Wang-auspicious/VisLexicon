@@ -1,3 +1,4 @@
+import { collectionItems } from './component-collection.js'
 const supplements = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
   ? import.meta.glob('../curated-additions/components.js', { eager: true }) : {}
 const plan = supplements['../curated-additions/components.js']?.default
@@ -11,7 +12,7 @@ export function prioritizeComponents(data, query, order = plan) {
 
 const additions = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
   ? import.meta.glob('../curated-additions/extra-components.js', { eager: true }) : {}
-export const extraComponents = additions['../curated-additions/extra-components.js']?.default ?? []
+export const extraComponents = [...(additions['../curated-additions/extra-components.js']?.default ?? []), ...collectionItems]
 const sourceId = row => row.codeResource?.sourceId
 const typeId = row => row.componentType ?? 'interactive-data'
 
@@ -30,15 +31,28 @@ export function extraFilter(query, added = extraComponents) {
   return added.some(row => sourceId(row) === params.get('source') || typeId(row) === params.get('type'))
 }
 
-// Full supplemental pages follow page one. Only the remainder consumes tail space.
+// The first three supplemental pages feature interactive examples. Later
+// groups alternate with the archive so a single library never occupies a long run.
+function pagePlacement(page, first, added) {
+  const count = Math.floor(added.length / first.limit)
+  const lead = Math.min(count, 3)
+  if (page <= lead + 1) return { index:page - 2 }
+  const slots = first.pages - 2 + count - lead
+  if (page > slots + lead + 1) return { origin:page - count }
+  const offset = page - lead - 1
+  const before = Math.floor((offset - 1) * (count - lead) / slots)
+  const through = Math.floor(offset * (count - lead) / slots)
+  return before === through ? { origin:page - lead - before } : { index:lead + before }
+}
+
 export function originComponentPage(query, first, added = extraComponents) {
   const p = new URLSearchParams(query)
   const page = Math.max(1, Number(p.get('page')) || 1)
   if (!first || !added.length || p.get('q')) return page
   if (extraFilter(query, added)) return null
   if (p.get('source') || p.get('type') || page === 1) return page
-  const offset = Math.floor(added.length / first.limit)
-  return page <= offset + 1 || page > first.pages + offset ? null : page - offset
+  const { origin } = pagePlacement(page, first, added)
+  return origin && origin <= first.pages ? origin : null
 }
 
 function facets(added, idFor) {
@@ -86,10 +100,11 @@ export function decorateComponentPage(data, query, first, added = extraComponent
     rest[i] = head[position]
     head[position] = added[i]
   })
+  const { index } = pagePlacement(page, first, added)
   let units = data.units
   if (first.pages === 1) units = [...head, ...rest].slice((page - 1) * limit, page * limit)
   else if (page === 1) units = head
-  else if (page <= inserted + 1) units = rest.slice((page - 2) * limit, (page - 1) * limit)
+  else if (index != null) units = rest.slice(index * limit, (index + 1) * limit)
   else if (page === first.pages + inserted) units = units.concat(rest.slice(inserted * limit, inserted * limit + spare))
   else if (page > first.pages + inserted) units = rest.slice(inserted * limit + spare)
   return { ...result, page, pages, total, units }

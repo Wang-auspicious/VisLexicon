@@ -13,7 +13,7 @@ import { readComponentDetail } from '../lib/component-code-details.js'
 import '../styles/library-pages.css'
 import '../styles/components.css'
 
-const TYPE_ZH = { button: '按钮', 'button-group': '按钮组', card: '卡片', input: '输入框', checkbox: '复选框', radio: '单选框', select: '选择器', switch: '开关', toggle: '切换', badge: '徽标', alert: '提示', accordion: '折叠面板', avatar: '头像', breadcrumb: '面包屑', carousel: '轮播', dialog: '对话框', divider: '分隔线', drawer: '抽屉', dropdown: '下拉菜单', form: '表单', icon: '图标', link: '链接', list: '列表', menu: '菜单', modal: '模态框', navbar: '导航栏', navigation: '导航', pagination: '分页', popover: '浮层', progress: '进度条', slider: '滑块', spinner: '加载动效', table: '表格', tabs: '标签页', tooltip: '工具提示', typography: '排版', component: '组件', skeleton: '骨架屏', toast: '通知', separator: '分隔线', textarea: '文本域' }
+const TYPE_ZH = { 'html-control':'交互控件', 'css-motion':'CSS 动效', 'vector-symbol':'可调图标', button: '按钮', 'button-group': '按钮组', card: '卡片', input: '输入框', checkbox: '复选框', radio: '单选框', select: '选择器', switch: '开关', toggle: '切换', badge: '徽标', alert: '提示', accordion: '折叠面板', avatar: '头像', breadcrumb: '面包屑', carousel: '轮播', dialog: '对话框', divider: '分隔线', drawer: '抽屉', dropdown: '下拉菜单', form: '表单', icon: '图标', link: '链接', list: '列表', menu: '菜单', modal: '模态框', navbar: '导航栏', navigation: '导航', pagination: '分页', popover: '浮层', progress: '进度条', slider: '滑块', spinner: '加载动效', table: '表格', tabs: '标签页', tooltip: '工具提示', typography: '排版', component: '组件', skeleton: '骨架屏', toast: '通知', separator: '分隔线', textarea: '文本域' }
 const typeLabel = (id, en) => en ? id.replaceAll('-', ' ') : TYPE_ZH[id] || id.replaceAll('-', ' ')
 
 const GridCard = memo(function GridCard({ unit, en, query, priority, open }) {

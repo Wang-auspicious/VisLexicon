@@ -1,3 +1,4 @@
+import { collectionPoster } from '../lib/component-collection.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
 import { jevErrorMessage } from '../lib/jev-status.js'
@@ -63,6 +64,19 @@ function Offers({offers,en}) {
     {offer.scope&&!/^(free|免费)[.。\s]*$/iu.test(offer.scope)&&<p><ColorText text={en?englishText(offer.scopeEn, englishText(offer.scope, 'See the source for access details.')):(offer.scopeZh||offer.scope)}/></p>}
   </div>)}</div>
 }
+function PreviewImage({src, alt}) {
+  const [url,setUrl] = useState(null)
+  const local = src?.startsWith('collection:')
+  useEffect(() => {
+    if (!local) return
+    let active = true
+    collectionPoster(src.slice(11)).then(data => { if (active) setUrl(data) }).catch(() => { if (active) setUrl('') })
+    return () => { active = false }
+  }, [local, src])
+  if (local && !url) return url === '' ? <span>{alt}</span> : null
+  return <img src={local ? url : src} alt={alt} decoding="async" loading="eager"/>
+}
+
 export function DiscoveryCard({unit,en,pinned,toggle,isPinned,query,onPreview}) {
   const codeHref=`#/components?component=${encodeURIComponent(unit.codeResource?.id ?? unit.id)}`
   const ExcerptElement=onPreview?'button':'a'
@@ -72,7 +86,7 @@ export function DiscoveryCard({unit,en,pinned,toggle,isPinned,query,onPreview}) 
   const tags=unit.tags.filter(x=>en?/^[a-z\s-]+$/i.test(x):/\p{Script=Han}/u.test(x)).slice(0,3)
   const tagTone=tag=>['shape','material','color','motion'].some(axis=>unit.tagFacets?.[axis]?.includes(tag))?'style':'comp'
   return <article className="discovery-card">
-    {unit.previewUrl&&<div className="discovery-preview">{unit.previewKind==='image'?(onPreview?<button className="discovery-preview-button" onClick={onPreview} aria-label={`${en?'Enlarge preview':'放大预览'} · ${en?unit.nameEn:unit.nameZh}`}><img src={unit.previewUrl} alt={en?unit.nameEn:unit.nameZh} decoding="async" loading="eager"/></button>:<img src={unit.previewUrl} alt={en?unit.nameEn:unit.nameZh} decoding="async" loading="eager"/>):<iframe loading="lazy" sandbox="" src={unit.previewUrl} title={`${en?'Live preview':'实时预览'} · ${en?unit.nameEn:unit.nameZh}`}/>}</div>}
+    {unit.previewUrl&&<div className="discovery-preview">{unit.previewKind==='image'?(onPreview?<button className="discovery-preview-button" onClick={onPreview} aria-label={`${en?'Enlarge preview':'放大预览'} · ${en?unit.nameEn:unit.nameZh}`}><PreviewImage key={unit.previewUrl} src={unit.previewUrl} alt={en?unit.nameEn:unit.nameZh} decoding="async" loading="eager"/></button>:<PreviewImage key={unit.previewUrl} src={unit.previewUrl} alt={en?unit.nameEn:unit.nameZh} decoding="async" loading="eager"/>):<iframe loading="lazy" sandbox="" src={unit.previewUrl} title={`${en?'Live preview':'实时预览'} · ${en?unit.nameEn:unit.nameZh}`}/>}</div>}
     {!unit.previewUrl && unit.codeResource?.excerpt && <ExcerptElement type={onPreview?'button':undefined} href={onPreview?undefined:codeHref} className="discovery-code-excerpt discovery-preview" onClick={onPreview} aria-label={`${en?'View source':'查看源码'} · ${en?unit.nameEn:unit.nameZh}`}><pre><code>{unit.codeResource.excerpt}</code></pre></ExcerptElement>}
     <div className="discovery-card-body">
       {unit.matchStatus && <p className="discovery-notice">{unit.matchStatus==='confirmed'?(en?'Jev confirmed':'Jev 已确认'):(en?'Preliminary candidate · awaiting Jev review':'初筛候选 · 待 Jev 判断')}</p>}
