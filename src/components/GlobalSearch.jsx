@@ -48,7 +48,9 @@ export default function GlobalSearch() {
       import('../stages/manifests.js').then((mod) => mod.MANIFESTS),
       loadPublicSiteIndex().catch(() => null),
       import('../lib/creative-practices.js').then((mod) => mod.default),
-      import('../data/image-prompts.json').then((mod) => mod.default.map(item=>({...item,type:'prompt',category:'image',title:item.titleZh}))),
+      import('../lib/resource-data.js')
+        .then(({ loadResourceEntries }) => loadResourceEntries('image'))
+        .then(items => items.map(item => ({ ...item, title: item.titleZh }))),
       fetch('/api/discovery/index?scope=atlas').then(r=>r.ok?r.json():{units:[]}).catch(()=>({units:[]})),
     ]).then(([atlas, manifests, siteIndex, creativeResources, imagePrompts, atlasIndex]) => {
       const built=buildSearchIndex({ atlas, manifests, siteIndex })

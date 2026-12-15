@@ -7,9 +7,18 @@ const additions = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
 async function withAdditions(original, name) {
   const [archive, extra] = await Promise.all([original, additions['../curated-additions/' + name + '.js']?.()])
   if (!extra) return archive
-  const ids = new Set(extra.default.map(item => item.id))
-  const prefix = extra.default.map(item => ({ ...item, collectionAddition: true }))
-  return { default: [...prefix, ...archive.default.filter(item => !ids.has(item.id))] }
+  return { default: applyResourceChanges(archive.default, extra.default, extra.withdrawn) }
+}
+
+export function applyResourceChanges(archive, additions, withdrawn = []) {
+  const seen = new Set(withdrawn)
+  const rows = []
+  for (const item of additions) {
+    if (seen.has(item.id)) continue
+    seen.add(item.id)
+    rows.push({ ...item, collectionAddition: true })
+  }
+  return rows.concat(archive.filter(item => !seen.has(item.id)))
 }
 
 const loaders = {
