@@ -19,9 +19,9 @@ export const RESOURCE_SECTIONS = {
   ppt: {
     channel: 'ppt', path: '#/ppt', code: '03 / PRESENTATION',
     titleZh: 'PPT 资源', titleEn: 'Presentation resources',
-    descriptionZh: '完整模板、原始 Skill 与演示文件，找到就能取用。',
-    descriptionEn: 'Complete templates, original Skills, and presentation files ready to use.',
-    output: 'PPTX / HTML / PDF',
+    descriptionZh: '选一个细节，看翻页前后的变化，复制指令或下载三页小样。',
+    descriptionEn: 'Preview a transition, copy the instructions or download three editable slides.',
+    output: 'PPTX',
   },
   science: {
     channel: 'science', path: '#/science', code: '04 / SCIENTIFIC FIGURES',

@@ -2,11 +2,14 @@
 const includes = (item, pattern) => pattern.test([item.zh, item.en, ...(item.kz || [])].join(' '))
 export const USABLE_RESOURCE_TOPICS = {
   ppt: [
-    { zh: '完整作品', en: 'Complete decks', matches: item => item.resourceKind === 'deck' },
-    { zh: '完整 Skill', en: 'Complete Skills', matches: item => item.resourceKind === 'skill' },
-    { zh: '主题模板', en: 'Themes', matches: item => item.resourceKind === 'theme' },
-    { zh: '原始示例', en: 'Original examples', matches: item => item.resourceKind === 'example' },
-    { zh: '原始代码', en: 'Source code', matches: item => item.resourceKind === 'code' },
+    { zh: '章节导航', en: 'Navigation', matches: item => item.groupZh === '章节导航' },
+    { zh: '切换与显影', en: 'Reveals', matches: item => item.groupZh === '切换与显影' },
+    { zh: '局部放大', en: 'Magnification', matches: item => item.groupZh === '局部放大' },
+    { zh: '图表讲解', en: 'Charts', matches: item => item.groupZh === '图表讲解' },
+    { zh: '表格标注', en: 'Tables', matches: item => item.groupZh === '表格标注' },
+    { zh: '流程拆解', en: 'Diagrams', matches: item => item.groupZh === '流程拆解' },
+    { zh: '图片取景', en: 'Photo framing', matches: item => item.groupZh === '图片取景' },
+    { zh: '文字强调', en: 'Typography', matches: item => item.groupZh === '文字强调' },
   ],
   graphics: [
     { zh: '裁切与蒙版', en: 'Crop and mask', matches: item => includes(item, /裁切|蒙版|抠图|透明|剪贴|alpha|mask|crop|缩放|裁剪/iu) },

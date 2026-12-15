@@ -4,6 +4,8 @@ import { jevErrorMessage } from '../lib/jev-status.js'
 import { lazy, use, useEffect, useMemo, useRef, useState } from 'react'
 const DesignDocumentDetail = lazy(() => import('../components/DesignDocumentDetail.jsx'))
 const UsableResourceDetail = lazy(() => import('../components/UsableResourceDetail.jsx'))
+const SlideCard = lazy(() => import('../slide-lab/Slides.jsx').then(m => ({ default: m.SlideCard })))
+const SlideDetail = lazy(() => import('../slide-lab/Slides.jsx').then(m => ({ default: m.SlideDetail })))
 const Workshop = lazy(() => import('../process/Workshop.jsx'))
 const ImagePromptDetail = lazy(() => import('../components/resource-library/ImagePromptDetail.jsx'))
 const PracticeDetail = lazy(() => import('../components/resource-library/PracticeDetail.jsx'))
@@ -37,7 +39,7 @@ function topicsFor(category, all, selectedTopic) {
 
 function introFor(category, section, en) {
   return {
-    ppt: en ? 'Complete templates, original Skills, and presentation files ready to use.' : '完整模板、原始 Skill 与演示文件，找到就能取用。',
+    ppt: en ? 'Preview a transition, copy the instructions or download three editable slides.' : '选一个细节，看翻页前后的变化，复制指令或下载三页小样。',
     graphics: en ? 'Try a photo, tune the effect and export the result or prompt.' : '用自己的照片试效果，调整参数，导出图片或复制提示词。',
     science: en ? 'Statistical plots and figure layouts with real examples, original code and documented limits.' : '统计图与多图排版，附真实示例、原始代码和适用边界。',
     image: en ? 'Start from the image and pull apart a reusable prompt for composition, light and material.' : '从画面出发，拆解可复用的构图、光线与材质提示。',
@@ -52,7 +54,8 @@ function DetailFor({ category, item, back }) {
   if (category === 'image') return <ImagePromptDetail key={item.id} item={item} back={back} />
   if (category === 'graphics' && item.recipe) return <Workshop key={item.id} item={item} en={en} back={back}/>
   if (category === 'graphics' && item.resourceType === 'image-effect') return <ImagePromptDetail key={item.id} item={item} back={back} />
-  if (['ppt', 'graphics'].includes(category)) return <UsableResourceDetail key={item.id} item={item} back={back} />
+  if (category === 'ppt') return <SlideDetail key={item.id} item={item} en={en} back={back}/>
+  if (category === 'graphics') return <UsableResourceDetail key={item.id} item={item} back={back} />
   return <PracticeDetail key={item.id} item={item} back={back} />
 }
 
@@ -101,7 +104,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
     observer.observe(sentinel)
     return () => observer.disconnect()
   }, [viewKey, visible.length, visibleCount, hasMore, hasLocalMore, hasRemoteMore, jev.response?.refineToken, jev.loadingMore,jev.pageError,loadMore])
-  const selected = all.find((item) => item.id === (query.id === 'gfx-halftone-dot-screen-024' ? 'print-lab-press' : query.id))
+  const selected = all.find((item) => item.id === (query.id === 'ppt-tech-vec-chevron-chevron-077' ? 'slide-steps' : query.id === 'gfx-halftone-dot-screen-024' ? 'print-lab-press' : query.id))
   const navigate = (patch, replace = false) => {
     const next = { q: keyword, topic, ...patch }
     if (Object.hasOwn(patch, 'q')) jev.updateQuery(next.q)
@@ -149,7 +152,9 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
         </div>
         {query.id && <p role="status">{en ? 'That entry was not found. Pick another below.' : '未找到这个条目，请从下方重新选择。'}</p>}
         {visible.length
-          ? <div className="rl-gallery">{renderedVisible.map((item, i) => (isFileCard(item)
+          ? <div className="rl-gallery">{renderedVisible.map((item, i) => (category === 'ppt'
+                ? <SlideCard key={item.id} item={item} en={en} open={() => navigate({ id: item.id })}/>
+                : isFileCard(item)
             ? <DocumentCard key={item.id} item={item} en={en} onOpen={() => navigate({ id: item.id })} />
             : <StudyCard key={item.id} item={item} index={i} en={en} showSummary={['ppt', 'graphics'].includes(category)} onOpen={() => navigate({ id: item.id })} />))}</div>
           : keyword.trim() && (['idle','waiting','preparing','ranking'].includes(jev.status)||jev.response?.remainingCount>0) ? <p role="status">{status}</p> : <EmptyState hasEntries={all.length > 0} en={en} allPath={section.path} />}
