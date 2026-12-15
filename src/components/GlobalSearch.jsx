@@ -28,7 +28,9 @@ export default function GlobalSearch() {
   const [keyword, setKeyword] = useState('')
   const [active, setActive] = useState(0)
   const [index, setIndex] = useState(null)
-  const [resources, setResources] = useState([])
+  const [otherResources, setResources] = useState([])
+  const [imagePrompts, setImagePrompts] = useState([])
+  const resources = useMemo(() => [...imagePrompts, ...otherResources], [imagePrompts, otherResources])
   const [componentResponse,setComponentResponse]=useState(null)
   const [searchSource,setSearchSource]=useState(null)
   const [searchRevision,setSearchRevision]=useState(0)
@@ -43,20 +45,21 @@ export default function GlobalSearch() {
   const ensureIndex = useCallback(() => {
     if (loadState !== 'idle') return
     setLoadState('loading')
+    import('../lib/resource-data.js')
+        .then(({ loadResourceEntries }) => loadResourceEntries('image'))
+        .then(items => items.map(item => ({ ...item, title: item.titleZh })))
+      .then(setImagePrompts).catch(() => setImagePrompts([]))
     Promise.all([
       import('../data/visual-atlas.json').then((mod) => mod.default),
       import('../stages/manifests.js').then((mod) => mod.MANIFESTS),
       loadPublicSiteIndex().catch(() => null),
       import('../lib/creative-practices.js').then((mod) => mod.default),
-      import('../lib/resource-data.js')
-        .then(({ loadResourceEntries }) => loadResourceEntries('image'))
-        .then(items => items.map(item => ({ ...item, title: item.titleZh }))),
       fetch('/api/discovery/index?scope=atlas').then(r=>r.ok?r.json():{units:[]}).catch(()=>({units:[]})),
-    ]).then(([atlas, manifests, siteIndex, creativeResources, imagePrompts, atlasIndex]) => {
+    ]).then(([atlas, manifests, siteIndex, creativeResources, atlasIndex]) => {
       const built=buildSearchIndex({ atlas, manifests, siteIndex })
       built.terms.push(...atlasIndex.units.filter(unit=>unit.kind==='atlas-term').map(unit=>({id:unit.id,kind:'term',stageTitleZh:'图鉴演示',termZh:unit.nameZh,termEn:unit.nameEn,definitionZh:unit.descriptionZh,aliases:unit.tags,targetHref:unit.detailUrl,text:[unit.nameZh,unit.nameEn,unit.descriptionZh].join(' ').toLowerCase()})))
       setIndex(built)
-      setResources([...creativeResources,...imagePrompts])
+      setResources(creativeResources)
       setLoadState('ready')
     }).catch(() => setLoadState('error'))
   }, [loadState])
