@@ -31,10 +31,24 @@ test('rights words query verified offers independently of title wording', () => 
   assert.equal(filterResources(graphics, {category:'ppt',query:'PSD'}).length, 0)
 })
 
-test('topic navigation remains short while covering every resource', () => {
-  for (const [category, rows] of [['ppt',ppt],['graphics',graphics]]) {
-    assert.ok(USABLE_RESOURCE_TOPICS[category].length <= 6)
-    for (const row of rows) assert.ok(USABLE_RESOURCE_TOPICS[category].some(topic => matchesResourceTopic(row, topic.zh)), row.id)
+test('each published example belongs to a single visible topic', async () => {
+  const { loadResourceEntries } = await import('../src/lib/resource-data.js')
+  for (const category of ['ppt','graphics']) {
+    const all = await loadResourceEntries(category)
+    const topics = category === 'ppt'
+      ? USABLE_RESOURCE_TOPICS.ppt.map(t => t.zh)
+      : [...new Set(all.map(r => r.topicZh))]
+    assert.ok(all.length > 0)
+    if(category === 'ppt') assert.equal(topics.length, 8)
+    assert.equal(topics.length,new Set(topics).size)
+    assert.ok(topics.every(Boolean))
+    const counts = new Map()
+    for (const row of all) {
+      const active = topics.filter(topic => matchesResourceTopic(row,topic))
+      assert.deepEqual(active,[category==='ppt'?row.groupZh:row.topicZh],row.id)
+      counts.set(active[0],1+(counts.get(active[0])||0))
+    }
+    assert.equal([...counts.values()].reduce((n,v)=>n+v,0),all.length)
   }
 })
 

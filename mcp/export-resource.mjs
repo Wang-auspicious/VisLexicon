@@ -86,45 +86,102 @@ function settings(r,options={}){
   return {id:r.key,values:controls,text:String(options.text??'FORMA'),phase}
 }
 
-async function renderPhoto(item,source,edit) {
-  const settingsList=edit?.steps || [{id:item.id,...(edit||{})}]
+async function localPhoto(filename) {
+  const ext=path.extname(filename).toLowerCase()
+  if (!['.jpg','.jpeg','.png','.webp'].includes(ext)) throw Error('Use a JPEG, PNG or WebP image')
+  const image=await readFile(filename)
+  if (image.length>30*1024*1024) throw Error('Use photos under 30 MB each')
+  return 'data:image/'+(ext==='.jpg'?'jpeg':ext.slice(1))+';base64,'+image.toString('base64')
+}
+
+async function renderPhoto(item,source,edit,more) {
+  const settingsList=Array.isArray(edit)?edit:edit?.steps || [{...edit,id:item.id}]
   if(!Array.isArray(settingsList)||!settingsList.length||settingsList.length>10)throw Error('Use 1–10 image operations')
   const steps=[]
   for(const step of settingsList){
     const r=(await findResource(step.id,'graphics')).recipe
     if(!r)throw Error('This resource is instructions only. Pick an interactive entry for rendering.')
-    steps.push(settings(r,step))
+    const capacity=r.more?.length || 0
+    if(capacity && (!more.length||more.length>capacity))throw Error('Supply 1–'+capacity+' additional photos after the settings file or -')
+    steps.push({...settings(r,step),motion:r.motion,capacity})
   }
+  if(more.length&&!steps.some(step=>step.capacity))throw Error('This operation uses just one photo')
+  const motion=steps.some(step=>step.motion)
+  const seconds=edit?.seconds ?? 4
+  if(motion && (!Number.isInteger(seconds)||seconds<2||seconds>8))throw Error('Use a whole duration from 2 to 8 seconds')
   const renderer=await contents('process/render.js')
-  const ext=path.extname(source).toLowerCase()
-  if(!['.jpg','.jpeg','.png','.webp'].includes(ext))throw Error('Use a JPEG, PNG or WebP image')
-  const input=await readFile(source)
-  const files={'steps.json':json(settingsList),'render.mjs':renderer}
+  const files={'steps.json':json({steps:steps.map((step,i)=>({
+    id:settingsList[i].id,values:step.values,text:step.text,phase:step.phase,
+  })),...(motion?{seconds}:{})}),'render.mjs':renderer}
+  const inputs=await Promise.all([source,...more].map(localPhoto))
+  if(motion)files['video.mjs']=await contents('process/video.js')
   return withBrowser(async page=>{
+    // WebCodecs needs a secure context. Fulfil the one document in memory.
+    if(motion) {
+      await page.route('https://render.invalid/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Local render</title>'}))
+      await page.goto('https://render.invalid/')
+      await page.addScriptTag({content:'globalThis.makeLoop=(()=>{'+files['video.mjs'].replace('export async function encodeLoop','async function encodeLoop')+'\nreturn encodeLoop})()'})
+    }
     await page.addScriptTag({content:renderer.replace('export function render','function render')})
-    const list=await page.evaluate(async ({b,steps,ext})=>{
-      const img=new Image()
-      img.src='data:image/'+(ext==='.jpg'?'jpeg':ext.slice(1))+';base64,'+b
-      await img.decode()
-      if(img.naturalWidth*img.naturalHeight>24000000)throw Error('Use an input smaller than 24 megapixels')
-      const made=[]
-      let layer=img
-      for(const step of steps){
-        const canvas=document.createElement('canvas')
-        canvas.width=img.naturalWidth;canvas.height=img.naturalHeight
-        const {values:v,text,id,phase}=step
-        globalThis.render(canvas,layer,id,v[0],v[1],text,phase,v.slice(2))
-        made.push(canvas.toDataURL().split(',')[1])
-        layer=canvas
+    const {list,film}=await page.evaluate(async ({inputs,steps,seconds,motion})=>{
+      const images=[]
+      let area=0
+      for(const uri of inputs){
+        const img=new Image()
+        img.src=uri
+        await img.decode()
+        const pixels=img.naturalWidth*img.naturalHeight
+        area+=pixels
+        if(pixels>24000000||area>75000000)throw Error('Use at most 24 megapixels per photo and 75 megapixels total')
+        images.push(img)
       }
-      return made
-    },{b:input.toString('base64'),steps,ext})
+      const [first,...other]=images
+      const canvases=scale=>steps.map(()=>{
+        const c=document.createElement('canvas')
+        c.width=Math.max(1,Math.round(first.naturalWidth*scale))
+        c.height=Math.max(1,Math.round(first.naturalHeight*scale))
+        return c
+      })
+      const apply=(canvas,previous,step,phase)=>{
+        const {values:v,text,id}=step
+        globalThis.render(canvas,previous,id,v[0],v[1],text,phase,v.slice(2),other)
+      }
+      const list=[]
+      // Keep only the previous pass and current pass at source resolution.
+      let layer=first
+      for(const step of steps){
+        const c=document.createElement('canvas')
+        c.width=first.naturalWidth
+        c.height=first.naturalHeight
+        apply(c,layer,step,step.phase)
+        list.push(c.toDataURL().split(',')[1])
+        if(layer!==first)layer.width=0
+        layer=c
+      }
+      if(!motion)return {list}
+      layer.width=0
+      const slides=canvases(Math.min(1,1280/Math.max(first.width,first.height)))
+      const from=steps.findIndex(step=>step.motion)
+      const draw=(k,phase)=>apply(slides[k],k?slides[k-1]:first,steps[k],phase)
+      for(let k=0;k<from;k++)draw(k,steps[k].phase)
+      const movie=await globalThis.makeLoop(slides.at(-1),seconds,t=>{
+        for(let k=from;k<steps.length;k++)draw(k,steps[k].motion?t:steps[k].phase)
+      },new AbortController().signal,()=>{})
+      const film=await new Promise((ok,fail)=>{
+        const reader=new FileReader()
+        reader.onload=()=>ok(reader.result.split(',')[1])
+        reader.onerror=()=>fail(reader.error)
+        reader.readAsDataURL(movie)
+      })
+      return {list,film}
+    },{inputs,steps,motion,seconds})
     list.forEach((data,index)=>{files['step-'+String(index+1).padStart(2,'0')+'.png']=Buffer.from(data,'base64')})
+    if(film)files['loop.webm']=Buffer.from(film,'base64')
     return files
   })
 }
 
-export async function exportResource(id,folder,{edit,photo}={}) {
+export async function exportResource(id,folder,{edit,photo,more=[]}={}) {
   if(!id || !folder)throw Error('Expected an ID and an empty output directory')
   const destination=path.resolve(folder)
   if(existsSync(destination)&&(await readdir(destination)).length)throw Error('Use an empty output directory')
@@ -137,11 +194,12 @@ export async function exportResource(id,folder,{edit,photo}={}) {
   if(detail.usage)files['usage.txt']=detail.usage
   if(photo){
     if(item.category!=='graphics'||!item.recipe)throw Error('Choose an interactive image operation')
-    Object.assign(files,await renderPhoto(item,photo,settingsFile))
+    Object.assign(files,await renderPhoto(item,photo,settingsFile,more))
   }else if(item.category==='science')Object.assign(files,await exportChart(item,settingsFile))
   else if(item.category==='ppt')Object.assign(files,await exportSlide(item,settingsFile,edit?path.join(path.dirname(edit),'images'):null))
   else if(item.recipe){
     files['render.mjs']=await contents('process/render.js')
+    if(item.recipe.motion)files['video.mjs']=await contents('process/video.js')
     files['editable.json']=json({...settings(item.recipe,settingsFile || {}),id:item.id})
   }
   await mkdir(destination,{recursive:true})

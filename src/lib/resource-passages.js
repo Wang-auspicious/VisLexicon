@@ -1,7 +1,12 @@
-import { loadResourceEntries } from './resource-data.js'
+import { loadResourceEntries, invalidateImagePrompts } from './resource-data.js'
 import { normalize } from './resource-query.js'
 
 const pending = new Map()
+export function invalidateImagePassages() {
+  invalidateImagePrompts()
+  pending.delete('image')
+}
+
 const readers = {
   design: () => import('virtual:taste-passages/design'),
   image: () => import('virtual:taste-passages/image'),

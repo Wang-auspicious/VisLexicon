@@ -1,8 +1,9 @@
+import { statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
-import { rankResources, describeResource } from '../src/lib/resource-search.js'
+import { rankResources, describeResource, distinctPreviews, resourceFamily } from '../src/lib/resource-search.js'
 
 export const libraryRoot = process.env.TASTE_LIBRARY_ROOT
   ? path.resolve(process.env.TASTE_LIBRARY_ROOT) : fileURLToPath(new URL('..', import.meta.url))
@@ -12,7 +13,7 @@ const categories = Object.keys(paths)
 const channels = { dataviz:'science', charts:'science', chart:'science', ps:'graphics', ae:'graphics', skill:'design', slides:'ppt', prompts:'image' }
 const scopeOf = c => ['design','image'].includes(c) ? 'skills' : c
 export const libraryFile = name => pathToFileURL(path.resolve(libraryRoot, name)).href
-const { loadSearchableEntries } = await import(libraryFile('src/lib/resource-passages.js'))
+const { loadSearchableEntries, invalidateImagePassages } = await import(libraryFile('src/lib/resource-passages.js'))
 
 const pending = new Map()
 const projected = new WeakMap()
@@ -24,11 +25,36 @@ function sectionKeys(input) {
   if (!categories.includes(name)) throw Error('Invalid resource collection')
   return [name]
 }
+// The local service is long lived. A publication atomically replaces its JSON
+// file. The next image or mixed request must use the same text as a fresh CLI.
+const imageFiles = [
+  'src/curated-additions/prompt-revisions.json','src/curated-additions/prompts.js',
+  'public/data/image-prompts-index.json','src/data/image-prompts.json',
+].map(file=>path.join(libraryRoot,file))
+let imageVersion
+function checkPromptPublication() {
+  const version = imageFiles.map(file => {
+    const info = statSync(file, { throwIfNoEntry:false, bigint:true })
+    return info ? [info.ino, info.mtimeNs, info.size].join('/') : '-'
+  }).join('|')
+  if (imageVersion !== undefined && imageVersion !== version) {
+    invalidateImagePassages()
+    imageRecords = undefined
+    for (const key of pending.keys()) if (key.split(',').includes('image')) pending.delete(key)
+  }
+  imageVersion = version
+}
 async function entries(section) {
   const keys = sectionKeys(section)
+  if (keys.includes('image')) checkPromptPublication()
   const cacheKey = keys.join(',')
-  if (!pending.has(cacheKey)) pending.set(cacheKey,
-    Promise.all(keys.map(loadSearchableEntries)).then(sets => sets.flat()).catch(e => { pending.delete(cacheKey); throw e }))
+  if (!pending.has(cacheKey)) {
+    const job = Promise.all(keys.map(loadSearchableEntries)).then(sets => sets.flat()).catch(error => {
+      if (pending.get(cacheKey) === job) pending.delete(cacheKey)
+      throw error
+    })
+    pending.set(cacheKey,job)
+  }
   return pending.get(cacheKey)
 }
 
@@ -60,14 +86,11 @@ export async function libraryMap() {
   return out
 }
 
-function variantFamily(r) {
-  return r.lesson?.base || r.recipe?.key?.split('-')[0] || r.id
-}
 function choose(rows, count, varied) {
   if(!varied) return rows.slice(0, count)
   const used = new Set(), kept = [], later = []
   for (const hit of rows) {
-    const key = hit.unit.category + '/' + variantFamily(hit.unit)
+    const key = resourceFamily(hit.unit)
     if (used.has(key)) later.push(hit)
     else { used.add(key); kept.push(hit) }
     if (kept.length === count) break
@@ -103,9 +126,10 @@ export async function searchLibrary({scope='all',query='',queries=[],limit=8,for
     }
   }
   const ranked = !requested.length ? items.map(unit=>({unit,score:0,matched:[]})) : [...best.values()].sort((a,b)=>b.score-a.score)
-  const matches=choose(ranked,Math.min(Math.max(Math.floor(+limit)||8,1),60),diverse)
+  const results = requested.length > 1 ? distinctPreviews(ranked) : ranked
+  const matches=choose(results,Math.min(Math.max(Math.floor(+limit)||8,1),60),diverse)
   return {
-    scope:key, total:all.length, eligible:items.length, matched:ranked.length,
+    scope:key, total:all.length, eligible:items.length, matched:results.length,
     items:matches.map(({unit,score,matched})=>({...resourceLabel(unit),terms:matched,score:Number(score.toFixed(4))})),
   }
 }
@@ -186,7 +210,11 @@ export async function resourceDetail({id,scope='all',locale='zh',includeCode=tru
     r.fields=Array.isArray(item.data)?item.data.length:undefined
   }else{
     r.prompt=locale==='en'?item.agentPromptEn||item.promptEn||item.agentPromptZh:item.agentPromptZh||item.prompt
-    if(item.recipe)r.controls=item.recipe.controls.map(([name,min,max,value,unit,en])=>({name,en,min,max,value,unit}))
+    if(item.recipe){
+      r.controls=item.recipe.controls.map(([name,min,max,value,unit,en])=>({name,en,min,max,value,unit}))
+      r.inputs={minimum:item.recipe.more ? 2 : 1,maximum:1+(item.recipe.more?.length || 0),text:Boolean(item.recipe.letter)}
+      if(item.recipe.motion)r.video={format:'WebM',fps:24,seconds:[2,8]}
+    }
     if(item.lesson)r.slides=item.lesson.sheet?1:3
   }
   return r

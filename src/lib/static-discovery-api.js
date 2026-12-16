@@ -1,3 +1,4 @@
+import { withPublishedSites } from './site-search-publication.js'
 import {currentIndex,currentScopes} from './edition-index.js'
 import { guardLegacyScreenshot } from './component-preview-state.js'
 // Production builds have no Node server. This answers /api/discovery/* in the
@@ -30,7 +31,8 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
     if (index.unitParts) index.units = (await Promise.all(index.unitParts.map((file) => json(`${base}/${file}`)))).flatMap((part) => part.units)
     index.units = index.units.map(guardLegacyScreenshot)
     if (index.slimUnits) for (const unit of index.units) slimIds.add(unit.id)
-    return scope==='all' ? currentIndex(scope,'',index) : index
+    const extended = await withPublishedSites(index)
+    return scope === 'all' ? currentIndex(scope, '', extended) : extended
   }
   const cards = new Map()
   const hydrate = (list) => Promise.all(list.map(async (card) => {

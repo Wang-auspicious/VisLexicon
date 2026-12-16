@@ -1,3 +1,4 @@
+import { extendSiteSearch } from '../src/lib/site-search-publication.js'
 import {currentScopes} from '../src/lib/discovery-resource-ids.js'
 import { guardLegacyScreenshot } from '../src/lib/component-preview-state.js'
 import fs from 'node:fs/promises'
@@ -15,7 +16,7 @@ export async function discoveryDataFile(root, name) {
 }
 export async function discoveryIndexFiles(root, scope) {
   if (!Object.hasOwn(DISCOVERY_SCOPES, scope)) throw Error('INVALID_SCOPE')
-  return [path.join(root, `public/data/discovery/scopes/${scope}.json`), await discoveryDataFile(root, 'index.json'), await discoveryDataFile(root, 'relations.json'), ...(scope === 'atlas' ? await atlasSearchFiles(root) : []), ...(scope === 'curation' ? [await componentCodeIndexFile(root)] : [])]
+  return [path.join(root, `public/data/discovery/scopes/${scope}.json`), await discoveryDataFile(root, 'index.json'), await discoveryDataFile(root, 'relations.json'), ...(scope === 'atlas' ? await atlasSearchFiles(root) : []), ...(scope === 'curation' ? [await componentCodeIndexFile(root),path.join(root, 'src/site-supplement/discovery.json')] : [])]
 }
 export async function loadDiscoveryIndex(root,scope,theme='') {
   if(currentScopes.includes(scope)||scope==='all'){
@@ -29,7 +30,14 @@ export async function loadDiscoveryIndex(root,scope,theme='') {
   if(!Object.hasOwn(DISCOVERY_SCOPES,scope))throw new Error('INVALID_SCOPE')
   const read=p=>fs.readFile(path.join(root,p),'utf8').then(JSON.parse)
   const readPrivate=async name=>JSON.parse(await fs.readFile(await discoveryDataFile(root,name),'utf8'))
-  const [base,captures,relations]=await Promise.all([read(`public/data/discovery/scopes/${scope}.json`),readPrivate('index.json'),readPrivate('relations.json').catch(error=>{if(error.code==='ENOENT')return {relations:[]};throw error})])
+  const [initial,captures,relations]=await Promise.all([read(`public/data/discovery/scopes/${scope}.json`),readPrivate('index.json'),readPrivate('relations.json').catch(error=>{if(error.code==='ENOENT')return {relations:[]};throw error})])
+  const sitePublication = scope === 'curation'
+    ? await read('src/site-supplement/discovery.json').catch(error => {
+        if (error.code === 'ENOENT') return null
+        throw error
+      })
+    : null
+  const base = extendSiteSearch(initial, sitePublication)
   if(relations.revision || relations.relations?.length)verifyPublicRelations(root)
   const relatedSites=new Map()
   for(const relation of relations.relations||[]){

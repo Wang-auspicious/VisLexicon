@@ -1,3 +1,4 @@
+import { sitePathAliases } from './site-search-publication.js'
 /* ============ 跨语料搜索索引（方案 §3.6） ============
  * 全站只有一个搜索框，跨两份语料，结果分两组。纯前端、无网络、无 LLM：
  * 索引在客户端一次性构建，之后只做子串匹配。
@@ -101,11 +102,15 @@ export function buildSiteIndex(siteIndex) {
       id: item?.entryId ?? '',
       name: asText(item?.name),
       domain: asText(item?.domain),
+      homepage: asText(item?.homepage),
       takeawayZh: item?.takeawayZh ?? null,
       descriptionZh: item?.descriptionZh ?? null,
       text: haystack([
         item?.name,
         item?.domain,
+        item?.entryId,
+        item?.homepage,
+        ...sitePathAliases(item?.homepage, item?.name),
         item?.descriptionZh,
         item?.takeawayZh,
         ...facetValues,
@@ -125,6 +130,7 @@ export function buildSearchIndex({ atlas, manifests, siteIndex } = {}) {
 
 /* 命中位置越靠前、字段越「像名字」，排得越前。这里只有排序权重，没有统计量。 */
 function scoreOf(record, keyword) {
+  if (record.kind === 'site' && (normalize(record.homepage) === keyword || normalize(record.id) === keyword)) return 10000
   const names = record.kind === 'term'
     ? [record.termEn, record.termZh, record.termZhFix, ...record.aliases]
     : [record.name, record.domain]

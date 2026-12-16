@@ -1,3 +1,5 @@
+import { withResourceTerms } from './resource-terms.js'
+import { promptRevisions, revisePrompts, localImageCatalogue } from './prompt-revisions.js'
 import { mergeResourceKits, RESOURCE_KITS } from './resource-kits.js'
 import { hasHan, topicEnglish } from './localized-content.js'
 
@@ -29,11 +31,21 @@ const loaders = {
     return { default: studio.withStudio(archive.default) }
   },
   design: () => withAdditions(import('../data/design-documents.json', {with:{type:'json'}}), 'documents'),
-  image: () => withAdditions(import('../data/image-prompts.json', {with:{type:'json'}}), 'prompts'),
+  image: async () => {
+    const [[archive,extra], revisions] = await Promise.all([
+      import.meta.env
+        ? Promise.all([import('../data/image-prompts.json', {with:{type:'json'}}).then(m=>m.default), additions['../curated-additions/prompts.js']?.()])
+        : localImageCatalogue('../data/image-prompts.json'),
+      promptRevisions(),
+    ])
+    const rows = revisePrompts(archive, revisions)
+    return { default: extra ? applyResourceChanges(rows, extra.default, extra.withdrawn) : rows }
+  },
 }
 const promises = new Map()
+export function invalidateImagePrompts() { promises.delete('image') }
 export function loadResourceEntries(category) {
-  if (!promises.has(category)) promises.set(category, loaders[category]().then(({ default: entries }) => {
+  if (!promises.has(category)) promises.set(category, withResourceTerms(category, loaders[category]().then(({ default: entries }) => {
     if (category === 'graphics') return entries.map(item => ({ ...item,
       zh: item.titleZh, en: item.titleEn, dz: item.descriptionZh, de: item.descriptionEn || item.titleEn,
       kz: [...new Set([item.topicZh, ...item.tags])], kw: [...new Set([item.topicEn, ...(item.tagsEn || [])])],
@@ -44,6 +56,9 @@ export function loadResourceEntries(category) {
     return entries.map(item => ({ ...item, zh: item.titleZh, en: item.titleEn, dz: item.descriptionZh, de: item.descriptionEn || item.titleEn,
       kz: [...new Set([item.topicZh, ...item.tags])], kw: [...new Set([topicEnglish(item.topicZh), ...(item.tagsEn || item.tags.filter(tag => !hasHan(tag)))])],
       practice: { caption: { zh: item.titleZh, en: item.titleEn } } }))
+  })).catch(error => {
+    promises.delete(category)
+    throw error
   }))
   return promises.get(category)
 }

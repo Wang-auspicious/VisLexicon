@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { resourceHref } from '../src/lib/creative-resources.js'
+import series from '../src/process/series.js'
 import creativeResources from '../src/lib/creative-practices.js'
 
 const root=fileURLToPath(new URL('..',import.meta.url))
@@ -16,7 +17,18 @@ test('image-processing cards expose only reviewed effect examples with real, dis
   assert.equal(new Set(effects.map(effect=>effect.id)).size,effects.length)
   assert.equal(new Set(effects.map(effect=>effect.sourceUrl)).size,effects.length)
   assert.equal(graphicsScope.units.length,effects.length)
-  assert.deepEqual(creativeResources.filter(item=>item.category==='graphics').map(item=>item.id).sort(),effects.map(item=>item.id).sort())
+  const published=creativeResources.filter(item=>item.category==='graphics')
+  assert.equal(published.length,series.length+effects.length)
+  assert.deepEqual(published.filter(item=>!item.recipe).map(item=>item.id).sort(),effects.map(item=>item.id).sort())
+  assert.deepEqual(published.filter(item=>item.recipe).map(item=>item.recipe.key),series.map(r=>r.key))
+  for(const item of published.filter(entry=>entry.recipe)){
+    const before=fs.readFileSync(new URL(item.comparison.before))
+    const after=fs.readFileSync(new URL(item.comparison.after))
+    assert.ok(before.length>1000 && after.length>1000)
+    assert.notEqual(createHash('sha256').update(before).digest('hex'),createHash('sha256').update(after).digest('hex'))
+    assert.ok(item.prompt.length>100 && item.promptEn.length>100)
+    assert.equal(resourceHref(item),'#/graphics?id='+item.id)
+  }
   for(const effect of effects){
     assert.equal(effect.resourceType,'image-effect')
     assert.equal(effect.category,'graphics')

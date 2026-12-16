@@ -112,8 +112,11 @@ async function main() {
     const target=pathToFileURL(path.join(path.dirname(resolveServerPath()),'export-resource.mjs')).href
     const { exportResource } = await import(target)
     const apply = cmd==='apply'
-    const [id, second, third, fourth]=positional
-    const result=await exportResource(id,apply?third:second,{photo:apply?second:null,edit:apply?fourth:third})
+    const [id, second, third, fourth, ...more]=positional
+    if(!apply && fourth)throw Error('Use make ID output [settings.json]')
+    const result=await exportResource(id,apply?third:second,{
+      photo:apply?second:null,edit:apply?(fourth==='-'?null:fourth):third,more:apply?more:[],
+    })
     console.log(JSON.stringify(result,null,2))
     return
   }

@@ -1,3 +1,4 @@
+import { exactSites } from './site-search-publication.js'
 import {partitionResources,rankResources} from './resource-search.js'
 export const DISCOVERY_INDEX_URL = '/data/discovery/index.json'
 // Evidence retrieval is independent from the model. Model output can only reorder known IDs.
@@ -80,6 +81,9 @@ export function explicitConflicts(query, unit) {
   return conflicts
 }
 export function lexicalCandidates(query, units, { limit=32, includeZero=false }={}) {
+  const direct = exactSites(units, query)
+  if (direct.length) return direct.slice(0,limit).map(unit=>({unit,score:10000,matched:[query],conflicts:[]}))
+
   const {resources,others}=partitionResources(units)
   const hits=rankResources(resources,query,limit)
   if (!others.length || hits[0]?.score===10000) return hits

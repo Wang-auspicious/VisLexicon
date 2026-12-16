@@ -148,7 +148,7 @@ export default function App() {
         </div>
 
         <div className="nav-right">
-          <GlobalSearch />
+          <GlobalSearch dismissSite={overlayOpen ? closeOverlay : null} />
           <LangToggle />
           <ThemeToggle />
           <button

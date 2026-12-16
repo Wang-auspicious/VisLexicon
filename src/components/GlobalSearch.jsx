@@ -21,7 +21,7 @@ import { filterResources, resourceHref, RESOURCE_SECTIONS } from '../lib/creativ
 /* 每组下拉里最多显示几条。这是版面参数，不是统计量。 */
 const GROUP_LIMIT = 6
 
-export default function GlobalSearch() {
+export default function GlobalSearch({ dismissSite = null }) {
   const t = useT()
   const locale = useLocale(), en = locale === 'en'
   const [open, setOpen] = useState(false)      /* 移动端：搜索框是否展开 */
@@ -36,6 +36,7 @@ export default function GlobalSearch() {
   const [searchRevision,setSearchRevision]=useState(0)
   const [loadState, setLoadState] = useState('idle')   /* idle | loading | ready | error */
   const inputRef = useRef(null)
+  const focusAfterDismiss = useRef(false)
   const rootRef = useRef(null)
   const searchHistory=useRef(null)
   const lastComponent=useRef(null)
@@ -66,17 +67,27 @@ export default function GlobalSearch() {
 
   /* ⌘K / Ctrl+K：展开并聚焦。Esc 在输入框内部处理，这里不抢。 */
   useEffect(() => {
+    // Closing a routed detail can require history.back(). The input only
+    // becomes focusable once the detail has released the navigation bar.
+    if (!dismissSite && focusAfterDismiss.current) {
+      focusAfterDismiss.current = false
+      inputRef.current?.focus({ preventScroll: true })
+    }
     const onKey = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        if (event.repeat) return
         setOpen(true)
         ensureIndex()
-        window.setTimeout(() => inputRef.current?.focus(), 0)
+        if (dismissSite) {
+          focusAfterDismiss.current = true
+          dismissSite()
+        } else window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ensureIndex])
+  }, [ensureIndex, dismissSite])
 
   /* 点到框外收起下拉（移动端连搜索框一起收起）。 */
   useEffect(() => {

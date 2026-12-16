@@ -1,5 +1,6 @@
 // All coordinates use a 640-unit long edge. Each render starts from the source.
-export function render(canvas, source, id, a, b, text = 'FORMA', phase = 0, extra = []) {
+export function render(canvas, source, id, a, b, text = 'FORMA', phase = 0, extra = [], photos = []) {
+  if (phase === 1 && (id==='drape'||id==='typeswell'||id==='blocksmear'||id==='ringroll')) phase=0
   const [first,second] = id.split('-')
   if(second) {
     render(canvas,source,first,a,b,text,phase)
@@ -31,6 +32,11 @@ export function render(canvas, source, id, a, b, text = 'FORMA', phase = 0, extr
   const rect=(x,y,l,d,op)=>clip(()=>ctx.rect(x,y,l,d),op)
   const disk=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,max(0,r),0,tau);ctx.fill()}
   const image=(x=0,y=0,l=w,d=h)=>ctx.drawImage(source,x,y,l,d)
+  const cover=(photo,x,y,l,d)=>{
+    const pw=photo.naturalWidth||photo.width,ph=photo.naturalHeight||photo.height
+    const scale=max(l/pw,d/ph),cw=l/scale,ch=d/scale
+    ctx.drawImage(photo,(pw-cw)/2,(ph-ch)/2,cw,ch,x,y,l,d)
+  }
   const zoom=(z,dx=0,dy=0)=>image(X*(1-z)+dx,Y*(1-z)+dy,w*z,h*z)
   const layer=(blend,opacity,op)=>state(()=>{ctx.globalAlpha=clamp(opacity);ctx.globalCompositeOperation=blend;op()})
   const blur=n=>{ctx.filter='blur('+max(.01,n*s)+'px)'}
@@ -440,6 +446,101 @@ export function render(canvas, source, id, a, b, text = 'FORMA', phase = 0, extr
       for(let j=0;j<a;j++)ctx.strokeText(text,X+b*sin(j*tau/a),Y+b*cos(j*tau/a),w*.78)
       break}
     case 'vlabel':headline(.68);ctx.translate(w*a/100,Y);ctx.rotate(-PI/2);ctx.fillStyle=paper;ctx.fillText(text,0,0,h*b/100);break
+    case 'drape':{
+      const open=clamp((cycle-.035)/.93), remain=1-open
+      if(open===0)break
+      if(photos.length)cover(photos[0],0,0,w,h)
+      else mono(1.1)
+      if(remain===0)break
+      const panel=X*remain, folds=round(a), depth=b/100
+      const slat=panel/folds
+      for(const side of [-1,1]){
+        const edge=side===-1?0:w
+        const dir=-side
+        for(let i=0;i<folds;i++){
+          const bias=.5+.3*depth*open
+          for(let j=0;j<2;j++){
+            const start=edge+dir*(i+(j?bias:0))*slat
+            const span=slat*(j?1-bias:bias)
+            const sx=side===-1?(2*i+j)/(4*folds):1-(2*i+j+1)/(4*folds)
+            const x=side===-1?start:start-span
+            ctx.drawImage(source,sx*source.width,0,source.width/(4*folds),source.height,x,0,span+.25/s,h)
+            const gradient=ctx.createLinearGradient(start,0,start+dir*span,0)
+            const alpha=depth*sin(PI*open)
+            gradient.addColorStop(0,'rgba(10,12,24,'+alpha*(j ? .04 : .82)+')')
+            gradient.addColorStop(1,'rgba(10,12,24,'+alpha*(j ? .82 : .04)+')')
+            ctx.fillStyle=gradient
+            ctx.fillRect(x,0,span+.1/s,h)
+          }
+        }
+      }
+      break
+    }
+    case 'typeswell':{
+      layer('source-over',.42,()=>fill('#082536'))
+      const type=document.createElement('canvas')
+      type.width=width;type.height=height
+      const pen=type.getContext('2d',{willReadFrequently:true})
+      pen.setTransform(s,0,0,s,0,0)
+      pen.textAlign='center';pen.textBaseline='middle'
+      pen.font='900 '+m*.36+'px "Arial Black",Arial,"Microsoft YaHei",sans-serif'
+      const size=min(.36*m,.36*m*.87*w/max(1,pen.measureText(text).width))
+      pen.font='900 '+size+'px "Arial Black",Arial,"Microsoft YaHei",sans-serif'
+      const metric=pen.measureText(text)
+      const y=Y+(metric.actualBoundingBoxAscent-metric.actualBoundingBoxDescent)/2
+      pen.fillStyle='#1da9ba';pen.fillText(text,X,y+max(1,size*.07),w*.87)
+      pen.fillStyle='#fff7dc';pen.fillText(text,X,y,w*.87)
+      ctx.resetTransform()
+      for(let x=0;x<width;x++){
+        const shift=round(b*height/100*sin(tau*a*x/width-theta))
+        ctx.drawImage(type,x,0,1,height,x,shift,1,height)
+      }
+      break
+    }
+    case 'blocksmear':{
+      const pulse=(at,spread)=>abs(phase-at)<spread ? .5+.5*cos((phase-at)*PI/spread):0
+      const strength=pulse(.28,.18)+pulse(.70,.13)*.74
+      if(strength<.001)break
+      const depth=phase<.5?1:-1
+      for(let y=0;y<h;y+=a){
+        const row=(random()-.4)*depth*b*strength
+        for(let x=0;x<w;){
+          const span=a*(1+floor(random()*6)), chance=random()
+          const dx=row*(.8+random()),dy=(random()-.5)*strength*a*.42
+          if(chance<strength*.6)rect(x,y,span+.2,a+.2,()=>{
+            for(let j=1;j<=3;j++){
+              ctx.globalAlpha=j===3 ? .88 : j*.18
+              image(round(dx*j/3),round(dy*j/3))
+            }
+          })
+          x+=span
+        }
+      }
+      break
+    }
+    case 'ringroll':{
+      const set=[source,...photos]
+      const frames=set.length>1?set:Array(6).fill(source)
+      fill('#16191c')
+      const travel=min(w*.37-m*b/500,w*.465-m*b/200)
+      const track=(h*.47-m*b*.0059)*a/58
+      const order=frames.map((photo,i)=>{
+        const t=theta+i*tau/frames.length
+        return {photo,x:X+travel*sin(t),z:cos(t)}
+      }).sort((p,q)=>p.z-q.z)
+      for(const {photo,x,z} of order)state(()=>{
+        const size=m*b/100*(.75+.25*z),y=Y+track*z
+        const edge=max(.55,size*.021)
+        ctx.shadowColor='#06060788';ctx.shadowBlur=size*.12*s;ctx.shadowOffsetY=size*.06*s
+        ctx.fillStyle=paper
+        ctx.fillRect(x-size*.5-edge,y-size*.56-edge,size+2*edge,size*1.12+2*edge)
+        ctx.shadowColor='transparent'
+        cover(photo,x-size*.5,y-size*.56,size,size*1.12)
+        ctx.fillStyle='rgba(13,16,20,'+(.24*(1-z))+')'
+        ctx.fillRect(x-size*.5-edge,y-size*.56-edge,size+2*edge,size*1.12+2*edge)
+      })
+      break
+    }
     case 'orbittext':{
       const letters=Array.from((text+' · ').repeat(3)),r=m*a/100
       headline(min(.12,tau*r/letters.length/m))
