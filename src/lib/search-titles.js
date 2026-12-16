@@ -1,3 +1,5 @@
+import { queryTerms } from './query-terms.js'
+
 export const titleKey = value => String(value || '').normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ')
 
 export function titleBucket(key) {
@@ -11,6 +13,28 @@ const snapshot = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
 
 const quick = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1' && typeof document !== 'undefined'
   ? import.meta.glob('../search-snapshot/quick.json', { eager:true, import:'default' })['../search-snapshot/quick.json'] : null
+
+// This preview only runs while an unconstrained query is pending. Use the
+// same bilingual phrases as discovery without loading the full search engine.
+export function previewTitles(rows, query, scope, limit) {
+  const key = titleKey(query)
+  if (key.length < 3 || key.length > 256) return []
+  const terms = queryTerms(key).filter(word => word.length >= 2 && word !== key).slice(0,64)
+  const scored = []
+  for (const row of rows) {
+    const [,channel,zh,en] = row
+    if (scope !== 'all' && channel !== scope) continue
+    const names = [titleKey(zh), titleKey(en)]
+    let score = 0
+    for (const term of terms) {
+      const match = names.some(name => name.includes(term))
+      if (!match) continue
+      score += names.includes(term) ? 6 : key.includes(term) ? 3 : 2
+    }
+    if (score) scored.push({ row, score })
+  }
+  return scored.sort((a,b) => b.score - a.score).slice(0,limit).map(item => item.row)
+}
 
 export function initialTitles(query, scope, limit) {
   if (!quick) return []
@@ -28,7 +52,9 @@ export function initialTitles(query, scope, limit) {
       else if (names.some(name => name.includes(key))) candidates.push(row)
     }
   }
-  return (matches.length ? matches : candidates).slice(0,limit)
+  const directRows = matches.length ? matches : candidates
+  const result = directRows.length ? directRows : previewTitles(quick.rows, key, scope, limit)
+  return result.slice(0,limit)
     .map(([id,channel,nameZh,nameEn,detailUrl]) => ({id,channel,nameZh,nameEn,detailUrl}))
 }
 
