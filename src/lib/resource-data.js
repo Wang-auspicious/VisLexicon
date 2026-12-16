@@ -25,11 +25,11 @@ const loaders = {
   science: () => import('../chart-desk/catalogue.js'),
   ppt: () => import('../slide-lab/catalog.js'),
   graphics: async () => {
-    const [archive, studio] = await Promise.all([import('../data/graphics-effects.json'), import('../process/catalog.js')])
+    const [archive, studio] = await Promise.all([import('../data/graphics-effects.json', {with:{type:'json'}}), import('../process/catalog.js')])
     return { default: studio.withStudio(archive.default) }
   },
-  design: () => withAdditions(import('../data/design-documents.json'), 'documents'),
-  image: () => withAdditions(import('../data/image-prompts.json'), 'prompts'),
+  design: () => withAdditions(import('../data/design-documents.json', {with:{type:'json'}}), 'documents'),
+  image: () => withAdditions(import('../data/image-prompts.json', {with:{type:'json'}}), 'prompts'),
 }
 const promises = new Map()
 export function loadResourceEntries(category) {

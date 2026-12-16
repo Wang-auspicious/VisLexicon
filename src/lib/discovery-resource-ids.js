@@ -5,3 +5,11 @@ export function discoveryResourceId(item, category) {
   if (category === 'science' && item.type !== 'resource-kit') return `study--${item.id}`
   return `resource--${item.id}`
 }
+
+export const resourceSections = {
+  skills: ['design', 'image'],
+  graphics: ['graphics'],
+  ppt: ['ppt'],
+  science: ['science'],
+}
+export const currentScopes = Object.keys(resourceSections)

@@ -1,0 +1,248 @@
+import { editionStyle } from './edition-search.js'
+import { queryRequirements } from './discovery-scopes.js'
+
+export const normalize = s => String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
+export const compact = s => normalize(s).replace(/[^\p{L}\p{N}]/gu, '')
+
+// One group is one concept, no matter how many paraphrases it contains.
+// English terms are matched on word boundaries so e.g. "ps" cannot match "tips".
+const alternatives = [
+  '流体|黏连|液滴|粘连|流动形状|融到一起|自然融合|gooey|blob|metaball',
+  '厚重|厚实|厚版|挤出字|厚度|厚字|厚体|extruded type',
+  '手绘涂鸦|涂鸦小人|人物涂鸦|涂鸦重构|重绘|doodle reconstruction',
+  '水账|水流|用水|水站|水处理|用水量|water flow',
+  '三列|三栏|三段|三层|三级|三组|three columns',
+  '布料去皱|熨平|去褶皱|消掉褶子|去皱|除皱|抚平|smooth wrinkles',
+  '切片|切条|分切|竖条|竖幅|切成条|长条切割|slices',
+  '编号|序号|序列号|numbering', '跟着走|随行|跟随|一路跟|追踪|随动|tracking',
+  '筛选|入组|剔除|排除项|分流|样本筛选|screening|cohort',
+  '问卷|量表|调查|调研|likert|survey', '中立|中性选项|中线|正中|居中|neutral',
+  '满意|满意度|赞成|反对|五档|五点量表|李克特|likert scale',
+  '五档|五级|五种回答|五个选项|五点量表|five point',
+  '样本|抽样|受试者|样本量|研究对象|samples', '填色|差额|涂色|曲线间|差距|差异填充|gap',
+  '气温|温度|温差|最高温|最低温|高温|低温|temperature', '流量图|流向|流动|桑基|来去|流量分配|flow diagram',
+  '原料|材料|用料|原材料|物料|material balance', '制造|工厂|工艺|工序|生产流程|生产线|manufacturing',
+  '损失|损耗|浪费|废料|耗损|流失|waste', '供水|用水|水账|水源|水量|水资源|water supply',
+  '等候|等待|排队|候诊|waiting', '时长|时间|用时|耗时|时间长短|duration',
+  '相关性|相关期|相关系数|相关关系|correlation', '滞后|延后|延迟|几个月|时间差|lag',
+  '纸面|纸质|纸张表面|纸纹|paper texture',
+  '昼夜|日夜|清晨|早晨|早上|拂晓|日出|晨光|morning|dawn',
+  '入夜|午夜|深夜|夜晚|半夜|夜间|night|midnight',
+  '落日|暮色|黄昏|傍晚|晚霞|夕阳|日落|sunset|dusk|twilight',
+  '玻璃房|花房|温室|暖房|玻璃屋|greenhouse',
+  '九格|九张|九宫格|3x3|3×3|九宫图|nine panel',
+  '助眠|入睡|睡眠|睡觉|失眠|睡前|sleep', '暗黑|暗色|夜间模式|夜间主题|暗夜|深色模式|dark theme|dark mode',
+  '中英文|双语|英文一行|中英|两种语言|bilingual', '卫星|遥感|星载|卫星影像|gis|satellite',
+  '控制台|控制面板|后台系统|监控系统|监测|指挥中心|console',
+  '三维字|厚版字|挤出字|挤出|立体字|立体标题|字厚|extrusion|extrude',
+  '四色错网|套色|错网|套印|印刷套色|错版|套色不准|misregistration|cmyk',
+  '除尘|灰尘|灰点|脏点|灰毛|除灰|尘点|dust', '数码产品|电子产品|电子设备|3c配件|3c产品|electronics',
+  '衣服|服装|衣物|衣饰|穿着|garment|clothing|clothes', '布料|织物|面料|布匹|fabric|textile',
+  '皱了|褶子|褶皱|皱褶|去皱|去褶|压痕|熨平|皱纹|wrinkles|creases', '纹路|肌理|纹理|质感|触感|texture',
+  '书籍封面|书封|书籍装帧|书皮|图书封面|book cover', '腰封|书腰|腰带|书带|belly band',
+  '目录条|导航条|章节底色|页签栏|章节导航|顶部目录|高亮条|导航栏|导航块|navigation bar',
+  '表中|表里|表格|数据表|表头|列头|table', '一行|每行|行尾|每个指标|逐行|each row',
+  '通勤时间|公里数|时间距离|时间地图|旅行时间|出行时间|行车距离|travel time',
+  '距离|远近|公里|里程|distance', '刻度|数轴|横坐标|横轴|坐标轴|axis',
+  '划分|切分|分为|分界|分割|分组|split',
+  '山谷|山脉|山景|山地|群山|mountain|mountains', '湖面|湖泊|湖景|湖水|lake',
+  '旅行|旅游|出游|游记|旅途|travel', '街区街景|街景|街道|街头|马路|街道照片|street',
+  '建筑|楼层|楼房|楼宇|大楼|每一层|每层|楼体|building',
+  '分层|层层|叠层|layered', '地图|地图纸|街道图|map',
+  '地标|标志建筑|标志性建筑|代表性建筑|标志物|landmark|landmarks',
+  '杂志拼贴|拼贴|拼图|剪贴|collage', '竹林|竹影|竹子|bamboo',
+  '纸张|纸上|纸面|paper', '影展|展览|艺术展|画展|展会|exhibition',
+  '错落|高低错落|上下错位|错景|错开|高差|staggered',
+  '一圈字|环形字|环绕字|文字环绕|rotating type', '柔光|柔光箱|柔光带|diffuser',
+  '光斑|亮斑|焦散|亮线|波纹|反射光|caustic', '瞳孔|双眼|眼部|眼神|眼睛|eyes',
+  '加大|拉大|看细节|局部放大|放大|放大区域|enlarge',
+  '四格|四个格|四宫格|四分区|2x2|2×2|quadrant', '页右|页边|页侧|侧边|侧栏|边上|边栏',
+  '评价|测试结果|测评|评测|评估|考评|evaluation',
+  '面积|面积图|面积变化|面积堆叠|area', '堆在一起|蜂群|堆开|避让|swarm',
+  '颜色变换|改色|对比修复|自动修复|自动改|自动校正|更正|修正',
+  '去除|删除|移除|消除|消掉|修掉|去掉|remove',
+  '分多步|分步|步骤式|多步|分阶段|multi step', '滚动|滚轮|卷动|scroll',
+  '正投影|平行投影|orthographic', '空间感|透视感|进深感|景深|depth',
+  '双栏|两栏|二栏|两列|左右分栏|two columns', '上下两块|上下两幅|对半|上半|下半|上下各|分屏|上下双联',
+  '弧形|弧面|弧线|弯曲|弯弯|曲面|curved',
+  '多图|多张照片|组图|照片墙|画廊|长廊|gallery',
+  '肖像|人像|portrait', '文字|字体|字形|文本|typeface|lettering|typography',
+  '镂空字|文字镂空|大字镂空|字腔|字里藏图|文字蒙版|字内填图|文字填图|标题填图|标题里的|字中图',
+  '线描|手绘线稿|线稿|线条画|line art', '第一页|封面|首页|扉页|title page|cover',
+  '目录|章标题|下一章|章节|页签|章节名|进度导航|chapter|tabs',
+  '平滑|形态变换|平滑切换|形变转场|变形转场|morph|smooth transition',
+  '滑到|滑向|滑过去|移到|跟随|滑动|滑块|滑移|平移|sliding',
+  '高亮|突出|强调|选中|聚光|标亮|highlight',
+  '局部放大|放大窗|放大镜|放大区域|放大细节|细节放大|inset|magnifier|zoom in',
+  '静态|单页|一页|版式|构图|排版|布局|layout|static slide',
+  '折扇|纸扇|扇面|扇子|扇形|folding fan', '折叠|折页|折痕|折面|fold',
+  '折线|走势|趋势|趋势线|line chart|time series', '火花线|迷你图|微趋势|迷你折线|行尾|sparkline',
+  '页边|页旁|边栏|旁批|侧批|旁注|边注|页外|margin notes',
+  '海拔|高程|地形剖面|elevation', '综述|文献回顾|文献梳理|literature review',
+  '答辩|学术汇报|研究汇报|论文|科研|学术|research',
+  '异常值|离群|意外数值|异常数字|异常点|outlier', '缺失|缺报|空缺|空值|缺测|missing',
+  '点阵|网点|半色调|halftone', '热图|热力图|色阶矩阵|heatmap|heat map',
+  '矩阵|方阵|matrix', '聚类|聚类树|树状图|层次聚类|dendrogram|clustering',
+  '气泡|泡泡图|bubble|bubbles', '条形图|柱状图|柱形图|柱图|横条|bar chart',
+  '桑基|桑吉|流向图|sankey|alluvial', '弦图|弦带|chord diagram',
+  '对数|log|logarithmic|几个数量级', '堆积|堆叠|堆在一起|stacked|stacking',
+  '树图|矩形树|treemap', '规模与占比|马赛克图|变高条形图|mekko|marimekko',
+  '冰山|隐形成本|隐藏成本|水面以下|水线|iceberg', '采购|供应链|供应商|供货|supply',
+  '路径|小径|路线|轨迹|弯路|小路|path', '阶梯|台阶|一级一级|阶梯状|阶梯面积|step chart',
+  '剖面|截面|横切面|纵切面|切面|切开|section view',
+  '花期|开花|物候|植物年历|phenology', '年轮|树轮|tree rings',
+  '等时|通勤圈|时间圈|可达性|能到哪|isochrone|travel time',
+  '地铁|站点|车站|轨道交通|两站|列车|rail|subway|metro',
+  '过河|跨河|绕桥|河流|隔河|两岸|river crossing',
+  '流入|调入|接收|inflow', '流出|调出|转拨|outflow',
+  '置信度|把握|准确度|校准|可靠性|calibration|confidence|reliability',
+  '误报|报错|假阳性|误判|false positive', '漏报|漏掉|漏判|漏检|假阴性|false negative', '阈值|临界值|门槛|threshold',
+  '火山图|差异表达|volcano|differential expression', '小提琴|雨云|violin|raincloud',
+  '箱线|箱形图|箱须|盒须|box plot|boxplot', '直方|histogram', '点图|散点|scatter|dots',
+  '韦恩图|维恩图|集合交集|venn', '客户|客群|顾客|customers', '共有|共同|共用|重合|重叠|overlap',
+  '三联|三幅|三张|三条|三个长条|triptych', '双联|双幅|两幅|两张|diptych',
+  '正方形|方形|正方|方图|1:1|square', '竖版|竖屏|竖图|竖构图|纵向构图|vertical poster',
+  '横版|横屏|横图|横构图|宽屏|landscape format',
+  '修复|还原|修补|修整|修理|restore|repair', '移除反射|眼镜反光|眼镜|镜片|镜框|glasses',
+  '裂口|破损|划痕|裂痕|裂纹|磨损|折痕|scratches', '光路|光照|光线|布光|打光|lighting',
+  '抠图|去背|换底|换背景|去背景|取出主体|抠出|抠出来|cutout|remove background|matting',
+  '头发|发丝|飞发|碎发|毛发|hair', '绿边|溢色|绿幕|色边|去绿|边缘带绿|spill',
+  '玻璃杯|玻璃瓶|玻璃器皿|透明器皿|glassware', '反光|反射|高光|倒影|reflection|glare',
+  '磨皮|修肤|肤质|毛孔|皮肤纹理|skin retouching', '高低频|频率分离|分开修|frequency separation',
+  '双重曝光|二重曝光|多重曝光|叠影|重曝|double exposure', '剪影|轮廓|silhouette',
+  '雾气|晨雾|有雾|雾霭|雾中|fog|mist', '树林|森林|林子|林间|forest',
+  '老照片|老旧|老相片|旧相片|旧照|老相纸|银盐|vintage photo', '褪色|掉色|色彩还原|faded',
+  '贴合|贴标|贴字|贴纸|贴金|贴上|wrap',
+  '金箔|金色|烫金|鎏金|金属金|gold foil', '标签|商标|logo|label',
+  '长虹玻璃|压花玻璃|竖纹玻璃|条纹玻璃|竖玻璃|条形玻璃|fluted glass|ribbed glass|reeded glass',
+  '焦散|池底波纹|水光|水波纹|池水|游泳池|水底光斑|水面波光|caustics', '泳池|池水|游泳池|池底|水底|水下',
+  '棚拍|柔光箱|柔光带|补光|softbox', '循环|无缝|反复|不停|loop|looping',
+  '圆环|环形|圆周|一圈|圆圈|圆形|circle|circular', '旋转|转动|转圈|环绕|不停转|rotate|rotation|spin',
+  '棱镜|色散|色差|rgb分离|chromatic aberration', '字符画|字符|ascii|字符拼图|ascii art',
+  '绿色终端|磷光|绿磷|老显示器|crt|phosphor', '水彩|watercolor|水彩画',
+  '网格|方格|小方块|格子|方块|棋盘格|grid', '干笔|干刷|干画|dry brush',
+  '水粉|gouache', '纸艺|纸雕|剪纸|立体纸|paper cut|papercraft|papercut', '微距|macro',
+  '原片|原图|原照|原照片|参考照片|上传照片|原始照片|original photo', '小人|小人儿|小娃娃|mini figures',
+  '插画|插图|绘本|illustration', '涂鸦|画上|手绘|涂画|doodle', '立体|立起来|长出来|立起|3d|pop up',
+  '微缩|迷你城市|微型|沙盘|diorama|miniature', '黏土|粘土|橡皮泥|clay',
+  '等距|等轴测|轴测|等角|45度|isometric', '玩偶|手办|公仔|人偶|娃娃|figurine|toy',
+  '拍立得|宝丽来|即时成像|polaroid|instant photo', '泡壳|吸塑|透明包装|blister',
+  '撕纸|撕开|撕裂|torn paper', '卷起|卷边|卷纸|翻卷|纸卷|page curl',
+  '对比度|颜色对比|色彩对比|contrast', '无障碍|可访问性|a11y|accessibility',
+  '动效性能|动画性能|动画卡顿|motion performance', '宣传片|发布片|产品视频|launch film|promo',
+  '减少动画|减少运动|减少动态|减弱动态|减弱动画|reduced motion|prefers-reduced-motion',
+  '字距|字间距|字间|字距微调|kerning|tracking', '基线|基准线|baseline', '中日韩|中日英|cjk',
+  '响应式|流式|自适应|responsive|fluid', '字号|字阶|字体大小|font size|type scale',
+  '截图|参考图|屏幕截图|screenshot|reference image', '图片转代码|截图转代码|图像转代码|screenshot to code|image to code',
+  '校验|验证|错误提示|报错提示|validation', '行内|就地|内联|inline',
+  '审查|审阅|评审|review', '代码改动|代码更改|补丁|差异高亮|diff|patch',
+  '仪表板|仪表盘|驾驶舱|看板|dashboard', '令牌|变量|设计参数|token|tokens',
+].map(row => row.split('|'))
+
+export const wordPattern = /[\p{Script=Han}]+|[a-z]+[a-z0-9]*|[0-9]+(?:\.[0-9]+)?[a-z]*/gu
+
+export function includesTerm(text, term) {
+  if (!/^[a-z0-9]|[a-z0-9]$/.test(term)) return text.includes(term)
+  for (let i = text.indexOf(term); i >= 0; i = text.indexOf(term, i + 1)) {
+    if (!/[a-z0-9]/.test(text[i-1] || '') && !/[a-z0-9]/.test(text[i+term.length] || '')) return true
+  }
+  return false
+}
+
+const categories = {
+  ppt: /演示文稿|幻灯片|演示页|答辩|幻灯|投影片|\b(?:pptx?|powerpoint|keynote|slides?)\b/iu,
+  graphics: /抠图|磨皮|修图|相片处理|图像处理|图片处理|调色|修图教程|图片修复|照片修复|修补|可调参数|调参数|\b(?:photo\s?shop|after\s?effects|ps[dt]?|ae)\b/iu,
+  science: /数据可视化|数据图表|信息图表|图表|科研绘图|统计图|作图|\b(?:chart[s]?|data\s?viz|plots?)\b/iu,
+  design: /规范|设计文档|设计规范|技能|设计规则|\b(?:skills?(?:\.md)?|design\.md|design system)\b/iu,
+  image: /生成一张|图生图|文生图|生图|咒语|图片生成|生成词|生成提示词|绘图提示词|\bimage prompts?\b/iu,
+}
+const withGlobal = re => new RegExp(re.source,'giu')
+const rights = /免费|不花钱|不收费|零成本|可商用|商业使用|商用|开源|源代码|源码|能改代码|\bfree\b|no[- ]cost|open[- ]source|source[- ]?code|commercial(?:\s+use)?/giu
+const filler = /(?:把同一张|同一张|照片变成|变成|保留原来|用一张|做一个|放在|画成|排成|给我看|改成|模板素材|做个|能看出|多少|麻烦|请帮忙|只想|怎么能|这样|帮忙|看起来|看上去|有没有|突出显示|不用手动|加上|加个|放到|想把|一张|让它|怎样|生成一个|我想|图片里面|调整为|帮我|给我|怎么[样能]?|如何|需要|想要|可不可以|有没有|有没|能不能|能否|想找|想做|想用|我要|找个|一个|一下|一份|哪种|什么|推荐|可以|适合|能够|做成|作为|哪里|请问|支持|案例|效果|教学|教程|提示词|资源|方法|最好是|风格|这种|那些|那个|比较|保留|使用|展示|编排一下|直接|处理一下|让我|需要用到|图表|可编辑|\b(?:the|a|an|and|from|with|for|in|by|at|to|of|or|on|my|show|find|want|make|please|how|me|into|i|like|some|style|editable|example|prompts?|agent)\b)/giu
+
+function terms(text) {
+  const words = new Set(), expanded = []
+  const pieces = text.replace(/[的了把让我你它将要做给很在到着从和有但为得么想能也请嘛呢]/gu,' ').match(wordPattern) || []
+  for (const part of pieces) {
+    if (part.length < 2 && text !== part && !/[\d%]/u.test(part)) continue
+    if (!/\p{Script=Han}/u.test(part) || part.length <= 2) words.add(part)
+    else {
+      if (part.length <= 10) words.add(part)
+      for (let n = 2; n <= 4; n++) for (let i = 0; i <= part.length - n; i++) words.add(part.slice(i, i + n))
+    }
+  }
+  for (const group of alternatives) {
+    if (group.some(term => includesTerm(text, term))) expanded.push(group)
+  }
+  return { words: [...words], expanded }
+}
+
+const exclude = /(?:(?<!分|区|类|性|差|识)别(?:再)?(?:给我|给|做|用|来)?|不要(?:再)?(?:给我|给|做|用|来)?|不想(?:要|做|用)?|不含|不带|排除|去掉(?:所有)?|不需要|不用|不看|不考虑|不包括|除了|\b(?:no|without|exclude|excluding|except|not(?!\s+just))\b)\s*([^,，;；。!？?\n]{1,32}?)(?=只(?:要|看|留)|但是|改成|换成|而是|[，,;；。!？?\n]|$)/giu
+const animated = /动画|转场|过渡动画|动效|动态预览|动态效果|动图|平滑|翻页|滚轮|\b(?:morph|animated|motion|animation|transition)\b/u
+const still = /静态|单页|静止|只要排版|不动的|\bstatic\b/u
+
+export function resourceIntent(raw) {
+  const query = normalize(raw)
+  const quote = query.match(/^(?:“([^”]+)”|"([^"]+)"|「([^」]+)」)$/u)?.slice(1).find(Boolean)
+  const requirements = queryRequirements(quote ? '' : query)
+  const restricted = Object.values(requirements).some(Boolean)
+  let text = restricted ? query.replace(rights, ' ') : query
+  const except = []
+  text = text.replace(exclude, (m, phrase) => {
+    // Don't turn a repair goal such as "去掉反光" into an exclusion.
+    if (/^去掉/.test(m) && !/^(?:动画|动效|文字|视频|动态|静态|[a-z]{2,})$/u.test(phrase.trim())) return m
+    except.push(phrase.trim().replace(/(?:教程|案例|效果|风格|的)$/u,''))
+    return ' '
+  }).trim()
+  const prohibited = except.join(' ')
+  const rejected = new Set(Object.keys(categories).filter(key => categories[key].test(prohibited)))
+  if (/\b(?:ps|ae|photoshop|after\s*effects)\b/u.test(text)) rejected.delete('graphics')
+  const preferred = Object.keys(categories).filter(k => categories[k].test(text) && !rejected.has(k))
+  const style = editionStyle(text)
+  const explicit = preferred.length > 0
+  if (!preferred.length) {
+    if (/(?:文档|设计令牌|design tokens?|交互规范|规范文件|\bui ux\b|网站设计系统)/u.test(text)) preferred.push('design')
+    else if (/提示词|咒语|生图|\bprompts?\b|生成一幅|生成上下|天气卡|微缩城市/u.test(text)) preferred.push('image')
+    else if (/棚拍|精修|柔光|人像修饰|眼镜|头发|调肤|划痕|皮肤|毛孔|阳光.*光斑|照片.*拆成|布料|织物|褶皱|衣服|除尘|灰尘|套色|错版印刷|挤出字|datamosh|换景/u.test(text)) preferred.push('graphics')
+    else if (/书籍封面|腰封|章节|翻页|演示时|演示表格|文献回顾|目录.*滑|表头|折扇/u.test(text)) preferred.push('ppt')
+    else if (/统计|流量图|流向|分布|气温|时距图|波动|占比|工序|李克特|问卷.*选项|台阶图|阶梯面积|预算流向|箱线|柱形|小提琴|横坐标|气泡图|植物.*开花|建筑剖面|纵向剖面|过河|隔河|绕桥|地铁.*站|年轮|树干|准确率|阈值|取舍|热力图|热图|火山图|矩阵|评测.*数据|曲线图|有向弦|弦图|聚类|方阵|上画图|模型.*把握|\b(?:sankey|plot|violin|dendrogram|chart)\b/u.test(text)) preferred.push('science')
+  }
+  if (style && !preferred.includes('science') && !preferred.length) preferred.push('science')
+  if (preferred.length === 0 && /提示词|\bprompts?\b/u.test(text) && !rejected.has('image')) preferred.push('image')
+  let topic = style ? text.replace(withGlobal(style.pattern), '') : text
+  for (const k of preferred) topic = topic.replace(withGlobal(categories[k]), ' ')
+  const motion = animated.test(prohibited) || still.test(text) ? false
+    : still.test(prohibited) || animated.test(text) ? true : null
+  const medium = /\b(?:ae|after\s*effects)\b/u.test(text) ? 'video'
+    : /\b(?:ps|photoshop)\b/u.test(text) ? 'photo' : null
+  const positive = topic.replace(/\beasy[ -]+ui\b/gu,'easyui').replace(filler, ' ').replace(/(?:式的|风的|^\s*风|^\s*式)/gu,' ').trim()
+  // For negative clauses only use true equivalents. A network flow
+  // diagram and a Sankey are related, but ruling out one needn't rule out both.
+  const strictExclusions = [
+    ['桑基','桑基图','桑吉','sankey'], ['弦图','有向弦带','chord diagram'],
+    ['竖图','竖版','竖构图','竖幅','竖屏'], ['横图','横版','横构图','横幅','横屏'],
+    ['方图','方形','正方形','1:1'], ['人像','肖像','portrait'], ['文字','排字','标题','字体','text','typography'],
+  ]
+  const negatives = except.filter(s => s.length > 1 && s.length <= 14 && !animated.test(s) && !still.test(s))
+    .map(term => strictExclusions.find(a => a.includes(term)) || [term])
+  return {
+    query, quote, literal: normalize(text), key: compact(text), topic: positive, style: style?.title || '',
+    requirements, restricted, motion, medium, rejected, negatives, preferred, explicit, ...terms(positive),
+    transactions: /(?:多少钱|几块钱|客服电话|保修电话|今天.*天气|怎么(?:预约|报销|购买|退款|退货|付款|维修)|在线下单|附近.*(?:银行|餐厅|医院))/u.test(text) && !preferred.length,
+    documentOnly: /\b(?:design\.md|skill\.md)\b/.test(text),
+    studioOnly: /可调参数|调参数|在线调|可调节|能调节|可调的|可调试|在线试|实时调/u.test(text),
+    beforeAfter: /(?:前后对比|原图对比|改前改后|原图和效果图|before\s*(?:and|\/|&)\s*after)/iu.test(text),
+    emphasis: /(?:只要|只看|限定|仅限|仅搜)/u.test(text),
+  }
+}
+
+// Only short-circuit a cross-channel request when the user chose a medium
+// explicitly. A filtered tab is always authoritative.
+export function resourceTarget(scope, raw) {
+  const fallback = { scope, theme: '' }
+  if (scope !== 'all' || !raw || /组件库|网站|网页组件|图鉴|\b(?:website|component|site)\b/iu.test(raw)) return fallback
+  const intent = resourceIntent(raw)
+  const [kind] = intent.preferred
+  if (!kind || intent.preferred.length !== 1 || !intent.explicit || intent.quote) return fallback
+  return ['image','design'].includes(kind) ? { scope: 'skills', theme: kind } : { scope: kind, theme: '' }
+}

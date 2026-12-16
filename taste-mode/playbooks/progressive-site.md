@@ -1,0 +1,7 @@
+# Progressive website demonstration
+
+Start from the functioning source. Capture it at a fixed viewport and compare its navigation, hierarchy, imagery, content and interactions against the target purpose. Look up genuine examples using sites, components and atlas. Inspect their actual controls. Save the selected IDs in a private methods file.
+
+Plan at least ten individually visible improvements when a major upgrade is requested. Aim for a coherent page with its own visual identity. Count one location once, even if it changes several colors. Examples include navigation, headline, image crop, product selector, comparison view, live data, menu, filtering, detail panel, action feedback and footer. Keep the original task flows usable. Prioritize real interactions and content.
+
+Build the finished site first. Add an optional local demonstration such as a demo query or a separate HTML page. Keep normal opening behavior finished. In demonstration mode start from the original page and change one component at a time. Hold the first change long enough to notice it. Ease in the next changes in an order that follows the eye. Use native HTML, CSS, JS or canvas transitions. Avoid fake cursors, full-page crossfades or screenshots pretending to be controls. The last state should exactly match the working result. Expose a deterministic step or elapsed-time control for frame-accurate recording. Include a review of real outputs on desktop and mobile.

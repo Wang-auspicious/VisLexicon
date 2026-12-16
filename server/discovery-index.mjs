@@ -1,4 +1,4 @@
-import {currentIndex,currentScopes} from '../src/lib/edition-index.js'
+import {currentScopes} from '../src/lib/discovery-resource-ids.js'
 import { guardLegacyScreenshot } from '../src/lib/component-preview-state.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -18,7 +18,14 @@ export async function discoveryIndexFiles(root, scope) {
   return [path.join(root, `public/data/discovery/scopes/${scope}.json`), await discoveryDataFile(root, 'index.json'), await discoveryDataFile(root, 'relations.json'), ...(scope === 'atlas' ? await atlasSearchFiles(root) : []), ...(scope === 'curation' ? [await componentCodeIndexFile(root)] : [])]
 }
 export async function loadDiscoveryIndex(root,scope,theme='') {
-  if(currentScopes.includes(scope))return currentIndex(scope,theme)
+  if(currentScopes.includes(scope)||scope==='all'){
+    const app = new URL('../src/lib/edition-index.js', import.meta.url)
+    const {currentIndex}=await import(app.href)
+    if(scope!=='all')return currentIndex(scope,theme)
+    const inputs=await Promise.all(['curation','atlas'].map(k=>loadDiscoveryIndex(root,k)))
+    const units=inputs.flatMap(i=>i.units.map(u=>({...u,scope:'all',channel:u.kind==='website-component'?'components':i.scope})))
+    return currentIndex(scope,theme,{units,themes:['components','atlas','curation']})
+  }
   if(!Object.hasOwn(DISCOVERY_SCOPES,scope))throw new Error('INVALID_SCOPE')
   const read=p=>fs.readFile(path.join(root,p),'utf8').then(JSON.parse)
   const readPrivate=async name=>JSON.parse(await fs.readFile(await discoveryDataFile(root,name),'utf8'))

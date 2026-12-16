@@ -19,7 +19,7 @@ export function plate(spec, data, draw, record) {
     x,y,fill,'font-size':size,'font-weight':bold,'font-family':face==='serif'?book:face,
     'text-anchor':align==='m'?'middle':align==='e'?'end':null,
     transform:angle?'rotate('+angle+' '+round(x)+' '+round(y)+')':null
-  },msg)
+  },typeof msg==='string' && spec.labels && Object.hasOwn(spec.labels,msg) ? spec.labels[msg] : msg)
   function l(x1,y1,x2,y2,stroke=rule,sw=1,dash='',opacity=1) {
     add('line',{x1,y1,x2,y2,stroke,'stroke-width':sw,'stroke-dasharray':dash,opacity})
   }

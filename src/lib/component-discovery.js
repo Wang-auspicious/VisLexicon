@@ -1,4 +1,4 @@
-import {phraseCandidates} from './edition-search.js'
+import {partitionResources,rankResources} from './resource-search.js'
 export const DISCOVERY_INDEX_URL = '/data/discovery/index.json'
 // Evidence retrieval is independent from the model. Model output can only reorder known IDs.
 import { queryRequirements, offerMatches } from './discovery-scopes.js'
@@ -80,11 +80,12 @@ export function explicitConflicts(query, unit) {
   return conflicts
 }
 export function lexicalCandidates(query, units, { limit=32, includeZero=false }={}) {
-  const precise = phraseCandidates(query,units,units.length)
-  if(precise)return precise.filter(({unit})=>!explicitConflicts(query,unit).length).slice(0,limit)
+  const {resources,others}=partitionResources(units)
+  const hits=rankResources(resources,query,limit)
+  if (!others.length || hits[0]?.score===10000) return hits
   const terms=queryTerms(query)
   const wantsButton=/按钮|\bbutton\b/i.test(query), wantsCard=/卡片|\bcard\b/i.test(query)
-  return units.map(unit=>{
+  const general=others.map(unit=>{
     const key=[unit.nameZh,unit.nameEn,unit.componentType,...(unit.tags||[])].join(' ').toLowerCase()
     // searchEn: the static build's de-duplicated English words standing in for descriptionEn + prompt.
     const text=[unit.descriptionZh,unit.descriptionEn,unit.prompt,unit.searchEn,...(unit.offers||[]).map(x=>x.scope)].join(' ').toLowerCase()
@@ -97,6 +98,7 @@ export function lexicalCandidates(query, units, { limit=32, includeZero=false }=
     const conflicts=explicitConflicts(query,unit)
     return {unit,score,matched:matched.slice(0,5),conflicts}
   }).filter(x=>!x.conflicts.length&&(includeZero||x.score>0)).sort((a,b)=>b.score-a.score||a.unit.id.localeCompare(b.unit.id)).slice(0,limit)
+  return hits.concat(general).sort((a,b)=>b.score-a.score).slice(0,limit)
 }
 // This complete pool is the refinement boundary. A model batch or visible
 // page must never replace it. Zero lexical overlap stays eligible for semantic

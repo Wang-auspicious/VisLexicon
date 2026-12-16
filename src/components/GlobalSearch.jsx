@@ -45,15 +45,15 @@ export default function GlobalSearch() {
   const ensureIndex = useCallback(() => {
     if (loadState !== 'idle') return
     setLoadState('loading')
-    import('../lib/resource-data.js')
-        .then(({ loadResourceEntries }) => loadResourceEntries('image'))
+    import('../lib/resource-passages.js')
+        .then(({ loadSearchableEntries }) => loadSearchableEntries('image'))
         .then(items => items.map(item => ({ ...item, title: item.titleZh })))
       .then(setImagePrompts).catch(() => setImagePrompts([]))
     Promise.all([
       import('../data/visual-atlas.json').then((mod) => mod.default),
       import('../stages/manifests.js').then((mod) => mod.MANIFESTS),
       loadPublicSiteIndex().catch(() => null),
-      import('../lib/creative-practices.js').then((mod) => mod.default),
+      import('../lib/resource-passages.js').then(async mod=>(await Promise.all(['ppt','science','graphics','design'].map(mod.loadSearchableEntries))).flat()),
       fetch('/api/discovery/index?scope=atlas').then(r=>r.ok?r.json():{units:[]}).catch(()=>({units:[]})),
     ]).then(([atlas, manifests, siteIndex, creativeResources, atlasIndex]) => {
       const built=buildSearchIndex({ atlas, manifests, siteIndex })

@@ -1,3 +1,4 @@
+import { ZipWriter } from '../lib/zip-writer.js'
 // PowerPoint uses 12700 EMU per point. All stage geometry is in points.
 const xml = s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const emu=n=>Math.round(n*12700)
@@ -41,24 +42,10 @@ function shape(o,i,photos){
   return `<p:sp><p:nvSpPr>${name}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${pos}${geom}${paint(o.fill,o.alpha)}${edge}</p:spPr>${txt}</p:sp>`
 }
 // Small packages with already-compressed pictures can use stored ZIP entries.
-function pack(entries){
-  const encoder=new TextEncoder(),parts=[],directory=[]
-  const u16=v=>new Uint8Array([v,v>>>8]),u32=v=>new Uint8Array([v,v>>>8,v>>>16,v>>>24])
-  let offset=0,bytes=0
-  for(const [path,body] of Object.entries(entries)){
-    const name=encoder.encode(path),data=typeof body==='string'?encoder.encode(body):body
-    let crc=-1
-    for(const byte of data){
-      crc^=byte
-      for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
-    }
-    const h=[u16(20),u16(0),u16(0),u16(0),u16(33),u32(~crc),u32(data.length),u32(data.length),u16(name.length),u16(0)]
-    parts.push(u32(0x04034b50),...h,name,data)
-    directory.push(u32(0x02014b50),u16(20),...h,u16(0),u16(0),u16(0),u32(0),u32(offset),name)
-    bytes+=46+name.length;offset+=30+name.length+data.length
-  }
-  const count=Object.keys(entries).length
-  return new Blob([...parts,...directory,u32(0x06054b50),u16(0),u16(0),u16(count),u16(count),u32(bytes),u32(offset),u16(0)],{type:type+'presentation'})
+function pack(entries) {
+  const zip = new ZipWriter()
+  for (const [name, data] of Object.entries(entries)) zip.store(name, data)
+  return zip.finish(type+'presentation')
 }
 export async function toPptx(pages,ms,getImage,{width=960,height=540}={}){
   const files={},defs=[]

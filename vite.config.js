@@ -1,3 +1,4 @@
+import {resourcePassagesPlugin} from './scripts/resource-passages.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,7 +30,7 @@ function staticSearchData() {
 export default defineConfig({
   build: { target: 'es2022', copyPublicDir: false },
   optimizeDeps: { noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime'] },
-  plugins: [runtimeDataPlugin(), react(), componentBenchPlugin(), discoveryPlugin(), publicAssetsPlugin(), staticSearchData(), compressedPreviewPlugin()],
+  plugins: [resourcePassagesPlugin(), runtimeDataPlugin(), react(), componentBenchPlugin(), discoveryPlugin(), publicAssetsPlugin(), staticSearchData(), compressedPreviewPlugin()],
   server: {
     host: '127.0.0.1',
     port: 5173,

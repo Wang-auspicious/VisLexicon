@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import charts from '../src/chart-desk/catalogue.js'
 import slides from '../src/slide-lab/catalog.js'
 import {currentIndex} from '../src/lib/edition-index.js'
+import {loadResourceEntries} from '../src/lib/resource-data.js'
+import {discoveryResourceId} from '../src/lib/discovery-resource-ids.js'
 import {filterResources} from '../src/lib/creative-resources.js'
 import {lexicalCandidates} from '../src/lib/component-discovery.js'
 
@@ -25,11 +27,17 @@ test('shelf and scoped search preserve each editorial style and combined terms',
   assert.equal(filterResources(slides,{query:'可商用 单页'}).length,0)
 })
 test('a merged index retires old units once and leaves unrelated entries alone',async()=>{
-  const original={themes:['components','science','ppt'],units:[{id:'unchanged',theme:'components'},{id:'old',theme:'science'},{id:'oldPpt',originScope:'ppt'}]}
+  const original={themes:['components','science','ppt'],units:[{id:'unchanged',theme:'components'},{id:'old',theme:'science'},{id:'oldPpt',originScope:'ppt'},{id:'oldSkills',theme:'skills'},{id:'oldImage',channel:'skills'},{id:'outdated',theme:'graphics'}]}
   const fresh=await currentIndex('all','',original)
   const twice=await currentIndex('all','',fresh)
   const ids=ix=>ix.units.map(u=>u.id)
-  assert.equal(fresh.units.length,charts.length+slides.length+1)
+  const current = new Set(['unchanged'])
+  for(const k of ['ppt','science','design','image','graphics']){
+    const source=await loadResourceEntries(k)
+    for(const item of source)current.add(discoveryResourceId(item,k))
+  }
+  assert.deepEqual(new Set(ids(fresh)),current)
+  assert.equal(fresh.units.length,current.size)
   assert.equal(fresh.units[0].id,'unchanged')
   assert.deepEqual(ids(twice),ids(fresh))
   assert.equal(new Set(ids(fresh)).size,fresh.units.length)

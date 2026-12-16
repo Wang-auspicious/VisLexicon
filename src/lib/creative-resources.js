@@ -1,4 +1,4 @@
-import {splitEditionQuery,matchesEdition} from './edition-search.js'
+import { librarySections,rankResources } from './resource-search.js'
 import { matchesRequirements, queryRequirements } from './discovery-scopes.js'
 
 /* These resources are independent content units, separate from published Site Entries. */
@@ -44,29 +44,39 @@ export function resourceSection(channel, type) {
   return channel === 'skills' ? (type === 'image' ? 'image' : 'design') : channel
 }
 
+export function buildResourceSearchText(resource) {
+  const section = RESOURCE_SECTIONS[resource.category]
+  return [
+    resource.title, resource.titleZh, resource.titleEn, resource.zh, resource.en,
+    resource.searchHints, resource.repo, resource.sourceName, resource.model, resource.modelFamily,
+    resource.document?.repository, resource.document?.fileName,
+    resource.descriptionZh ?? resource.dz, resource.descriptionEn ?? resource.de,
+    resource.principle ?? resource.pz, section?.titleZh, section?.titleEn,
+    resource.execution?.runtime, resource.execution?.filename, resource.outputFormat,
+    ...(resource.inputs || []), ...(resource.outputs || []), ...(resource.inputsEn || []), ...(resource.outputsEn || []),
+    ...(resource.tags || []), ...(resource.kz || []), ...(resource.kw || []),
+  ].filter(Boolean).join(' ').normalize('NFKC').toLowerCase()
+}
+
 export function filterResources(resources, { category, kind = 'all', query = '' } = {}) {
+  const members = category || kind !== 'all'
+    ? resources.filter(item => (!category || item.category === category) && (kind === 'all' || item.type === kind))
+    : resources
+  if (!String(query || '').trim()) return members
+  const library = members.filter(item => librarySections.includes(item.category) &&
+    ['chart', 'presentation-resource', 'image-effect', 'prompt', 'markdown'].includes(item.type))
+  const matches = rankResources(library.length === members.length ? members : library, query).map(hit => hit.unit)
+  if (library.length === members.length) return matches
   const normalized = String(query).normalize('NFKC').toLowerCase()
   const hasRequirements = Object.values(queryRequirements(query)).some(Boolean)
   const lexical = hasRequirements ? normalized.replace(/免费|不花钱|不收费|零成本|可商用|商业使用|商用|开源|源代码|源码|能改代码|\bfree\b|no[- ]cost|open[- ]source|source[- ]?code|commercial(?:\s+use)?/giu, ' ') : normalized
   const words = lexical.trim().split(/\s+/).filter(Boolean)
-  const edition=splitEditionQuery(lexical)
-  return resources.filter((resource) => {
-    if (category && resource.category !== category) return false
-    if (kind !== 'all' && resource.type !== kind) return false
-    if (!matchesRequirements(query, resource)) return false
-    const section = RESOURCE_SECTIONS[resource.category]
-    // Practices carry the flat bilingual shape the atlas uses; library entries
-    // carry title/descriptionZh/tags. Accept either so one search covers both.
-    const text = [resource.title, resource.titleZh, resource.titleEn, resource.zh, resource.en, resource.repo, resource.sourceName, resource.document?.repository, resource.document?.fileName,
-      resource.searchHints, resource.descriptionZh ?? resource.dz, resource.descriptionEn ?? resource.de,
-      resource.principle ?? resource.pz, section?.titleZh, section?.titleEn,
-      resource.execution?.runtime, resource.execution?.filename, resource.outputFormat, ...(resource.inputs || []), ...(resource.outputs || []), ...(resource.inputsEn || []), ...(resource.outputsEn || []),
-      ...(resource.tags || []), ...(resource.kz || []), ...(resource.kw || [])].join(' ').normalize('NFKC').toLowerCase()
-    if(resource.type==='chart'||resource.type==='presentation-resource'){
-      return matchesEdition(edition,text,resource.type==='chart',resource.styleZh)
-    }
-    return words.every((word) => text.includes(word))
-  })
+  const found = new Set(library)
+  return matches.concat(members.filter(resource => {
+    if (found.has(resource) || !matchesRequirements(query, resource)) return false
+    const text = resource._searchText || buildResourceSearchText(resource)
+    return words.every(word => text.includes(word))
+  }))
 }
 
 export function resourceHref(resource) {

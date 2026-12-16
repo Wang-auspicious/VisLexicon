@@ -1,8 +1,7 @@
 import { editions } from '../chart-desk/editions.js'
-import { useDiscoverySearch } from '../lib/use-discovery-search.js'
-import { discoveryResourceId } from '../lib/discovery-resource-ids.js'
-import { jevErrorMessage } from '../lib/jev-status.js'
-import { lazy, use, useEffect, useMemo, useRef, useState } from 'react'
+import { loadSearchableEntries } from '../lib/resource-passages.js'
+import Downloads from '../library/Downloads.jsx'
+import { lazy, use, useEffect, useRef, useState } from 'react'
 const DesignDocumentDetail = lazy(() => import('../components/DesignDocumentDetail.jsx'))
 const UsableResourceDetail = lazy(() => import('../components/UsableResourceDetail.jsx'))
 const ChartCard = lazy(() => import('../chart-desk/Chart.jsx').then(m => ({default:m.ChartCard})))
@@ -17,7 +16,6 @@ import { DocumentCard, EmptyState, StudyCard } from '../components/resource-libr
 import { loadResourceEntries, resourceTopics } from '../lib/resource-data.js'
 import { filterResources, resourceSection, RESOURCE_SECTIONS } from '../lib/creative-resources.js'
 import { USABLE_RESOURCE_TOPICS, matchesResourceTopic } from '../lib/usable-resource-topics.js'
-import { matchesRequirements } from '../lib/discovery-scopes.js'
 import { useLocale } from '../i18n.js'
 import { topicEnglish } from '../lib/localized-content.js'
 import { navigate as navigateTo } from '../router.js'
@@ -68,26 +66,16 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
   const category = resourceSection(channel, resourceType)
   const section = RESOURCE_SECTIONS[category]
   const keyword = query.q || ''
-  const [composing, setComposing] = useState(false)
-  const inventory = use(loadResourceEntries(category))
+  const [composition, setComposition] = useState(null)
+  const inventory = use(keyword.trim()?loadSearchableEntries(category):loadResourceEntries(category))
   const format = category === 'ppt' && ['layout','motion'].includes(query.format) ? query.format : ''
   const edition = category==='science' && Object.hasOwn(editions, query.style) ? query.style : ''
-  const localCatalogue = category==='science' || category==='ppt'
-  const all = useMemo(()=>edition ? inventory.filter(r=>r.style===edition)
-    : format ? inventory.filter(r=>Boolean(r.lesson?.sheet)===(format==='layout')) : inventory,[inventory,format,edition])
+  const all = edition ? inventory.filter(r=>r.style===edition)
+    : format ? inventory.filter(r=>Boolean(r.lesson?.sheet)===(format==='layout')) : inventory
   const topics = topicsFor(category, all, query.topic)
   const topic = topics.some((entry) => entry.zh === query.topic) ? query.topic : '全部'
-  const candidates = useMemo(() => all.filter(item => matchesResourceTopic(item, topic)), [all, topic])
-  const allowedIds = useMemo(() => candidates.map(item => discoveryResourceId(item, category)), [candidates, category])
-  const byId = useMemo(() => new Map(candidates.map(item => [discoveryResourceId(item, category), item])), [candidates, category])
-  const jev = useDiscoverySearch({query:localCatalogue ? '' : keyword,scope:channel,theme:channel==='skills'?category:'',allowedIds,composing,pageSize:48})
-  const loadMore=jev.loadMore
-  const localFallback=Boolean(keyword.trim()&&!jev.response)
-  const localMatches=useMemo(()=>filterResources(candidates,{query:keyword}).filter(item=>matchesRequirements(keyword,item)),[candidates,keyword])
-  const ranked = (jev.displayResponse?.units || []).map(unit => byId.get(unit.id)).filter(Boolean)
-  const visible = !keyword.trim() ? candidates : localFallback || localCatalogue ? localMatches : [
-    ...localMatches.filter(item => item.collectionAddition && !ranked.includes(item)), ...ranked,
-  ]
+  const candidates = all.filter(item => matchesResourceTopic(item, topic))
+  const visible=filterResources(candidates,{query:keyword})
   /* Keep the DOM small on large resource columns. The old list mounted every
    * card (and every image node) at once, which made route changes and scrolling
    * compete with hundreds of layout/paint tasks. More cards are appended as
@@ -96,15 +84,13 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
   const [visibleState, setVisibleState] = useState({ key: '', count: RESOURCE_PAGE_SIZE })
   const visibleCount = visibleState.key === viewKey ? visibleState.count : RESOURCE_PAGE_SIZE
   const { items: renderedVisible, hasMore: hasLocalMore } = progressiveWindow(visible, visibleCount)
-  const hasRemoteMore = !localCatalogue && Boolean(keyword.trim() && jev.response?.query === keyword.trim() && visible.length < jev.displayResponse.matchCount)
-  const hasMore = hasLocalMore || hasRemoteMore
+  const hasMore = hasLocalMore
   const loadMoreRef = useRef(null)
   useEffect(() => {
     const sentinel = loadMoreRef.current
     if (!sentinel || !hasMore || typeof IntersectionObserver === 'undefined') return undefined
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return
-      if (!hasLocalMore && hasRemoteMore) { if(!jev.loadingMore&&!jev.pageError)loadMore(); return }
       setVisibleState((previous) => {
         const count = previous.key === viewKey ? previous.count : RESOURCE_PAGE_SIZE
         return { key: viewKey, count: Math.min(count + RESOURCE_PAGE_SIZE, visible.length) }
@@ -112,11 +98,10 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
     }, { rootMargin: '720px 0px' })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [viewKey, visible.length, visibleCount, hasMore, hasLocalMore, hasRemoteMore, jev.response?.refineToken, jev.loadingMore,jev.pageError,loadMore])
+  }, [viewKey, visible.length, visibleCount, hasMore])
   const selected = all.find((item) => item.id === (query.id === 'ppt-tech-vec-chevron-chevron-077' ? 'slide-steps' : query.id === 'gfx-halftone-dot-screen-024' ? 'print-lab-press' : query.id))
   const navigate = (patch, replace = false) => {
     const next = { q: keyword, topic, ...(edition ? {style:edition} : {}), ...(format ? { format } : {}), ...patch }
-    if (!localCatalogue && Object.hasOwn(patch, 'q')) jev.updateQuery(next.q)
     const params = new URLSearchParams()
     Object.entries(next).forEach(([key, value]) => { if (value && value !== '全部') params.set(key, value) })
     const href = `${section.path}${params.size ? `?${params}` : ''}`
@@ -124,7 +109,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
     else navigateTo(href)
   }
   const isFileCard = (item) => category === 'design' || (['ppt', 'graphics'].includes(category) && !item.preview)
-  const status = localCatalogue ? (en ? visible.length+" entries" : visible.length+" 个条目") : localFallback ? (en?`${visible.length} local keyword matches · ${jev.error?'Jev is not connected':'Jev is checking…'}`:`本地关键词筛选 ${visible.length} 条 · ${jev.error?'Jev 未连接':'Jev 正在判断…'}`) : keyword.trim() ? `${jev.statusText(en)}${jev.error ? ' · '+jevErrorMessage(jev.error,en) : ''}` : (en ? `${visible.length} ${category === 'design' ? 'Markdown files' : 'entries'}` : category === 'design' ? `${visible.length} 份 Markdown` : `${visible.length} 个条目`)
+  const status = en ? visible.length+' entries' : visible.length+' 个条目'
   const placeholder = category === 'design'
     ? (en ? 'Search documents, projects, authors…' : '搜索规范、项目、作者…')
     : (en ? 'Search title, composition, method…' : '搜索标题、构图、方法…')
@@ -151,6 +136,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
           <p className="rl-eyebrow">VISLEXICON / {section.code}</p>
           <h1>{en ? section.titleEn : section.titleZh}</h1>
           <p className="rl-intro">{introFor(category, section, en)}</p>
+          {(category==='science'||category==='ppt') && <Downloads entries={visible} category={category} en={en} />}
         </header>
         {category==='science' && <div className="layout-toggle" role="group" aria-label={en?'Graphic style':'图表风格'}>
           {[['',['全部风格','All styles']], ...Object.entries(editions)].filter(([key])=>!key||inventory.some(item=>item.style===key)).map(([key,[zh,label]])=>
@@ -164,7 +150,11 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
           <span role="status">{status}</span>
           <label className="rl-search">
             <span className="sr-only">{en ? 'Search this column' : '搜索当前栏目'}</span>
-            <input type="search" placeholder={placeholder} value={keyword} onCompositionStart={()=>{jev.setComposing(true);setComposing(true)}} onCompositionEnd={event=>{jev.setComposing(false);setComposing(false);navigate({q:event.currentTarget.value},true)}} onChange={(event) => navigate({ q: event.target.value }, true)} />
+            <input type="search" placeholder={placeholder} value={composition ?? keyword}
+              onCompositionStart={event=>setComposition(event.currentTarget.value)}
+              onCompositionEnd={event=>{setComposition(null);navigate({q:event.currentTarget.value},true)}}
+              onChange={event=>composition!==null||event.nativeEvent.isComposing
+                ? setComposition(event.target.value) : navigate({ q: event.target.value }, true)} />
           </label>
         </div>
         {query.id && <p role="status">{en ? 'That entry was not found. Pick another below.' : '未找到这个条目，请从下方重新选择。'}</p>}
@@ -176,9 +166,7 @@ export default function ResourceLibrary({ channel, resourceType, query = {} }) {
                 : isFileCard(item)
             ? <DocumentCard key={item.id} item={item} en={en} onOpen={() => navigate({ id: item.id })} />
             : <StudyCard key={item.id} item={item} index={i} en={en} showSummary={['ppt', 'graphics'].includes(category)} onOpen={() => navigate({ id: item.id })} />))}</div>
-          : !localCatalogue && keyword.trim() && (['idle','waiting','preparing','ranking'].includes(jev.status)||jev.response?.remainingCount>0) ? <p role="status">{status}</p> : <EmptyState hasEntries={all.length > 0} en={en} allPath={section.path} />}
-        {jev.error && keyword.trim() && <button type="button" onClick={jev.retry}>{en?'Retry Jev':'重试 Jev'}</button>}
-        {jev.pageError && <button type="button" onClick={jev.loadMore}>{en?'Retry loading':'重试加载'}</button>}
+          : <EmptyState hasEntries={all.length > 0} en={en} allPath={section.path} />}
         {hasMore && <div ref={loadMoreRef} className="rl-gallery-sentinel" aria-hidden="true" />}
       </>}
     </div>
