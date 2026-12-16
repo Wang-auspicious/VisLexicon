@@ -64,8 +64,19 @@ for(const pkg of ['react','react-dom','scheduler','@react-spring/web','@react-sp
 const html=`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
 <title>Interactive Globe</title>
-<style>*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100vh;background:#f6f8fb}#root{width:min(100vw,100vh,600px)}canvas{touch-action:pan-y;transition:none!important}</style>
+<style>*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:transparent}body{display:grid;place-items:center;height:100vh}#root{width:min(100vw,100vh,600px);aspect-ratio:1;min-width:0}#root>div{height:100%;min-width:0}canvas{display:block;width:100%!important;height:100%!important;touch-action:pan-y;transition:none!important}</style>
 <div id="root"></div>
+<script>
+window.addEventListener('message', ({ source, data }) => {
+  if (source !== parent || data?.type !== 'vislexicon:viewport') return
+  const { width, height } = data
+  if (![width, height].every(n => Number.isInteger(n) && n > 0 && n <= 4096)) return
+  Object.assign(document.body.style, { width: width + 'px', height: height + 'px', background: '#0d1019' })
+  document.getElementById('root').style.width = Math.min(width, height, 600) + 'px'
+  window.dispatchEvent(new Event('resize'))
+})
+</script>
+<script>window.addEventListener("webglcontextcreationerror",function(){parent.postMessage({type:"vislexicon:unavailable"},"*")},{capture:true,once:true})</script>
 <script>/*!
 ${[...notices].join('\n\n')}
 */

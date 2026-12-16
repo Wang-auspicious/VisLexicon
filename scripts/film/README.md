@@ -1,28 +1,37 @@
-# Find your next idea
+# Taste Mode
 
-The interactive opening and the 115-second film share the drawing code in `src/lib/gallery-camera.js`. Scroll in either direction or jump to one of 30 scenes. Pause suspends ambient motion. A reduced-motion preference starts the experience paused.
+The site opens on the product overview at `/`. The identity in the navigation bar returns there. `/sites?view=curation` opens the curated sites directly. The homepage keeps native scrolling and applies a short delay to the artwork only. The animation is disabled when the visitor prefers reduced motion.
 
-Drag the gallery to turn the site previews from `gallery.json`. The component sequence illustrates a scripted search through 20 different component previews. Dashboard, data visualization and globe filters keep 9, 6 and 1 matches. Source links and the presentation order live in `component-index.json`. Open the globe to drag it, change its map and city markers, or inspect the original source and license.
+## Homepage checks
 
-Taste Mode is a collection of skills for an existing coding agent. In the Run a skill scene, type a slash or select the mention icon to choose a command. Copy command includes the selected website reference. Sending the sample request starts the local redesign sequence. Commands navigate to scenes or library searches without contacting a remote agent.
+Open the desktop and mobile versions in both languages. Check the following actions after changing the viewport.
 
-The separate finished composer starts empty. Its plus button previews a local filename. Voice and dictation use example phrases without recording audio. Enter searches Components, and Shift+Enter creates another line. The blueprint uses the measured geometry in `composer-plan.json`. Select a part to inspect its properties. Tilt and separation change the drawing view only.
+- Select a print and copy its prompt. The link on the front print must open the same image entry. Verify the other five prints and keyboard navigation.
+- Spin the globe, change the number of dots and tilt, then compare the visible values with the copied JSX. A WebGL sandbox keeps the demo separate from site code.
+- Switch between the original material and a finished website, a slide, a transit chart or an edited photograph. The final section should have the selected task ready to copy.
+- Follow the curation link and return via the brand. Refresh both addresses. The overview ends after four sections.
 
-Scroll the channel menu or select a row to expand an example. On narrow screens the menu sits above the example. The Atlas example compares a portrait in monochrome and color. A packaged airplane, an espresso machine diagram and a storybook illustration open their corresponding prompt and source. The slide sequence demonstrates a type mask, diagonal slices and an accordion reveal. Drag the final comparison to inspect both page layouts.
+The small public build uses its own six sample records. Its artwork and recorded examples are independent from the full library.
 
-## Build and check
+## Film production
 
-Install the project dependencies, Chrome, FFmpeg with libx264 and AAC, and Python with NumPy and SciPy. Set FILM_BROWSER for a different Playwright channel. Start the site before capturing the detail panel. Rebuild the site after rendering to test the new player asset.
+The 115-second film runs on a separate timeline. It is not loaded into the homepage. Local production needs Chrome, FFmpeg including ffprobe, Node with project dependencies, and Python with NumPy and SciPy.
+
+Run the development server in a separate terminal. For a server on port 5173, run the following commands from the application root.
 
 ```
 python scripts/film/score.py
 node scripts/film/capture-detail.mjs http://127.0.0.1:5173/
 node scripts/film/render.mjs --proof
 node scripts/film/render.mjs
-node scripts/film/check.mjs http://127.0.0.1:5173/
+node scripts/film/check.mjs .local/film/editions/Taste-Mode.mp4 .local/film/editions/Taste-Mode-web.mp4
 ```
 
-The 1920 × 1080 master in `.local/film/Taste-Mode.mp4` contains 2,760 frames at 24 fps. The smaller 1080p encode in `src/assets/film/taste-mode.mp4` loads when the viewer opens the player. The original score is synthesized at 48 kHz.
+The commands render the 48 kHz score, record the isolated component stage, draw proof frames, then export two 1920 × 1080 files at 60 fps. The check verifies the presentation order and the encoded runtime. The frame count is 6,900 per film.
+
+- `TASTE_FILM_OUTPUT` redirects the export folder.
+- `TASTE_FILM_PRINTS` selects a local JSON array of six image files. Each entry has a `file` field and optionally four short lines in `heading` for the title and detail. The default is the bundled artwork.
+- `TASTE_FILM_SITE` selects a local recording folder. Sequential JPEGs in each group are named `0-0.jpg`, `1-0.jpg`, `1-1.jpg` and so on through group 17. Supply `19-0.jpg` for the final hero comparison. Without that folder the renderer draws the built-in page study.
 
 ## Globe preview
 

@@ -1,3 +1,4 @@
+import { fnvDigest } from '../../server/fnv-digest.mjs'
 import { collectionItems } from './component-collection.js'
 const supplements = import.meta.env?.VITE_CURATED_ADDITIONS === '1'
   ? import.meta.glob('../curated-additions/components.js', { eager: true }) : {}
@@ -16,12 +17,43 @@ export const extraComponents = [...(additions['../curated-additions/extra-compon
 const sourceId = row => row.codeResource?.sourceId
 const typeId = row => row.componentType ?? 'interactive-data'
 
+// Publish each additional component once, using the same rows as the gallery.
+// These rows carry their own preview and source, outside the older card shards.
+export function extendComponentSearch(index, added = extraComponents) {
+  const {scope} = index
+  if (!added.length || (scope !== 'components' && scope !== 'all')) return index
+  const old = new Map(index.units.map(unit => [unit.id, unit.kind]))
+  const supplemental = new Set()
+  const themes = new Set(index.themes)
+  const more = []
+  for (const unit of added) {
+    if (!unit.id || unit.kind !== 'website-component' || supplemental.has(unit.id) ||
+        (old.has(unit.id) && old.get(unit.id) !== 'website-component')) {
+      throw new Error('Invalid component publication')
+    }
+    supplemental.add(unit.id)
+    if (old.has(unit.id)) continue
+    const componentType = typeId(unit)
+    const theme = scope === 'all' ? 'components' : componentType
+    themes.add(theme)
+    more.push({...unit, componentType, scope, channel:'components', originScope:'components', theme, themes:[theme],
+      detailUrl:'#/components?component=' + encodeURIComponent(unit.id)})
+  }
+  if (!more.length) return index
+  const units = index.units.concat(more)
+  return {...index, units, themes:[...themes].sort(),
+    counts:{...index.counts, indexedInstances:units.length},
+    generatedAt:fnvDigest(index.generatedAt + JSON.stringify(more.map(row => [
+      row.id, row.componentType, sourceId(row), row.nameZh, row.nameEn, row.tags, row.descriptionZh, row.descriptionEn,
+    ])))}
+}
+
 export function matchExtraComponents(q, source, type, added = extraComponents) {
   const tokens = q.trim().toLowerCase().split(/\s+/)
   return added.filter(row => {
     if ((source && sourceId(row) !== source) || (type && typeId(row) !== type)) return false
     if (!q.trim()) return true
-    const text = [row.nameZh, row.nameEn, row.source?.name, row.descriptionZh, row.descriptionEn, ...row.tags].join(' ').toLowerCase()
+    const text = [row.id, sourceId(row), row.nameZh, row.nameEn, row.source?.name, row.descriptionZh, row.descriptionEn, ...row.tags].join(' ').toLowerCase()
     return tokens.every(token => text.includes(token))
   })
 }

@@ -8,11 +8,11 @@ try{
   const page=await browser.newPage({viewport:{width:1540,height:1000},reducedMotion:'reduce',deviceScaleFactor:1})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto(process.argv[2]||'http://127.0.0.1:5199/',{waitUntil:'domcontentloaded'})
-  await page.waitForSelector('.cover[data-state=ready]')
-  await page.locator('.story-open').click()
-  await page.locator('.story-controls select').selectOption('8')
-  const el=page.locator('.film-detail .dtl-shell')
+  // The standalone stage is part of the local production tools only.
+  const stage=new URL('/scripts/film/globe.html',process.argv[2] || 'http://127.0.0.1:5173/')
+  assert.ok(['localhost','127.0.0.1','[::1]'].includes(stage.hostname))
+  await page.goto(stage.href,{waitUntil:'domcontentloaded'})
+  const el=page.locator('#film-globe .dtl-shell')
   const globe=el.frameLocator('iframe').locator('canvas')
   await globe.waitFor()
   await page.evaluate(()=>document.fonts.ready)

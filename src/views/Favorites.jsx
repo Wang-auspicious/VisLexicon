@@ -5,7 +5,7 @@ import { exportBoard, readBoard, removeBoardItem, writeBoard } from '../lib/loca
 import { loadPublicSiteIndex } from '../lib/public-data.js'
 import { displayName, englishText } from '../lib/localized-content.js'
 import { useLocale } from '../i18n.js'
-import { currentHash } from '../router.js'
+import { currentHash, CURATION_LINK } from '../router.js'
 import SiteCard from '../components/SiteCard.jsx'
 import '../styles/library-pages.css'
 
@@ -94,7 +94,7 @@ export default function Favorites() {
           : <article className="saved-spec" key={item.key}><span className="library-eyebrow">DESIGN SPEC</span><h2>{specName(item, en)}</h2><time dateTime={item.addedAt}>{new Date(item.addedAt).toLocaleDateString(en ? 'en-US' : 'zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })}</time><div className="saved-spec-actions"><button onClick={() => download(exportBoard([item]), 'vislexicon-spec.json')}>{en ? 'Export' : '导出'} ↓</button><button onClick={() => removeSpec(item.key)}>{en ? 'Remove' : '移除'}</button></div></article>)}</div>
       : <div className="library-empty">
         <h2>{query ? (en ? 'No matches' : '没有匹配的收藏') : (en ? 'Nothing saved yet' : '暂无收藏')}</h2>
-        {query ? <button className="library-button" onClick={() => setQuery('')}>{en ? 'Clear search' : '清空搜索'}</button> : <a className="library-button is-primary" href={tab === 'sites' ? '#/' : tab === 'components' ? '#/components' : '#/atlas'}>{tab === 'sites' ? (en ? 'Explore curation' : '浏览策展') : tab === 'components' ? (en ? 'Explore components' : '浏览组件') : (en ? 'Explore the atlas' : '浏览图鉴')} <span aria-hidden="true">↗</span></a>}
+        {query ? <button className="library-button" onClick={() => setQuery('')}>{en ? 'Clear search' : '清空搜索'}</button> : <a className="library-button is-primary" href={tab === 'sites' ? CURATION_LINK : tab === 'components' ? '#/components' : '#/atlas'}>{tab === 'sites' ? (en ? 'Explore curation' : '浏览策展') : tab === 'components' ? (en ? 'Explore components' : '浏览组件') : (en ? 'Explore the atlas' : '浏览图鉴')} <span aria-hidden="true">↗</span></a>}
       </div>}
     {total > 0 && <p className="library-note" role="status">{en ? filtered.length + ' of ' + total + ' saved' : '共 ' + total + ' 项，当前显示 ' + filtered.length + ' 项'}</p>}
   </section>

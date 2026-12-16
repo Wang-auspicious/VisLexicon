@@ -109,7 +109,10 @@ export function drawSearch(pen,o,groups){
     })
   }
   if(!o.live&&focus>0){
-    const image=art.detail[t>=28.56?60:Math.round(Math.min(1,Math.max(0,(t-26.03)/2.48))*59)]
+    const last=art.detail.length-2
+    const clip=Math.min(1,Math.max(0,(t-26.03)/2.48))*last
+    const index=Math.floor(clip)
+    const showCode=step(28.44,28.78)
     // The globe stays registered as the 1000 px preview expands into the captured panel.
     const w=mix(widths[3],1650,focus),h=mix(widths[3]*.625,1056,focus)
     const x=cx-(.5-.346)*w*focus,y=mix(609,cy,focus)
@@ -121,7 +124,18 @@ export function drawSearch(pen,o,groups){
         rect(-w/2,-h/2,w,h,0,'#f6f8fb')
         ctx.drawImage(groups[3][0].image,x-cx-w/2,-w*.3125,w,w*.625)
       }
-      layer(x-cx,0,1,controls,()=>ctx.drawImage(image,-.346*w,-h/2,w,h))
+      layer(x-cx,0,1,controls,()=>{
+        ctx.drawImage(art.detail[index],-.346*w,-h/2,w,h)
+        const opacity=ctx.globalAlpha
+        if(index<last){
+          ctx.globalAlpha=opacity*(clip-index)
+          ctx.drawImage(art.detail[index+1],-.346*w,-h/2,w,h)
+        }
+        if(showCode>0){
+          ctx.globalAlpha=opacity*showCode
+          ctx.drawImage(art.detail[last+1],-.346*w,-h/2,w,h)
+        }
+      })
     })
   }
 }

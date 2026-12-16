@@ -4,6 +4,7 @@ export {filterSelection}
 import { drawComposerPlan } from './composer-drawing.js'
 
 import { composerTime, drawPolish, drawUpgrade } from './skill-sequence.js'
+import { drawPageStudy } from './page-study.js'
 import { drawCollection } from './collection-film.js'
 
 export const duration = 115
@@ -26,10 +27,12 @@ export const chapters = [
   [53.6,'Blueprint'],
   [58.27,'Layers'],
   [63.88,'Atlas'],
-  [66.65,'Color study'],
-  [70.45,'Packaging'],
-  [74.33,'Infographic'],
-  [77.51,'Illustration'],
+  [66.25,'Halftone'],
+  [68.75,'Cut paper'],
+  [71.25,'Miniatures'],
+  [73.75,'Drawing'],
+  [76.25,'Refraction'],
+  [78.75,'Watercolor'],
   [82.34,'Slides'],
   [87.47,'Design skills'],
   [90.24,'Page draft'],
@@ -187,15 +190,17 @@ export function galleryCamera(ctx,works,art) {
         const fan=(1-fold)*(.84+lift*.31)
         const swing=.025*Math.sin(idle)+offset*.07
         ctx.drawImage(art.pocket,-342,-199,684,479)
-        const prints=[work(12),work(3),work(0)]
+        const prints=[art.prints[1],art.prints[2],art.prints[0]]
         for(const [i,row] of prints.entries()){
           const side=[-1,1,0][i]
-          const x=side*(115+75*fan)+offset*18*i
-          const y=36-(146+(i===2?40:8)+Math.sin(idle+2*i)*10)*fan
+          const opening=fan*ease(clamp((1-fold)*2.05-i*.30))
+          const x=side*(100+110*opening)+offset*18*i
+          const y=42-(158+(i===2?49:9)+Math.sin(idle+2*i)*9)*opening
           layer(x,y,1,1,()=>{
-            plate(-175,-114,350,228,12)
-            tile(row.image,-169,-108,338,203,7)
-          },side*(.07+.17*fan))
+            const w=i===2?281:238,h=300
+            plate(-w/2-7,-h/2-7,w+14,h+14,7)
+            tile(row.image,-w/2,-h/2,w,h,2)
+          },side*(.033+.205*opening))
         }
         ctx.save()
         ctx.translate(0,278)
@@ -266,23 +271,34 @@ export function galleryCamera(ctx,works,art) {
       layer(cx,cy+86*(1-rise)-smoke*302,(mobile ? .92:1.12)*(.58+.42*rise),rise*(1-step(16.56,16.95)),()=>dissolve(ctx,smoke))
     }
     if(t>14.9&&t<30.9)drawSearch(pen,options,subsets)
-    if(t>30.27&&t<composerTime.plan)drawPolish(pen,options)
+    if(t>30.27&&t<composerTime.plan){
+      const move=show(33.35,37.6,37.65,39.15)*.047+show(45.35,48.85,48.85,51.19)*.035
+      if(!live && move>0)layer(cx,cy,1+move,1,()=>{
+        ctx.translate(-cx,-cy)
+        drawPolish(pen,options)
+      })
+      else drawPolish(pen,options)
+    }
     if(t>=composerTime.plan&&t<62.66)drawComposerPlan(pen,options)
     if(t>=61.31&&t<89.54)drawCollection(pen,options)
-    if(t>88.31&&t<105.58)drawUpgrade(pen,options)
+    if(t>88.31&&t<105.58){
+      if(art.project)drawPageStudy(pen,options)
+      else drawUpgrade(pen,options)
+    }
     if(t>103.74){
       const grow=step(103.74,105.84)
       const gather=step(107.32,110.75)
       const fade=1-step(110.86,112.29)
       const spread=grow*(1-gather)
-      const sources=[art.works[12],art.collection[2],art.collection[4],art.collection[1],art.works[3],art.collection[0],art.works[0],art.collection[3]]
+      const sources=[art.works[12],art.prints[1],art.prints[2],art.prints[3],art.works[3],art.prints[0],art.prints[4],art.prints[5]]
       for(const [i,row] of sources.entries()){
         const a=i*tau/sources.length+.16*clock
         const p=pop(103.75+i*.14,105.96+i*.14)
         const x=cx+Math.cos(a)*spread*(mobile?304:714)
         const y=cy+Math.sin(a)*spread*(mobile?430:331)
-        const w=(mobile?154:269)*(1-.57*gather)
-        const h=w*(i%2?(row.image.height/row.image.width):.59)
+        const ratio=row.image.height/row.image.width
+        const w=Math.min(mobile?154:258,(mobile?190:251)/ratio)*(1-.61*gather)
+        const h=w*ratio
         layer(x,y+160*(1-p),p,fade*p,()=>{
           tile(row.image,-w/2,-h/2,w,h,8,18)
         },Math.sin(a)*.16+gather*.35)

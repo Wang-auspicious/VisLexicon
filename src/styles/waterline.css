@@ -1,0 +1,21 @@
+.waterline,.cover {
+  --cover-ink:#10272a;
+  --cover-paper:#f9fcfc;
+  --cover-mist:#e6f6f6;
+  --cover-aqua:#84cfd2;
+}
+.cover-light { opacity:var(--studio-light,1); position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; }
+.waterline {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  justify-content:center;
+  align-items:flex-end;
+  height: clamp(10rem,24vw,29rem);
+  overflow:hidden;
+  color:var(--cover-ink);
+  background:var(--cover-aqua);
+}
+.waterline span { font: 400 22.45vw/.75 'Anthropic Serif',Georgia,serif; letter-spacing:-.079em; transform:translateY(108%); transition:transform 1.25s .17s cubic-bezier(.16,.72,.3,1); }
+.waterline[data-visible] span { transform:translateY(11%); }
+@media (prefers-reduced-motion: reduce) { .waterline span { transition:none } }

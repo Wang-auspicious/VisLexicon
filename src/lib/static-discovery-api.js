@@ -1,3 +1,4 @@
+import { extendComponentSearch } from './component-order.js'
 import { withPublishedSites } from './site-search-publication.js'
 import {currentIndex,currentScopes} from './edition-index.js'
 import { guardLegacyScreenshot } from './component-preview-state.js'
@@ -13,10 +14,14 @@ import { STATIC_SEARCH_BASE, unitFileName } from './static-search-paths.js'
 const RANK_FIELDS = ['id', 'kind', 'componentType', 'nameZh', 'nameEn', 'prompt', 'descriptionZh', 'tags', 'tagFacets', 'offers', 'visual', 'interaction', 'unknowns']
 
 export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(globalThis), base = STATIC_SEARCH_BASE, rankUrl = '/api/rank' } = {}) {
-  const json = async (url) => {
-    const response = await fetchImpl(url)
-    if (!response.ok) throw new Error('INDEX_UNAVAILABLE')
-    return response.json()
+  const json = async (url, options) => {
+    try {
+      const response = await fetchImpl(url, options)
+      if (response.ok) return await response.json()
+    } catch (error) {
+      if (error.name === 'AbortError') throw error
+    }
+    throw new Error('INDEX_UNAVAILABLE')
   }
   let manifest = null
   let catalog
@@ -30,17 +35,38 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
     // Large scopes are split into parts (Pages caps files at 25 MiB); fetched in parallel.
     if (index.unitParts) index.units = (await Promise.all(index.unitParts.map((file) => json(`${base}/${file}`)))).flatMap((part) => part.units)
     index.units = index.units.map(guardLegacyScreenshot)
-    if (index.slimUnits) for (const unit of index.units) slimIds.add(unit.id)
-    const extended = await withPublishedSites(index)
+    if (index.slimUnits) for (const unit of index.units) {
+      slimIds.add(unit.id)
+      if (!unit.channel && scope === 'all') unit.channel = unit.theme
+      if (!unit.channel && scope === 'components') unit.channel = scope
+    }
+    const extended = extendComponentSearch(await withPublishedSites(index))
     return scope === 'all' ? currentIndex(scope, '', extended) : extended
   }
   const cards = new Map()
+  // A missing detail shard must not erase other hits. Use the projected
+  // card for this request only and retry the detail on the next search.
+  const requestCard = (id, url) => {
+    if (!cards.has(id)) {
+      const signal = globalThis.AbortSignal?.timeout?.(1800)
+      const pending = json(url, { signal }).then(full => {
+        if (full?.id !== id) throw new Error('CARD_ID_MISMATCH')
+        return full
+      }).catch(() => {
+        cards.delete(id)
+        return null
+      })
+      cards.set(id, pending)
+    }
+    return cards.get(id)
+  }
   const hydrate = (list) => Promise.all(list.map(async (card) => {
     if (!slimIds.has(card.id) || currentScopes.includes(card.channel)) return card
     const cardsBase = (await manifest).cardsBase || `${base}/u`
-    if (!cards.has(card.id)) cards.set(card.id, json(`${cardsBase}/${unitFileName(card.id)}`).catch((error) => { cards.delete(card.id); throw error }))
-    const full = guardLegacyScreenshot(await cards.get(card.id))
-    return card.matchStatus ? { ...full, matchStatus: card.matchStatus } : full
+    const detail = await requestCard(card.id, cardsBase + '/' + unitFileName(card.id))
+    if (!detail) return card
+    const full = guardLegacyScreenshot(detail)
+    return { ...full, ...(card.channel ? { channel: card.channel } : {}), ...(card.matchStatus ? { matchStatus: card.matchStatus } : {}) }
   }))
   const ranker = async (query, candidates, { signal } = {}) => {
     const response = await fetchImpl(rankUrl, {
@@ -54,7 +80,7 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
     return data
   }
   const getIndex = createIndexContexts(loader)
-  const handle = createDiscoveryHandler({ getIndex, ranker, hydrate, statusReader: async () => ({ mode: 'static', rankUrl }) })
+  const handle = createDiscoveryHandler({ getIndex, ranker: rankUrl ? ranker : null, hydrate, statusReader: async () => ({ mode: 'static', rankUrl }) })
 
   async function browsePage(params, signal) {
     if (params.get('source') || params.get('type') || params.get('q')) return null

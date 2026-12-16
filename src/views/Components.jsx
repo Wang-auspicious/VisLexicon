@@ -5,7 +5,7 @@ import { discoveryPageState } from '../lib/discovery-pagination.js'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
 import { jevErrorMessage } from '../lib/jev-status.js'
 import { useLocale } from '../i18n.js'
-import { navigate, useRoute, currentHash } from '../router.js'
+import { navigate, useRoute, currentHash, CURATION_LINK } from '../router.js'
 import { DiscoveryCard } from '../components/ComponentDiscovery.jsx'
 import { englishText } from '../lib/localized-content.js'
 import ComponentCodeDetail from '../components/ComponentCodeDetail.jsx'
@@ -113,7 +113,7 @@ export default function Components() {
   const changePage = value => { update({ page: String(value) }); heading.current?.scrollIntoView({ block: 'start' }) }
   const clear = () => update({ source: '', type: '', q: '', page: '1' })
   return <section className="library-page components-page">
-    <header className="library-head"><div><a className="library-text-link" href="#/">← {en ? 'Curation' : '策展'}</a><h1>{en ? 'All components' : '全部组件'}</h1><p>{en ? 'Original screenshots, complete source and verified interactive previews.' : '原站截图、完整源码与通过验证的实时预览。'}</p></div><span className="component-total">{result?.allCount.toLocaleString(en ? 'en-US' : 'zh-CN') ?? '—'} <small>{en ? 'component resources' : '项组件资源'}</small></span></header>
+    <header className="library-head"><div><a className="library-text-link" href={CURATION_LINK}>← {en ? 'Curation' : '策展'}</a><h1>{en ? 'All components' : '全部组件'}</h1><p>{en ? 'Original screenshots, complete source and verified interactive previews.' : '原站截图、完整源码与通过验证的实时预览。'}</p></div><span className="component-total">{result?.allCount.toLocaleString(en ? 'en-US' : 'zh-CN') ?? '—'} <small>{en ? 'component resources' : '项组件资源'}</small></span></header>
     <div className="component-filters">
       <form className="library-search" onSubmit={event => { event.preventDefault(); update({ q: new FormData(event.currentTarget).get('q'), page: '1' }) }}><input name="q" type="search" value={q} maxLength={1500} aria-label={en ? 'Describe a component' : '描述要找的组件'} placeholder={en ? 'Describe appearance, color or motion…' : '描述外观、颜色或动效…'} onChange={event=>update({q:event.target.value,page:'1'},true)} onCompositionStart={()=>{jev.setComposing(true);setComposing(true)}} onCompositionEnd={event=>{jev.setComposing(false);setComposing(false);update({q:event.currentTarget.value,page:'1'},true)}}/><button type="submit">{en ? 'Filter' : '筛选'}</button></form>
       <label><span>{en ? 'Source' : '来源'}</span><select aria-label={en ? 'Source' : '来源'} value={source} onChange={event => update({ source: event.target.value, page: '1' })}><option value="">{en ? 'All sources' : '全部来源'}</option>{result?.sources?.map(item => <option key={item.id} value={item.id}>{en ? englishText(item.name, item.id) : item.name} · {item.count}</option>)}</select></label>

@@ -1,3 +1,4 @@
+import { CURATION_LINK } from '../router.js'
 import { siteSupplement } from '../lib/site-supplement.js'
 import { orderSiteResults } from '../lib/curated-order.js'
 import { useDiscoverySearch } from '../lib/use-discovery-search.js'
@@ -169,7 +170,7 @@ export default function AllSites() {
   return (
     <div className="vl-allsites">
       <header className="vl-page-head">
-        <a className="vl-back" href="#/">
+        <a className="vl-back" href={CURATION_LINK}>
           <span aria-hidden="true">← </span>{t('backCuration')}
         </a>
         <h1 className="vl-page-title">{t('allSites')}</h1>

@@ -1,12 +1,11 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { useRoute, parseRoute, navigate } from './router.js'
+import { useRoute, parseRoute, navigate, CURATION_LINK } from './router.js'
 import { INFO_ROUTES } from './data/site-info.js'
 import { loadStored } from './store.js'
 import GlobalSearch from './components/GlobalSearch.jsx'
 import ChannelNavigation from './components/ChannelNavigation.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import LangToggle from './components/LangToggle.jsx'
-import Cover from './components/Cover.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import { useT } from './i18n.js'
 import About from './views/About.jsx'
@@ -16,6 +15,7 @@ import RouteErrorBoundary from './components/RouteErrorBoundary.jsx'
 /* 视图按路由分包：图鉴要载 1MB 语料，策展要载站点索引，
  * 谁也不该出现在别人的首屏包里。 */
 import Curation from './views/Curation.jsx'
+const Cover = lazy(() => import('./components/Cover.jsx'))
 const AllSites = lazy(() => import('./views/AllSites.jsx'))
 const SiteDetail = lazy(() => import('./views/SiteDetail.jsx'))
 const loadAtlas = () => import('./views/Atlas.jsx')
@@ -33,7 +33,7 @@ loadStored()
 
 /* 创作资源是独立内容单元，不计入已核验站点。 */
 const CHANNELS = [
-  { hash: '#/', key: 'curation', match: (name) => ['curation', 'sites', 'site', 'components'].includes(name) },
+  { hash: CURATION_LINK, key: 'curation', match: (name) => ['curation', 'sites', 'site', 'components'].includes(name) },
   { hash: '#/atlas', key: 'atlas', match: (name) => name === 'atlas' },
   { hash: '#/playground', key: 'playground', match: (name) => name === 'playground' },
   { hash: '#/skills', key: 'skills', match: (name) => name === 'skills' },
@@ -70,6 +70,7 @@ function RouteFallback() {
 export default function App() {
   const route = useRoute()
   const t = useT()
+  const searchControl = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [atlasMounted, setAtlasMounted] = useState(route.name === 'atlas')
   const prewarmAtlas = () => { void loadAtlas(); setAtlasMounted(true) }
@@ -132,7 +133,7 @@ export default function App() {
   /* 叠层关闭：从列表点进来的用后退键还原，深链进来的落到列表页。 */
   const closeOverlay = () => {
     if (window.history.state?.from) window.history.back()
-    else navigate('#/')
+    else navigate(CURATION_LINK)
   }
 
   const backgroundLocked = menuOpen || overlayOpen
@@ -143,12 +144,14 @@ export default function App() {
 
       <nav className="nav" aria-label={t('nav')} inert={overlayOpen}>
         <div className="nav-left">
-          <a className="nav-brand" href="#/" aria-label={`VisLexicon · ${t('backHome')}`}><span className="nav-brand-logo">taste-mode</span></a>
+          <a className="nav-brand" href="#/" aria-current={baseRoute === 'home' ? 'page' : undefined} onClick={() => {
+            if (baseRoute === 'home') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+          }} aria-label={`VisLexicon · ${t('backHome')}`}><span className="nav-brand-logo">taste-mode</span></a>
           <ChannelNavigation channels={CHANNELS} activeName={route.name} t={t} onAtlasIntent={prewarmAtlas} />
         </div>
 
         <div className="nav-right">
-          <GlobalSearch dismissSite={overlayOpen ? closeOverlay : null} />
+          <GlobalSearch openRef={searchControl} dismissSite={overlayOpen ? closeOverlay : null} />
           <LangToggle />
           <ThemeToggle />
           <button
@@ -187,7 +190,6 @@ export default function App() {
 
       <div className="site-body" inert={backgroundLocked}>
         <main id="main-content" className="route" tabIndex="-1">
-          {baseRoute === 'curation' && <Cover obscured={overlayOpen} />}
           {/* Resource columns already have their own bounded search and topic
               navigation. Keeping the component discovery surface mounted here
               duplicated the index fetch and made every resource route wait on a
@@ -195,6 +197,7 @@ export default function App() {
           {['curation', 'sites'].includes(baseRoute) && <ComponentDiscovery initialQuery={route.query.q||''} key={baseRoute === 'sites' ? 'curation' : baseRoute} scope="curation" />}
           <RouteErrorBoundary key={`route:${baseRoute}:${route.params.resourceType || ''}`}>
           <Suspense fallback={<RouteFallback />}>
+            {baseRoute === 'home' && <Cover onSearch={() => searchControl.current?.()} />}
             {baseRoute === 'curation' && <Curation />}
             {baseRoute === 'sites' && <AllSites />}
             {baseRoute === 'about' && <About />}
@@ -220,7 +223,7 @@ export default function App() {
             </div>
           )}
         </main>
-        {!['atlas', 'playground'].includes(baseRoute) && <SiteFooter />}
+        {!['home', 'atlas', 'playground'].includes(baseRoute) && <SiteFooter />}
         {route.fragment === 'sponsor' && <Suspense fallback={null}><SponsorDialog open onClose={() => navigate(route.hash.replace(/#sponsor$/, ''))} /></Suspense>}
       </div>
 

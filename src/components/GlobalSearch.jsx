@@ -1,6 +1,6 @@
 import { useJevSearch } from '../lib/use-jev-search.js'
 import { jevErrorMessage } from '../lib/jev-status.js'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { buildSearchIndex, searchAll, siteHref, termHref } from '../lib/search-index.js'
 import { loadPublicSiteIndex } from '../lib/public-data.js'
 import { navigate } from '../router.js'
@@ -21,7 +21,7 @@ import { filterResources, resourceHref, RESOURCE_SECTIONS } from '../lib/creativ
 /* 每组下拉里最多显示几条。这是版面参数，不是统计量。 */
 const GROUP_LIMIT = 6
 
-export default function GlobalSearch({ dismissSite = null }) {
+export default function GlobalSearch({ openRef = null, dismissSite = null }) {
   const t = useT()
   const locale = useLocale(), en = locale === 'en'
   const [open, setOpen] = useState(false)      /* 移动端：搜索框是否展开 */
@@ -65,6 +65,16 @@ export default function GlobalSearch({ dismissSite = null }) {
     }).catch(() => setLoadState('error'))
   }, [loadState])
 
+  const showSearch = useCallback(() => {
+    setOpen(true)
+    ensureIndex()
+    if (dismissSite) {
+      focusAfterDismiss.current = true
+      dismissSite()
+    } else window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+  }, [dismissSite, ensureIndex])
+  useImperativeHandle(openRef, () => showSearch, [showSearch])
+
   /* ⌘K / Ctrl+K：展开并聚焦。Esc 在输入框内部处理，这里不抢。 */
   useEffect(() => {
     // Closing a routed detail can require history.back(). The input only
@@ -77,17 +87,12 @@ export default function GlobalSearch({ dismissSite = null }) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         if (event.repeat) return
-        setOpen(true)
-        ensureIndex()
-        if (dismissSite) {
-          focusAfterDismiss.current = true
-          dismissSite()
-        } else window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+        showSearch()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [ensureIndex, dismissSite])
+  }, [showSearch, dismissSite])
 
   /* 点到框外收起下拉（移动端连搜索框一起收起）。 */
   useEffect(() => {

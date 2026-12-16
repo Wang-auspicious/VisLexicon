@@ -1,3 +1,4 @@
+import { drawEditions } from './print-reel.js'
 import {jev,rule} from './skill-sequence.js'
 
 const ink='#182c2c',teal='#245e61',serif='"Anthropic Serif", Georgia, serif'
@@ -6,9 +7,9 @@ export const atlasTerms=[
   {name:'Before and after',key:'media/beforeafter'},
 ]
 export const techniques=[
-  ['Knockout type','ppt-tech-mask-knockout-text-003',80.78],
-  ['Diagonal slices','ppt-tech-mask-diagonal-slices-004',82.74],
-  ['Accordion reveal','ppt-tech-morph-accordion-panels-027',84.56]
+  ['Knockout type','slide-title-window',80.78],
+  ['Diagonal slices','slide-slivers',82.74],
+  ['Accordion reveal','slide-accordionbook',84.56]
 ]
 
 function colorStudy(pen,image,w,h,ratio){
@@ -41,7 +42,7 @@ const sans='"Anthropic Sans",Arial,sans-serif'
 const channels=[
   ['Sites','#0a7cff',6.48],
   ['Components','#00a896',17.99],
-  ['Atlas','#7c3aed',66.65],
+  ['Atlas','#7c3aed',63.88],
   ['Prompts','#e81c4f',70.45],
   ['PPT','#f28418',80.78],
   ['DESIGN.md','#a87954',87.47],
@@ -52,7 +53,7 @@ const channels=[
 function wheel(pen,o){
   const {mobile:m,step,hit,show}=o
   const {layer,rect,stroke,type,ctx,dot}=pen
-  const spin=1+step(61.65,62.92)+step(68.14,69.29)+step(78.57,79.71)+step(84.82,85.91)+step(88.26,89.33)
+  const spin=1+step(61.65,62.92)+step(64.4,65.5)+step(79.01,80.26)+step(84.82,85.91)+step(88.26,89.33)
   const strength=show(61.54,62.4,88.7,89.47)
   const x=m?212:62,y=m?145:540
   const w=m?330:357,h=m?68:88
@@ -103,35 +104,6 @@ function atlas(pen,o,view){
   if(active)hit(x-w/2,y-h/2,w,h,'atlas',0)
 }
 
-const examples=[
-  [1,68.76,72.43,'Product packaging',['A vintage toy airplane','with worn paint and','a spinning propeller.']],
-  [2,72.43,75.79,'Technical illustration',['Trace the path from','coffee beans to a','freshly brewed cup.']],
-  [3,75.79,79.12,'Storybook art',['Keep the same hero','as the story moves','into a snowy forest.']],
-]
-function displayPrompt(pen,o,view,example){
-  const [index,start,,title,lines]=example
-  const {mobile:m,art,hit,pop}=o
-  const {tile,type,center,layer}=pen
-  const {w,h,x,y,active}=view
-  const pic=art.collection[index].image
-  const height=m?629:h
-  const width=height*pic.width/pic.height
-  const px=m?0:(w-width)/2,py=m?36:0
-  tile(pic,px-width/2,py-height/2,width,height,7,19)
-  if(m){
-    center(title,0,-349,49,ink,serif,'italic')
-    center('Open the image to read the prompt.',0,398,31,teal,sans)
-  }else{
-    const left=-w/2
-    type(title,left,-188,35,sans,teal,'500')
-    lines.forEach((line,i)=>layer(left,0,1,pop(start+.3+i*.13,start+1.03+i*.13),()=>{
-      type(line,0,-76+69*i,55,serif,ink,'','left',-.025)
-    }))
-    type('Open the image to read the prompt.',left,200,30,sans,teal)
-  }
-  if(active)hit(x+px-width/2,y+py-height/2,width,height,'resource',index)
-}
-
 function slides(pen,o,view){
   const {t,mobile,art,step,hit}=o
   const {ctx,layer,tile,rect,center}=pen
@@ -141,7 +113,7 @@ function slides(pen,o,view){
   const base=art.collection[4].image
   const guide=['Fill the letters with a photograph.','Slide the image in, one slice at a time.','Expand one panel to reveal the scene.'][stage]
   center(guide,0,-h/2-(mobile?85:65),mobile?40:49,ink,serif,'italic')
-  const open=step(79.72,80.96)
+  const open=step(79.97,81.13)
   const font=(mobile?179:302)*(1+.23*open)
   if(t<82.53){
     const mask=document.createElement('canvas')
@@ -184,7 +156,7 @@ function slides(pen,o,view){
   center(techniques[stage][0],0,h/2+(mobile?76:60),mobile?36:32,teal,sans,'500')
   if(active)hit(x-w/2,y-h/2,w,h,'technique',stage)
 }
-export const techniqueAt=t=>t<81.34?0:t<83.02?1:2
+export const techniqueAt=t=>t<81.62?0:t<83.02?1:2
 
 function design(pen,o,view){
   const {mobile:m,art,pop,step,hit}=o
@@ -193,7 +165,12 @@ function design(pen,o,view){
   center('Turn a reference into a design system.',0,m?-356:-402,m?41:52,ink,serif,'italic')
   const image=art.works[12].image
   const height=m?390:543,top=m?-286:-315
-  tile(image,-w/2,top,w,height,7,12)
+  const zoom=1+.055*step(85.7,88.98)
+  pen.ctx.save()
+  rect(-w/2,top,w,height,7)
+  pen.ctx.clip()
+  tile(image,-w*zoom/2,top-height*(zoom-1)*.55,w*zoom,height*zoom,0)
+  pen.ctx.restore()
   const colors=['#f2efe9','#d99253','#353835','#171b19']
   const base=m?143:286
   const sw=m?183:137
@@ -215,9 +192,9 @@ function design(pen,o,view){
 }
 
 export function drawCollection(pen,o){
-  reveal(pen,o,62.27,68.76,v=>atlas(pen,o,v))
-  for(const example of examples)reveal(pen,o,example[1],example[2],v=>displayPrompt(pen,o,v,example))
-  reveal(pen,o,79.12,85.36,v=>slides(pen,o,v))
+  reveal(pen,o,62.27,65.58,v=>atlas(pen,o,v))
+  reveal(pen,o,79.32,85.36,v=>slides(pen,o,v))
   reveal(pen,o,85.36,89.03,v=>design(pen,o,v))
   wheel(pen,o)
+  drawEditions(pen,o)
 }

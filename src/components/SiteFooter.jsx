@@ -1,4 +1,4 @@
-import { Waterline } from './Cover.jsx'
+import { Waterline } from './Waterline.jsx'
 import { useEffect, useState } from 'react'
 import SubmitCheck from './SubmitCheck.jsx'
 import { useLocale } from '../i18n.js'

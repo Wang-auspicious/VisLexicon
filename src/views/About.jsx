@@ -1,3 +1,4 @@
+import { CURATION_LINK } from '../router.js'
 import { useEffect, useState } from 'react'
 import { useLocale } from '../i18n.js'
 import { loadPublicSiteIndex } from '../lib/public-data.js'
@@ -37,7 +38,7 @@ export default function About() {
     return () => { live = false }
   }, [])
   const sections = [
-    { href: '#/', title: en ? 'Curation' : '策展', text: en ? 'Find websites, libraries and original components.' : '寻找网站、资源库和原站组件。' },
+    { href: CURATION_LINK, title: en ? 'Curation' : '策展', text: en ? 'Find websites, libraries and original components.' : '寻找网站、资源库和原站组件。' },
     { href: '#/atlas', title: en ? 'Atlas' : '图鉴', text: en ? 'Compare visual patterns and interaction details.' : '比较视觉样式与交互细节。' },
     { href: '#/skills', title: en ? 'Creative resources' : '创作资源', text: en ? 'Explore skills, image prompts, slides and figures.' : '浏览 Skill、生图提示词、演示与科研绘图。' },
   ]

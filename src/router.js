@@ -5,7 +5,8 @@ import { INFO_ROUTES } from './data/site-info.js'
  *
  * | hash                                  | name       | params            |
  * |---------------------------------------|------------|-------------------|
- * | `#/`（含空 hash）                      | curation   | —                 |
+ * | `#/`（含空 hash）                      | home       | —                 |
+ * | `#/sites?view=curation`                 | curation   | —                 |
  * | `#/sites`                             | sites      | —                 |
  * | `#/site/<entryId>`                    | site       | entryId           |
  * | `#/atlas`                             | atlas      | —                 |
@@ -29,6 +30,7 @@ import { INFO_ROUTES } from './data/site-info.js'
  * - 点 `<a href="#/…">`、打开旧的 `#/…` 链接，都会被换成对应的真网址。
  */
 
+export const CURATION_LINK = '#/sites?view=curation'
 const LIST_ROUTES = ['curation', 'sites', 'components', 'favorites']
 
 /** 把 `#/sites?q=a#frag` 拆成 { path, query, fragment }。 */
@@ -54,7 +56,7 @@ function parseQuery(search) {
 
 function matchPath(path) {
   const segments = path.split('/').filter(Boolean).map(decodeURIComponent)
-  if (segments.length === 0) return { name: 'curation', params: {} }
+  if (segments.length === 0) return { name: 'home', params: {} }
 
   const [head, first, second] = segments
   if (head === 'sites' && segments.length === 1) return { name: 'sites', params: {} }
@@ -126,8 +128,10 @@ if (typeof window !== 'undefined' && !window.__vislexiconPathRouting) {
 /** 解析当前地址。导出给非组件代码用（App 的底层路由记忆）。 */
 export function parseRoute(rawHash = currentHash()) {
   const { path, search, fragment } = splitHash(rawHash)
-  const matched = matchPath(path)
   const query = parseQuery(search)
+  const isCuration = (path === 'sites' && query.view === 'curation') ||
+    (!path && (fragment === 'library' || Boolean(query.q)))
+  const matched = isCuration ? { name: 'curation', params: {} } : matchPath(path)
   // `/ppt/<id>` reads like the older `#/ppt?id=<id>` that the views understand.
   if (matched.params.itemId && !query.id) query.id = matched.params.itemId
   return {
@@ -187,5 +191,5 @@ export function navigate(hash, state) {
  */
 export function go(path) {
   const cleaned = String(path || '').replace(/^\/+/, '')
-  navigate(cleaned === 'index' || cleaned === '' ? '#/' : `#/${cleaned}`)
+  navigate(cleaned === 'index' ? CURATION_LINK : cleaned ? `#/${cleaned}` : '#/')
 }

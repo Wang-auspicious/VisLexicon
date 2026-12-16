@@ -144,6 +144,7 @@ export function createDiscoveryHandler({getIndex,ranker,statusReader=async()=>({
           remainingCount:page.remainingCount,assessmentComplete:page.remainingCount===0,
           matchCount:page.total,units:await cards(page.units),refineToken:token,requestId})
       }
+      if(ranker===null)return respond({...metadata,mode:'local',retrievalMode:'lexical',autoReview:false,candidateCount:0,cost:null},initialToken)
       if(pathname==='/api/discovery/prepare')return respond({mode:eligible.length?'preliminary':'empty',...metadata,candidateCount:0,cost:null},initialToken)
       if(!candidates.length)return respond({mode:eligible.length?'jev':'empty',...metadata,cost:null},initialToken)
       const cached=cache.get(key)
@@ -178,6 +179,7 @@ export function createDiscoveryHandler({getIndex,ranker,statusReader=async()=>({
       } finally {if(modelFlights.get(flightKey)===flight)modelFlights.delete(flightKey);finishFlight();signal?.removeEventListener('abort',disconnect)}
     } catch(error) {
       if(closed())return null
+      if(error?.message==='INDEX_UNAVAILABLE')return indexError(error)
       // Do not echo upstream payloads, user text, auth paths or credentials.
       const code=MODEL_ERRORS.test(error.message)?error.message:'MODEL_UNAVAILABLE'
       const message=code==='JEV_TUNNEL_DISCONNECTED'?'Jev 未连接（隧道未开），请检查本机到 Kev 的网络连接。':code==='MODEL_BUSY'?'Jev 正在完成其他判断，请稍后重试。':code==='RANK_DAILY_LIMIT'?'今日 AI 精排额度已用完，已显示初筛结果。':code==='RANK_RATE_LIMITED'?'请求太频繁，请稍后再试。':'Jev 暂不可用，请稍后重试；不会切换收费模型。'
