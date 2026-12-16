@@ -1,3 +1,4 @@
+import { snapshotIndex } from './search-titles.js'
 import { extendComponentSearch } from './component-order.js'
 import { withPublishedSites } from './site-search-publication.js'
 import {currentIndex,currentScopes} from './edition-index.js'
@@ -31,7 +32,8 @@ export function createStaticDiscoveryApi({ fetchImpl = globalThis.fetch.bind(glo
     if (currentScopes.includes(scope)) return currentIndex(scope)
     const entry = (await getManifest()).scopes?.[scope]
     if (!entry) throw new Error('INVALID_SCOPE')
-    const index = await json(`${base}/${entry.file}`)
+    const cached = await snapshotIndex(scope, entry).catch(() => null)
+    const index = cached ?? await json(`${base}/${entry.file}`)
     // Large scopes are split into parts (Pages caps files at 25 MiB); fetched in parallel.
     if (index.unitParts) index.units = (await Promise.all(index.unitParts.map((file) => json(`${base}/${file}`)))).flatMap((part) => part.units)
     index.units = index.units.map(guardLegacyScreenshot)

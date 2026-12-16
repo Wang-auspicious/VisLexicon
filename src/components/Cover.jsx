@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocale } from '../i18n.js'
 import { LEGAL_PAGES } from '../data/site-info.js'
-import { readComponentDetail } from '../lib/component-code-details.js'
 import { cases, projectPrompt } from '../lib/design-examples.js'
 import { Artwork, Journey } from './DesignExamples.jsx'
 import boat from '../assets/film/collection/origami.webp'
@@ -13,8 +12,7 @@ import studio from '../assets/film/gallery/eleven.webp'
 import art from '../assets/film/gallery/graficai.webp'
 import stripe from '../assets/film/gallery/stripe.webp'
 import gallery from '../assets/film/gallery.json'
-import bars from '../assets/film/components/bars.jpg?inline'
-import layers from '../assets/film/components/layers.jpg?inline'
+const referenceImages = import.meta.glob('../assets/film/components/{bars,layers}.jpg', {query:'?inline',import:'default'})
 import '../styles/cover.css'
 
 const Detail = lazy(() => import('./ComponentCodeDetail.jsx'))
@@ -197,7 +195,9 @@ function Laboratory({ en }) {
   useEffect(() => {
     if (!player.visible || item) return
     let active = true
-    readComponentDetail('/data/component-code/items/'+id+'.json').then(data => {
+    void import('./ComponentCodeDetail.jsx').catch(() => {})
+    import('../lib/component-code-details.js').then(({readComponentDetail}) =>
+      readComponentDetail('/data/component-code/items/'+id+'.json')).then(data => {
       if (active) setItems(all => ({...all,[id]:data}))
     }).catch(() => { if (active) fail(id) })
     return () => { active = false }
@@ -236,7 +236,13 @@ function Composer({ en, example, choose }) {
   const player = usePlayback(section, 9, 1850, 5)
   const step = Math.min(5,player.frame)
   const labels = example[en ? 'en' : 'zh']
-  const reference = { site:[studio,stripe], report:[art,layers], rail:[bars,stripe], glass:[boat,studio] }[example.id]
+  const [photos, setPhotos] = useState({})
+  useEffect(() => {
+    const name = { report:'layers', rail:'bars' }[example.id]
+    if (!name || photos[name]) return
+    referenceImages['../assets/film/components/'+name+'.jpg']().then(src => setPhotos(old => ({...old,[name]:src}))).catch(() => {})
+  }, [example.id, photos])
+  const reference = { site:[studio,stripe], report:[art,photos.layers || geo], rail:[photos.bars || geo,stripe], glass:[boat,studio] }[example.id]
   const progress = [en ? 'Original' : '原稿',en ? 'Send brief' : '发送指令',...labels.slice(2,5),en ? 'Result' : '成品']
   const select = c => {
     choose(c)

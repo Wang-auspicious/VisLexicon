@@ -6,15 +6,15 @@ import GlobalSearch from './components/GlobalSearch.jsx'
 import ChannelNavigation from './components/ChannelNavigation.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import LangToggle from './components/LangToggle.jsx'
-import SiteFooter from './components/SiteFooter.jsx'
+const SiteFooter = lazy(() => import('./components/SiteFooter.jsx'))
 import { useT } from './i18n.js'
-import About from './views/About.jsx'
+const About = lazy(() => import('./views/About.jsx'))
 import ComponentDiscovery from './components/ComponentDiscovery.jsx'
 import RouteErrorBoundary from './components/RouteErrorBoundary.jsx'
 
 /* 视图按路由分包：图鉴要载 1MB 语料，策展要载站点索引，
  * 谁也不该出现在别人的首屏包里。 */
-import Curation from './views/Curation.jsx'
+const Curation = lazy(() => import('./views/Curation.jsx'))
 const Cover = lazy(() => import('./components/Cover.jsx'))
 const AllSites = lazy(() => import('./views/AllSites.jsx'))
 const SiteDetail = lazy(() => import('./views/SiteDetail.jsx'))
@@ -223,7 +223,7 @@ export default function App() {
             </div>
           )}
         </main>
-        {!['home', 'atlas', 'playground'].includes(baseRoute) && <SiteFooter />}
+        {!['home', 'atlas', 'playground'].includes(baseRoute) && <Suspense fallback={null}><SiteFooter /></Suspense>}
         {route.fragment === 'sponsor' && <Suspense fallback={null}><SponsorDialog open onClose={() => navigate(route.hash.replace(/#sponsor$/, ''))} /></Suspense>}
       </div>
 

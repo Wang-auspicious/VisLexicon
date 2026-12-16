@@ -67,12 +67,11 @@ export default function GlobalSearch({ openRef = null, dismissSite = null }) {
 
   const showSearch = useCallback(() => {
     setOpen(true)
-    ensureIndex()
     if (dismissSite) {
       focusAfterDismiss.current = true
       dismissSite()
     } else window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
-  }, [dismissSite, ensureIndex])
+  }, [dismissSite])
   useImperativeHandle(openRef, () => showSearch, [showSearch])
 
   /* ⌘K / Ctrl+K：展开并聚焦。Esc 在输入框内部处理，这里不抢。 */
@@ -108,6 +107,12 @@ export default function GlobalSearch({ openRef = null, dismissSite = null }) {
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [])
+
+  useEffect(() => {
+    if (!keyword.trim()) return
+    const timer = setTimeout(ensureIndex, 0)
+    return () => clearTimeout(timer)
+  }, [keyword, ensureIndex])
 
   const results = useMemo(() => {
     if(!index)return {terms:[],sites:[],termTotal:0,siteTotal:0,termUncertain:false,siteUncertain:false,signals:[]}
@@ -270,7 +275,7 @@ export default function GlobalSearch({ openRef = null, dismissSite = null }) {
         onClick={() => {
           const next = !open
           setOpen(next)
-          if (next) { ensureIndex(); window.setTimeout(() => inputRef.current?.focus(), 0) }
+          if (next) { window.setTimeout(() => inputRef.current?.focus(), 0) }
         }}
       >
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -299,7 +304,6 @@ export default function GlobalSearch({ openRef = null, dismissSite = null }) {
           autoComplete="off"
           placeholder={en ? 'Search' : t('search')}
           value={keyword}
-          onFocus={ensureIndex}
           onChange={(event) => updateKeyword(event.target.value)}
           onKeyDown={onKeyDown}
         />

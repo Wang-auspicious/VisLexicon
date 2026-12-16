@@ -6,7 +6,7 @@ export function Journey({ en, step = 5, poster = false, preview = 0 }) {
   const selected = choice ?? preview
   const trip = routes[selected]
   return <div className="tm-trip">
-    {routes.map((r, i) => <img key={r.en} src={r.photo} alt="" className={selected === i ? 'is-active' : ''}
+    {(poster ? routes.slice(0,1) : routes).map((r, i) => <img key={r.en} src={r.photo} alt="" className={selected === i ? 'is-active' : ''}
       fetchPriority={poster && !i ? 'high' : 'low'} draggable="false"/>)}
     <div className="tm-mast"><svg viewBox="0 0 40 24" width="34" fill="none" stroke="currentColor" strokeWidth="3"><path d="M1 22 14 3l12 19M17 22 27 7l12 15"/></svg> YANTU <span>TRAVEL JOURNAL</span></div>
     {step >= 3 && <div key={trip.en} className="tm-trip-title">
@@ -77,7 +77,7 @@ function Refraction({ en, step }) {
 }
 
 export function Artwork({ example, en, step, preview }) {
-  if (step < 2 && example.original) return <img className="tm-source" alt={en ? 'Original' : '原稿'} src={example.original}/>
+  if (step < 2 && example.original) return <img loading="lazy" className="tm-source" alt={en ? 'Original' : '原稿'} src={example.original}/>
   const Example = { site: Journey, rail: Rail, glass: Refraction, report: Deck }[example.id]
   return <Example step={step} en={en} preview={preview}/>
 }
