@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { titleKey, titleBucket, exactTitles, snapshotIndex } from '../src/lib/search-titles.js'
+import { titleKey, titleBucket, exactTitles, snapshotIndex, hasRankedPage, rankedPage } from '../src/lib/search-titles.js'
 
 test('folded names share one shard without turning a bucket collision into equality', () => {
   const keys = ['ＡＩ   Hero', 'ai hero', ' AI Hero '].map(titleKey)
@@ -13,6 +13,8 @@ test('folded names share one shard without turning a bucket collision into equal
 })
 
 test('builds without a published snapshot defer to normal search', async () => {
+  assert.equal(hasRankedPage('毛玻璃'),false)
+  assert.equal(await rankedPage('毛玻璃'),null)
   assert.deepEqual(await exactTitles('毛玻璃','all',6), [])
   assert.equal(await snapshotIndex('all',{file:'different.json'}),null)
 })

@@ -35,7 +35,7 @@ export function initialTitles(query, scope, limit) {
 export const hasSearchSnapshot = Boolean(snapshot && typeof DecompressionStream === 'function')
 
 async function records(url, signal) {
-  const response = await fetch(url, { signal, priority: url.includes('/titles-') ? 'high' : 'low' })
+  const response = await fetch(url, { signal, priority: url.includes('/lookup-') ? 'low' : 'high' })
   if (!response.ok) throw Error('Search shard unavailable')
   const compressed = JSON.parse((await response.text()).slice('export default '.length))
   const bytes = typeof Uint8Array.fromBase64 === 'function'
@@ -66,7 +66,18 @@ export async function exactTitles(value, scope, limit, signal) {
 export async function snapshotIndex(scope, entry) {
   const source = snapshot?.parts[scope]
   if (!hasSearchSnapshot || source?.file !== entry.file) return null
-  const sets = await Promise.all(source.packed.map(url => records(url)))
+  const sets = []
+  let cursor = 0
+  // Bound concurrent decompressions on memory-constrained phones and retry
+  // just the missing piece before falling back to the full archive.
+  async function consume() {
+    while (cursor < source.packed.length) {
+      const i = cursor++
+      const url = source.packed[i]
+      sets[i] = await records(url).catch(() => records(url))
+    }
+  }
+  await Promise.all(Array.from({length:4}, consume))
   const units = sets.flatMap(rows => rows.map(row => {
     if (!Array.isArray(row)) return row
     const [id,nameZh,nameEn,componentType,tags,descriptionZh,descriptionEn,searchEn,flagshipScore,
@@ -78,4 +89,26 @@ export async function snapshotIndex(scope, entry) {
   }))
   if (units.length !== source.retained) throw Error('Incomplete search snapshot')
   return {...source.header,units}
+}
+
+// A materialized first page is valid only for a fresh, unfiltered global
+// lookup. Refined queries and all constraints keep their full search context.
+const pages = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
+  ? import.meta.glob('../search-snapshot/answers.json',{eager:true,import:'default'})['../search-snapshot/answers.json'] : null
+const keys = new Set(pages?.keys)
+export const hasRankedPage = query => hasSearchSnapshot && keys.has(titleKey(query))
+
+export async function rankedPage(query, signal) {
+  const key = titleKey(query)
+  if (!hasRankedPage(key)) return null
+  const {terms,items} = await records(pages.paths[titleBucket(key)], signal)
+  if (!Object.hasOwn(terms,key)) throw Error('Stale search page')
+  const [ids,related] = terms[key]
+  const units = ids.map(id => {
+    const [channel,nameZh,nameEn,descriptionZh,descriptionEn,name,detailUrl] = items[id]
+    return {channel,id,nameZh,nameEn,descriptionZh,descriptionEn,source:{name},detailUrl}
+  })
+  if (!units.length || units.length > 42 || !Array.isArray(related) ||
+      related.some(row => !row[2]?.startsWith('#/'))) throw Error('Invalid ranked page')
+  return {units,related,mode:'local',retrievalMode:'lexical'}
 }
