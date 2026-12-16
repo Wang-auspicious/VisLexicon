@@ -9,6 +9,29 @@ export function titleBucket(key) {
 const snapshot = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
   ? import.meta.glob('../search-snapshot/search.json', { eager: true, import:'default' })['../search-snapshot/search.json'] : null
 
+const quick = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1' && typeof document !== 'undefined'
+  ? import.meta.glob('../search-snapshot/quick.json', { eager:true, import:'default' })['../search-snapshot/quick.json'] : null
+
+export function initialTitles(query, scope, limit) {
+  if (!quick) return []
+  const key = titleKey(query)
+  if (key.length < 2) return []
+  const matches = [], candidates = []
+  const direct = scope === 'all' && Object.hasOwn(quick.terms, key) ? quick.terms[key] : []
+  for (const i of direct) matches.push(quick.rows[i])
+  if (!matches.length) {
+    for (const row of quick.rows) {
+      const [,channel,zh,en] = row
+      if (scope !== 'all' && channel !== scope) continue
+      const names = [titleKey(zh), titleKey(en)]
+      if (names.includes(key)) matches.push(row)
+      else if (names.some(name => name.includes(key))) candidates.push(row)
+    }
+  }
+  return (matches.length ? matches : candidates).slice(0,limit)
+    .map(([id,channel,nameZh,nameEn,detailUrl]) => ({id,channel,nameZh,nameEn,detailUrl}))
+}
+
 export const hasSearchSnapshot = Boolean(snapshot && typeof DecompressionStream === 'function')
 
 async function records(url, signal) {

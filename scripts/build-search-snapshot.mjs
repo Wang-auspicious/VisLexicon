@@ -6,7 +6,7 @@ import { titleBucket, titleKey } from '../src/lib/search-titles.js'
 import { discoveryDetailHref } from '../src/lib/discovery-links.js'
 
 // Input is the deployed worker's complete /index?scope=all, not a sample of top results.
-const [corpus, archive, out, rankedFile] = process.argv.slice(2)
+const [corpus, archive, out, rankedFile, stageDirectory] = process.argv.slice(2)
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'))
 const rows = read(corpus).units
 const seen = new Map()
@@ -38,6 +38,25 @@ if (rankedFile) {
     rankings[titleBucket(key)][key] = result
   }
 }
+// A bounded starter set for the first paint. Never used for exclusions,
+// availability, counts or the final ranking.
+const quick = {rows:[],terms:Object.create(null)}
+const positions = new Map()
+function remember(row) {
+  if (!positions.has(row[0])) positions.set(row[0],quick.rows.push(row)-1)
+  return positions.get(row[0])
+}
+const staged = new Set(stageDirectory ? fs.readdirSync(stageDirectory).map(file => path.basename(file,'.js')) : [])
+for (const item of rows) {
+  if (item.kind === 'design-document' || item.id.startsWith('seed-') ||
+      (item.channel === 'components' && staged.has(item.id))) {
+    remember(seen.get(item.id))
+  }
+}
+for (const map of rankings) {
+  for (const [term,hits] of Object.entries(map)) quick.terms[term] = hits.slice(0,2).map(remember)
+}
+fs.writeFileSync(path.join(out,'quick.json'), JSON.stringify(quick))
 const titles = buckets.map((names,i) => save('titles',{names,ranked:rankings[i]}))
 const parts = {}
 for (const scope of ['all','components','atlas','curation']) {

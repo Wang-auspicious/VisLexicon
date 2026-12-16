@@ -77,6 +77,22 @@ function useDepth(container) {
   }, [container])
 }
 
+// Keep offscreen demos out of the initial network queue. Mount once so
+// scrolling away never discards a user's edits or the selected slide.
+function useNearSection(ref) {
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setNear(true)
+      observer.disconnect()
+    }, {rootMargin:'180px 0px'})
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [ref])
+  return near
+}
+
 function usePlayback(section, frames, interval, initial = 0) {
   const [visible, setVisible] = useState(false)
   const [frame, setFrame] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches ? initial : 0)
@@ -233,6 +249,7 @@ function Tabs({ en, example, choose }) {
 
 function Composer({ en, example, choose }) {
   const section = useRef(null)
+  const near = useNearSection(section)
   const player = usePlayback(section, 9, 1850, 5)
   const step = Math.min(5,player.frame)
   const labels = example[en ? 'en' : 'zh']
@@ -256,7 +273,7 @@ function Composer({ en, example, choose }) {
       <div className="tm-mac tm-glass" data-visible={player.visible} data-phase={step}>
         <div className="tm-titlebar"><i/><i/><i/><b>Composer</b><small>{en ? 'Demo' : '演示'}</small></div>
         <div className="tm-canvas" key={example.id} onPointerDownCapture={() => player.pause(true)} onFocusCapture={() => player.pause(true)}>
-          <Artwork {...{example, en, step}} preview={Math.max(0,player.frame-5) % 3}/>
+          {near && <Artwork {...{example, en, step}} preview={Math.max(0,player.frame-5) % 3}/>}
           {step === 1 && <div className="tm-matches">
             <b>{en ? 'References' : '设计参考'}</b>
             {reference.map(src => <img key={src} src={src} alt=""/>)}
@@ -282,6 +299,7 @@ const references = [
 ]
 function Showcase({ en }) {
   const section = useRef(null)
+  const near = useNearSection(section)
   const player = usePlayback(section, references.length, 5400, 2)
   const current = references[player.frame]
   const site = gallery.find(item => item.file === current[1])
@@ -295,7 +313,7 @@ function Showcase({ en }) {
         {references.map(([src,key,zh,,english],i) => <button key={key} aria-pressed={player.frame === i}
           aria-label={en ? english : zh} onClick={() => player.seek(i === player.frame ? (i+1)%references.length : i)}
           style={{'--order':i}}>
-          <img src={src} loading="lazy" alt=""/>
+          {near && <img src={src} alt=""/>}
           <span>{en ? english : zh}</span>
         </button>)}
       </div>
@@ -305,8 +323,10 @@ function Showcase({ en }) {
 }
 
 function Handoff({ en, example, choose }) {
+  const section = useRef(null)
+  const near = useNearSection(section)
   const prompt = projectPrompt(example,en)
-  return <section className="tm-section tm-handoff" data-plane="">
+  return <section ref={section} className="tm-section tm-handoff" data-plane="">
     <div className="tm-outro">
       <div className="tm-invite">
         <h2>{en ? 'Start with your file' : '试试你的原稿'}</h2>
@@ -316,7 +336,7 @@ function Handoff({ en, example, choose }) {
           <div><a href={skillPage} target="_blank" rel="noopener noreferrer">{en ? 'Get Taste Mode' : '获取 Taste Mode'}</a><Copy text={prompt} en={en}>{en ? 'Copy brief' : '复制指令'}</Copy></div>
         </div>
       </div>
-      <div className="tm-proof" key={example.id}><Artwork example={example} en={en} step={5}/></div>
+      <div className="tm-proof" key={example.id}>{near && <Artwork example={example} en={en} step={5}/>}</div>
     </div>
     <footer className="tm-footer">
       <strong>taste-mode</strong>
