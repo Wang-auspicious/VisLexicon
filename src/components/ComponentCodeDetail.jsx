@@ -162,10 +162,15 @@ function fitToCard(element, from, to) {
   element.style.transform = 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + from.width / width + ',' + from.height / height + ')'
 }
 
-export default function ComponentCodeDetail({ unit, en, onClose, embedded = false }) {
+export default function ComponentCodeDetail({ unit, en, onClose, embedded = false, demonstration }) {
   const { theme } = useStore()
   const initial = unit.codeResource?.initialItem ?? unit.codeResource ?? unit
   const [item, setItem] = useState(initial), [values, setValues] = useState(() => defaultsOf(controlsOf(initial)))
+  useEffect(() => {
+    if (!embedded || !demonstration) return
+    const frame = requestAnimationFrame(() => setValues(current => ({ ...current, ...demonstration })))
+    return () => cancelAnimationFrame(frame)
+  }, [embedded, demonstration])
   const [mode, setMode] = useState('preview'), [section, setSection] = useState('install'), [fileIndex, setFileIndex] = useState(0)
   const [active, setActive] = useState(false), [ready, setReady] = useState(false), [previewError, setPreviewError] = useState(false)
   const [morph, setMorph] = useState('120ms')
@@ -287,10 +292,10 @@ export default function ComponentCodeDetail({ unit, en, onClose, embedded = fals
   const actualUsage = usage || JSON.stringify(Object.fromEntries(controls.filter(control => !control.demo).map(control => [control.key, values[control.key]])), null, 2)
   const panel = <div className="vl-component-detail dtl" ref={root} data-on={active ? 'true' : 'false'} data-theme={effectiveTheme} style={{ '--morph': morph }}>
     {!embedded && <button className="dtl-scrim" type="button" tabIndex={-1} aria-hidden="true" onClick={close}/>}
-    <div className="dtl-shell" role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-label={title} tabIndex={-1} ref={shell} data-pull={mobilePull.pull && !mobilePull.sheeting ? '' : undefined} data-sheet={mobilePull.sheeting ? '' : undefined} style={mobilePull.pull ? { transform: `translateY(${mobilePull.pull.toFixed(1)}px)` } : undefined} {...mobilePull.bind}>
+    <div className="dtl-shell" role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-label={title} tabIndex={-1} ref={shell} data-pull={mobilePull.pull && !mobilePull.sheeting ? '' : undefined} data-sheet={mobilePull.sheeting ? '' : undefined} style={mobilePull.pull ? { transform: `translateY(${mobilePull.pull.toFixed(1)}px)` } : undefined} {...(embedded ? {} : mobilePull.bind)}>
       <div className="dtl-block" data-tone="light" data-view={mode} ref={block}>
         <div className="dtl-stage" data-ready={ready ? 'true' : undefined}>
-          {previewUrl && <>{!stage && poster && <img className="dtl-poster" src={poster} alt=""/>}<iframe ref={iframe} title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={stage ? documentHtml || undefined : undefined} src={stage ? undefined : previewUrl} onLoad={() => { send('vislexicon:props', { values: shown }); send('vislexicon:theme', { theme: effectiveTheme }); send('vislexicon:sound', { enabled: sound }); send('vislexicon:view', { mode }) }}/></>}
+          {previewUrl && <>{!stage && poster && <img className="dtl-poster" src={poster} alt=""/>}<iframe ref={iframe} title={title} sandbox={embedded && previewUrl.startsWith('/component-bench/') ? 'allow-scripts allow-same-origin' : 'allow-scripts'} referrerPolicy="no-referrer" srcDoc={stage ? documentHtml || undefined : undefined} src={stage ? undefined : previewUrl} onLoad={() => { send('vislexicon:props', { values: shown }); send('vislexicon:theme', { theme: effectiveTheme }); send('vislexicon:sound', { enabled: sound }); send('vislexicon:view', { mode }) }}/></>}
           {shot && frames[shotIndex]?.src && <img className="dtl-shot" src={frames[shotIndex].src} alt={title}/>}
           {previewError && <p className="dtl-error">{t('实时预览未能运行，当前保留实际预览图，可前往原站。', 'The live preview could not run. The actual poster remains available; open the original source.')}</p>}
         </div>

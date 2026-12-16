@@ -146,7 +146,7 @@ export default function App() {
         <div className="nav-left">
           <a className="nav-brand" href="#/" aria-current={baseRoute === 'home' ? 'page' : undefined} onClick={() => {
             if (baseRoute === 'home') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-          }} aria-label={`VisLexicon · ${t('backHome')}`}><span className="nav-brand-logo">taste-mode</span></a>
+          }} aria-label={`VisLexicon · ${t('backHome')}`}><span className="nav-brand-logo">taste-mode</span>{baseRoute === 'home' && <span className="nav-brand-sub">视元</span>}</a>
           <ChannelNavigation channels={CHANNELS} activeName={route.name} t={t} onAtlasIntent={prewarmAtlas} />
         </div>
 

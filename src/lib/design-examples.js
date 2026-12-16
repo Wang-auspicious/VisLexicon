@@ -1,40 +1,43 @@
-import site from '../assets/home/site.webp'
-import siteSource from '../assets/home/site-source.webp'
-import report from '../assets/home/report.webp'
-import reportSource from '../assets/home/report-source.webp'
-import rail from '../assets/home/rail.webp'
-import wind from '../assets/home/wind.webp'
-import windSource from '../assets/home/wind-source.webp'
-import { CURATION_LINK } from '../router.js'
+import coast from '../assets/home/coast.webp'
+import lake from '../assets/home/lake.webp'
+import city from '../assets/home/city.webp'
+import site from '../assets/home/site-source.webp'
+import report from '../assets/home/report-source.webp'
+
+export const routes = [
+  { photo: coast, zh: '海岸观潮', en: 'The Coast', km: 7, start: '08:30', price: 198 },
+  { photo: lake, zh: '湖山徒步', en: 'Lake Trail', km: 11, start: '07:30', price: 268 },
+  { photo: city, zh: '城市夜行', en: 'After Dark', km: 4, start: '18:30', price: 128 },
+]
 
 export const cases = [
   {
-    id: 'site', target: CURATION_LINK, after: site, before: siteSource,
-    zh: ['网站', '让风景成为入口', '保留原来的三条路线。把海岸线铺到页首，让标题避开灯塔，出发日期和价格紧挨着预订按钮。'],
-    en: ['Web', 'Lead with the coast', 'Keep all three routes. Leave the lighthouse in view, and bring the date and fare right next to booking.'],
-    brief: '重新设计我提供的旅行网站。先检索风景摄影首页、路线切换和日期选择的实例，再组合适用的做法。保持原路线、价格和预订流程，在桌面和手机上走通一次选日期和人数的操作。',
-    briefEn: 'Redesign my travel site. Find references for landscape-led homepages, route switching and date selection. Preserve the routes, prices and booking flow. Test date and party size on desktop and mobile.',
+    id: 'site', original: site,
+    zh: ['网页', '做成旅行杂志，三条路线都能切换', '铺满风景', '标题避开灯塔', '串起路线与票价', '选一条路线，看看沿途风景'],
+    en: ['Web', 'Make a travel journal with three routes', 'Fill the frame', 'Frame the lighthouse', 'Link fares to routes', 'Pick another route'],
+    brief: '把我的旅行网站改成全景旅行杂志。先看整站构图，再分别找景深轮播和磨砂导航。让标题避开风景主体，换路线时同步更新价格、里程和出发时间。保留预订流程，在手机和桌面各走一次。',
+    briefEn: 'Give my travel site a cinematic editorial direction. Inspect page layouts, depth carousels and frosted navigation separately. Keep landmarks clear. Sync fare, distance and departure with the route and test booking on mobile and desktop.',
   },
   {
-    id: 'report', target: '#/ppt', after: report, before: reportSource,
-    zh: ['PPT', '给标题留半页空白', '照片占满右半页，标题沿左侧基线分行。让后面的目录与章节沿用同一条对齐线。'],
-    en: ['Slides', 'Give the title space', 'Run the landscape full bleed on the right. Carry the left edge of the title through the contents and chapter slides.'],
-    brief: '润色我上传的季度汇报。请按封面、经营数据和章节过渡分别检索并组合多种方法。首屏图文分栏，数据页突出关键变化，跨章节让高亮平滑移动。保留原数字和可编辑对象，另存 PPTX 并检查放映。',
-    briefEn: 'Polish my quarterly report. Find methods for the cover, data and chapter transitions. Split the cover into image and text, highlight key changes and morph the chapter marker. Keep numbers and editable objects intact, save a separate PPTX and test playback.',
+    id: 'report', original: report,
+    zh: ['PPT', '让一张山水照贯穿整套季度汇报', '提取山水色', '用大字裁出风景', '延续跨页构图', '切换封面、目录和章节'],
+    en: ['Slides', 'Carry one landscape through the deck', 'Sample the palette', 'Mask the type', 'Connect the pages', 'Try the cover, contents and divider'],
+    brief: '把季度汇报改成摄影画册。找大字照片蒙版、跨页构图和章节转场，用同一张主图串起封面、目录和章节。数据页单独检索比较方法。保留原数字和可编辑对象，另存 PPTX，逐页放映检查。',
+    briefEn: 'Turn my report into a photo essay. Find photo-filled type and matched transitions for the cover, contents and divider. Choose a comparison suited to the data. Keep numbers and objects editable. Save a new PPTX and check the slide show.',
   },
   {
-    id: 'rail', target: '#/science', after: rail,
-    zh: ['图表', '把晚点放回线路上', '用站间里程对齐载客量与晚点时间。灯塔到渔港的车上有 118 人，晚点在这一段增加了 8 分钟。'],
-    en: ['Charts', 'Put the delay on the map', 'Align loads and delays by distance. The Lighthouse–Harbor stretch carried 118 people and added eight minutes of delay.'],
-    brief: '把我附上的线路数据做成一张中文图表。检索交通线路图解和阶梯图，按累计里程对齐区间载客量与到站晚点，标出最挤和晚点增长最多的路段。核对上下车人数和时刻表，交付可编辑 SVG 和计算过程。',
-    briefEn: 'Use my route data to produce an editorial chart. Find transit diagrams and step charts. Align passenger counts and delays by distance, mark the busiest stretch and the largest delay increase. Recheck the passenger totals and timetable, then deliver an editable SVG and the calculations.',
+    id: 'rail',
+    zh: ['图表', '哪一段最挤，哪一段晚点增加最多', '逐站算载客量', '叠加晚点曲线', '标出最大增幅', '选站查看载客量与晚点'],
+    en: ['Charts', 'Where did crowding and delays peak?', 'Calculate loads', 'Plot delays', 'Mark the biggest jump', 'Inspect a stop'],
+    brief: '按我的线路表做一张交通信息图。检索客流柱图和晚点折线，按站序对齐。分别计算离站载客量和相邻站晚点增量，标注峰值。核对每一站，交付可编辑 SVG 和计算过程。',
+    briefEn: 'Make a transit graphic from my table. Find load bars and delay lines, align by stop, and distinguish departing loads from increases in delay. Verify each stop and deliver editable SVG with calculations.',
   },
   {
-    id: 'wind', target: '#/graphics', after: wind, before: windSource,
-    zh: ['图像处理', '让风穿过背景', '先分离人物与发丝，只拉长海天的运动轨迹。用衣服的橙红色叠一层风迹，保留脸上的细节。'],
-    en: ['Photo', 'A portrait in the wind', 'Isolate the face and hair. Drag only the sea and sky, then echo the jacket’s orange in the streaks behind the subject.'],
-    brief: '把我附上的照片处理成有风感的慢门肖像。组合发丝蒙版、定向模糊和叠印方法，人物五官和衣服纹理保持清楚，背景顺风向延展。保留原片，另交成片、蒙版和可复用步骤。',
-    briefEn: 'Turn my photo into a long-exposure portrait. Combine fine hair masking, directional blur and overprint. Keep the eyes and jacket texture sharp and stretch only the background with the wind. Preserve the original, then return the result, mask and reusable steps.',
+    id: 'glass',
+    zh: ['图像', '给海岸照片加竖纹玻璃，保留灯塔', '定位灯塔', '切成等宽窄条', '错位折射海面', '拖动玻璃边界，比较原片'],
+    en: ['Image', 'Flute the coast but keep the lighthouse', 'Locate the beacon', 'Slice the image', 'Refract the sea', 'Drag the glass edge to compare'],
+    brief: '给我的风景照做竖纹玻璃海报。先检索柱面折射和局部蒙版，按照片主体定边界。只让背景产生折射，主体保持清晰。保留原片，交付成片和可调的处理步骤。',
+    briefEn: 'Make a fluted-glass poster from my landscape. Look up cylindrical refraction and local masking. Keep the subject clear and refract only the background. Preserve the original and deliver the result and reusable settings.',
   },
 ]
 

@@ -1,17 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocale } from '../i18n.js'
 import { LEGAL_PAGES } from '../data/site-info.js'
-import { CURATION_LINK } from '../router.js'
-import globe from '../assets/film/globe.json'
-import prints from '../assets/home/prints.js'
+import { readComponentDetail } from '../lib/component-code-details.js'
 import { cases, projectPrompt } from '../lib/design-examples.js'
+import { Artwork, Journey } from './DesignExamples.jsx'
+import boat from '../assets/film/collection/origami.webp'
+import collection from '../assets/film/collection/index.json'
+import geo from '../assets/film/gallery/unovis.webp'
+import green from '../assets/film/gallery/acorns.webp'
+import metal from '../assets/film/gallery/ebury.webp'
+import studio from '../assets/film/gallery/eleven.webp'
+import art from '../assets/film/gallery/graficai.webp'
+import stripe from '../assets/film/gallery/stripe.webp'
+import gallery from '../assets/film/gallery.json'
+import bars from '../assets/film/components/bars.jpg?inline'
+import layers from '../assets/film/components/layers.jpg?inline'
 import '../styles/cover.css'
 
+const Detail = lazy(() => import('./ComponentCodeDetail.jsx'))
 const icp = import.meta.env.VITE_ICP_NUMBER
 const skillPage = 'https://github.com/Wang-auspicious/VisLexicon/tree/main/taste-mode'
-const packed = import.meta.glob('../assets/film/globe-preview.html', { query: '?raw', import: 'default' })
-const globeDocument = packed['../assets/film/globe-preview.html']
-const pad = n => String(n).padStart(2, '0')
 const range = n => Math.min(1, Math.max(-1, n))
 
 // Only the artwork follows a damped position. Native scrolling, focus and browser history stay intact.
@@ -71,298 +79,243 @@ function useDepth(container) {
   }, [container])
 }
 
-function Glyph({ name, size = 18 }) {
-  const paths = {
-    search: <><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></>,
-    copy: <><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></>,
-    check: <path d="m4 12 5 5L20 6"/>,
-    external: <path d="M6 18 18 6M6.5 6H18v11.5"/>,
-    code: <path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/>,
-  }
-  return <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
+function usePlayback(section, frames, interval, initial = 0) {
+  const [visible, setVisible] = useState(false)
+  const [frame, setFrame] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches ? initial : 0)
+  const [paused, pause] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)')
+    let onscreen = false
+    const sync = () => setVisible(onscreen && !document.hidden)
+    const observer = new IntersectionObserver(([entry]) => {
+      onscreen = entry.isIntersecting && entry.intersectionRatio >= .32
+      sync()
+    }, { threshold: [0, .32] })
+    const reduce = () => { if (media.matches) { pause(true); setFrame(initial) } }
+    observer.observe(section.current)
+    document.addEventListener('visibilitychange', sync)
+    media.addEventListener('change', reduce)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      media.removeEventListener('change', reduce)
+    }
+  }, [initial, section])
+  useEffect(() => {
+    if (!visible || paused) return
+    const timer = setInterval(() => setFrame(n => (n+1)%frames), interval)
+    return () => clearInterval(timer)
+  }, [visible, paused, interval, frames])
+  const seek = n => { pause(true); setFrame(n) }
+  return { visible, frame, paused, pause, seek, setFrame }
 }
 
-function Copy({ en, text, children, className = '', glyph = 'copy' }) {
-  const [feedback, setFeedback] = useState('')
-  useEffect(() => { setFeedback('') }, [text])
-  useEffect(() => {
-    if (!feedback) return
-    const id = window.setTimeout(() => setFeedback(''), 1900)
-    return () => clearTimeout(id)
-  }, [feedback])
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setFeedback('ok')
-    } catch {
-      window.prompt(en ? 'Select and copy the text' : '请选中下方文字复制', text)
-    }
-  }
-  return <button type="button" className={'tm-action ' + className} onClick={copy}>
-    <Glyph name={feedback ? 'check' : glyph} />
-    <span aria-live="polite">{feedback ? (en ? 'Copied' : '已复制') : children}</span>
+function Playback({ player, en }) {
+  const label = player.paused ? (en ? 'Play' : '播放') : (en ? 'Pause' : '暂停')
+  return <button className="tm-play" aria-label={label} title={label} onClick={() => player.pause(!player.paused)}>
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={player.paused ? 'M5 3 17 10 5 17Z' : 'M5 4h3v12H5zM12 4h3v12h-3z'}/></svg>
   </button>
 }
 
-function Rosette() {
-  return <svg className="tm-rosette" viewBox="-20 -20 40 40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
-    {Array.from({ length: 12 }, (_, i) => <ellipse key={i} ry="18" rx="5" transform={'rotate(' + i * 15 + ')'} />)}
-  </svg>
+function Copy({ text, en, children }) {
+  const [copied, setCopied] = useState('')
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(''), 1800)
+    return () => clearTimeout(timer)
+  }, [copied])
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setCopied(text) }
+    catch { window.prompt(en ? 'Copy the text' : '选中文字复制', text) }
+  }
+  return <button className="tm-copy" onClick={copy}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/></svg>
+    <span aria-live="polite">{copied === text ? (en ? 'Copied' : '已复制') : children}</span></button>
 }
 
-function Editions({ en }) {
-  const [active, setActive] = useState(0)
-  const selected = prints[active]
-  const title = en ? selected.titleEn : selected.titleZh
-  const href = '#/skills/image/' + selected.id
-  const text = en ? selected.promptEn || selected.prompt : selected.prompt
-  const controls = useRef(null)
-  function step(event) {
-    const next = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: prints.length - 1 }[event.key]
-    if (typeof next !== 'number') return
-    event.preventDefault()
-    const index = (next + prints.length) % prints.length
-    setActive(index)
-    controls.current.children[index].focus({ preventScroll: true })
-  }
-  return <figure className="tm-editions">
-    <div className="tm-portfolio">
-      <div className="tm-prints">
-        {prints.map((print, i) => {
-          const k = (i + prints.length - active) % prints.length
-          const slot = k % 2 ? -(k + 1) / 2 : k / 2
-          const label = en ? print.titleEn : print.titleZh
-          const picture = <img src={print.preview} alt={label} decoding="async" fetchPriority={i === 0 ? 'high' : 'auto'} draggable="false" />
-          return <div key={print.id} className="tm-sheet" data-position={slot} style={{ '--slot': slot, '--depth': Math.abs(slot) }}>
-            {slot === 0 ? <a href={href} aria-label={(en ? 'Open prompt · ' : '查看提示词 · ') + title}>{picture}</a> :
-              <button type="button" tabIndex={-1} aria-label={(en ? 'Show · ' : '切换到 · ') + label} onClick={() => setActive(i)}>{picture}</button>}
-          </div>
-        })}
-      </div>
-    </div>
-    <figcaption className="tm-caption">
-      <a className="tm-edition-title" href={href} aria-live="polite"><span>{pad(active + 1)} / {pad(prints.length)}</span>{title}</a>
-      <Copy key={selected.id} en={en} text={text}>{en ? 'Copy prompt' : '复制提示词'}</Copy>
-    </figcaption>
-    <div className="tm-swatches" role="group" aria-label={en ? 'Image prompts' : '切换生图示例'} ref={controls} onKeyDown={step}>
-      {prints.map((p, i) => <button type="button" key={p.id} onClick={() => setActive(i)}
-        tabIndex={i === active ? 0 : -1} aria-pressed={i === active} aria-label={en ? p.titleEn : p.titleZh}>
-        <img src={p.preview} alt="" draggable="false" />
-      </button>)}
-    </div>
-  </figure>
+function Lens() {
+  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
 }
 
 function Opening({ en, onSearch }) {
-  return <section data-plane="" className="tm-section tm-opening" aria-labelledby="tm-message">
-    <div className="tm-inner">
-      <div className="tm-lead">
-        <div className="tm-kicker"><Rosette/>{en ? 'A design library for AI' : '给 AI 的设计参考库'}</div>
-        <h1 id="tm-message">{en ? <>Show your AI<br/><em>your taste.</em></> : <>让 <em>AI</em> 看见<br/>你的审美<span>。</span></>}</h1>
-        <p className="tm-body">{en ? 'Pick a poster, try a component or explore a slide. Give your agent the exact instructions behind the design.' :
-          '从一张海报、一段交互到一页 PPT，找到你喜欢的设计，把具体做法交给 AI。'}</p>
-        <div className="tm-actions">
-          <button type="button" className="tm-action tm-solid" onClick={onSearch}><Glyph name="search" size={20}/>{en ? 'Search the library' : '搜索设计参考'}</button>
-          <a className="tm-link" href={CURATION_LINK}>{en ? 'Curated sites' : '浏览网站策展'}<Glyph name="external"/></a>
-        </div>
+  const section = useRef(null)
+  const player = usePlayback(section, 5, 6700)
+  const titles = en ? ['Web','UI','Chart','Image','Slides'] : ['网页','组件','图表','生图','PPT']
+
+  const move = e => {
+    if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const node = e.currentTarget, box = node.getBoundingClientRect()
+    node.style.setProperty('--mx', (e.clientX-box.left)/box.width-.5)
+    node.style.setProperty('--my', (e.clientY-box.top)/box.height-.5)
+  }
+  const pictures = [
+    <Journey en={en} poster key="site"/>,
+    <div className="tm-record" key="component"><em>Taste FM</em><div/><b>Side A　 /　 33⅓</b></div>,
+    <div className="tm-wave" key="chart"><strong>Frequency</strong><div>{[36,56,77,64,41,38,52,76,92,79,69,53,36,51,72,86,71,49,30,39,57,70,59,31].map((n,i) => <i key={i} style={{height:n+'%',animationDelay:-i*.18+'s'}}/>)}</div><small>20 Hz <span/> 20 kHz</small></div>,
+    <img src={boat} key="prompt" alt=""/>,
+    <Artwork example={cases[1]} key="deck" en={en} step={3}/>,
+  ]
+  return <section ref={section} className="tm-section tm-opening" data-plane="" onPointerMove={move}>
+    <div className="tm-hero">
+      <div className="tm-intro">
+        <h1>{en ? <>Give AI<br/>your taste</> : <>让 AI 看见<br/>你的审美</>}</h1>
+        <p>{en ? 'Explore real designs. Give your agent a reference it can use.' : '挑一段交互、一套版式，让 AI 照着改你的作品'}</p>
+        <button className="tm-search" onClick={onSearch}><Lens/>{en ? 'Find design references' : '搜索设计参考'}<kbd>⌘ K</kbd></button>
       </div>
-      <Editions en={en}/>
+      <div className="tm-display">
+        <div className="tm-orbit" data-playing={player.visible && !player.paused}>
+          {pictures.map((content,i) => <button key={i} className="tm-object" data-kind={i}
+            data-slot={(i-player.frame+5)%5} aria-label={titles[i]} aria-pressed={player.frame === i}
+            onClick={() => player.seek(i === player.frame ? (i+1)%5 : i)}><div>{content}</div></button>)}
+        </div>
+        <div className="tm-dock tm-glass">
+          {titles.map((t,i) => <button key={t} onClick={() => player.seek(i)} aria-pressed={player.frame === i}>{t}</button>)}
+          <Playback player={player} en={en}/>
+        </div>
+        {player.frame === 3 && player.paused && <div className="tm-boat-copy"><Copy text={collection.find(c => c.file === 'origami.webp').prompt} en={en}>{en ? 'Copy image prompt' : '复制生图提示词'}</Copy></div>}
+      </div>
     </div>
   </section>
 }
 
-const toggles = globe.preview.controls
-const base = Object.fromEntries(toggles.map(c => [c.key, c.default]))
-const colors = [
-  ['#629aff', '#c5dbff', '钴蓝', 'Cobalt'],
-  ['#47ccac', '#bdffeb', '薄荷', 'Mint'],
-  ['#ff9364', '#ffdbc0', '蜜橙', 'Apricot'],
-  ['#d2abff', '#f1d9ff', '藤紫', 'Lilac'],
+const samples = [
+  ['seed-stacked-bars', '堆叠柱状图', 'Stacked bars', {days:12, radius:9}, {stacked:false}],
+  ['seed-flickering-grid', '闪烁方格', 'Flickering grid', {squareSize:12,gridGap:3}, {color:'#168ed4',maxOpacity:.8}],
+  ['seed-dock', '放大坞', 'Magnifying dock', {iconSize:54,iconMagnification:95}, {iconDistance:280}],
 ]
-
-function getGlobeCode(params) {
-  const props = Object.entries(params).filter(([key]) => key !== 'markerSize')
-    .map(([key, value]) => '  ' + key + '=' + (typeof value === 'number' ? '{' + value + '}' : JSON.stringify(value)))
-  return ['// ' + globe.install.replaceAll('\n', '\n// '), '', '<Cobe', '  variant="draggable"','  dark={1}', '  diffuse={1.3}', '  opacity={1}', '  mapBaseBrightness={0}', ...props, '/>'].join('\n')
-}
-
-function GlobeView({ en, settings }) {
-  const box = useRef(null)
-  const frame = useRef(null)
-  const [source, setSource] = useState(null)
-  const [visible, setVisible] = useState(false)
-  const [unavailable, setUnavailable] = useState(false)
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const observer = new IntersectionObserver(([{ isIntersecting }]) => { setVisible(isIntersecting) }, { rootMargin: '36% 0px' })
-    observer.observe(box.current)
-    return () => observer.disconnect()
-  }, [])
-  useEffect(() => {
-    if (!visible || unavailable) return
-    let mounted = true
-    function listener({ source, data }) {
-      if (source !== frame.current?.contentWindow) return
-      if (data?.type === 'vislexicon:ready') setReady(true)
-      if (data?.type === 'vislexicon:unavailable') setUnavailable(true)
-    }
-    window.addEventListener('message', listener)
-    if (globeDocument) {
-      globeDocument().then(html => { if (mounted) setSource({ srcDoc: html }) })
-        .catch(() => { if (mounted) setUnavailable(true) })
-    } else setSource({ src: globe.preview.url })
-    return () => {
-      mounted = false
-      window.removeEventListener('message', listener)
-      setReady(false)
-    }
-  }, [visible, unavailable])
-  useEffect(() => {
-    const el = frame.current
-    if (!el || !ready || !visible) return
-    function fit() {
-      // A zoomed embed can report a different CSS viewport from its host.
-      el.contentWindow?.postMessage({
-        type: 'vislexicon:viewport', width: el.clientWidth, height: el.clientHeight,
-      }, '*')
-    }
-    const observer = new ResizeObserver(fit)
-    observer.observe(el)
-    fit()
-    return () => observer.disconnect()
-  }, [ready, visible])
-  useEffect(() => {
-    if (!ready || !visible) return
-    const id = requestAnimationFrame(() => {
-      frame.current?.contentWindow?.postMessage({ type: 'vislexicon:props', values: settings }, '*')
-    })
-    return () => cancelAnimationFrame(id)
-  }, [ready, visible, settings])
-  return <div className="tm-world" ref={box}>
-    {visible && source && !unavailable && <iframe title={en ? 'Interactive globe' : '可拖动的地球'} sandbox="allow-scripts"
-      className={ready ? 'tm-visible' : undefined} {...source} ref={frame} />}
-    {unavailable && <div className="tm-no-globe"><p>{en ? 'WebGL is unavailable in this browser. You can still copy your configuration.' : '当前浏览器未启用 WebGL，仍可复制所选参数的代码。'}</p></div>}
-    <div className="tm-crosses" aria-hidden="true"><i/><i/><i/><i/></div>
-  </div>
-}
 
 function Laboratory({ en }) {
-  const [settings, setSettings] = useState({ ...base, baseColor: colors[0][0], glowColor: colors[0][1] })
-  return <section data-plane="" className="tm-section tm-lab" aria-labelledby="tm-experiment">
-    <div className="tm-inner">
-      <GlobeView settings={settings} en={en} />
-      <div className="tm-console">
-        <a className="tm-kicker" href="#/components">{en ? 'Live components' : '交互组件'}<Glyph name="external" size={15}/></a>
-        <h2 id="tm-experiment">{en ? 'Try it in motion.' : '动手调一调。'}</h2>
-        <p className="tm-body">{en ? 'Drag to spin the globe. Tune the dots and the tilt, then copy the code with your settings.' : '拖动地球，调整倾角和网点密度。复制的代码会保留你选好的参数。'}</p>
-        <div className="tm-sliders">
-          {toggles.filter(({ key }) => ['theta','mapSamples'].includes(key)).map(({ key, min, max, step, labelEn }) => {
-            const label = en ? labelEn : key === 'theta' ? '倾角' : '网点数'
-            const value = settings[key]
-            return <label key={key}><span>{label}</span>
-              <input type="range" aria-label={label} min={min} max={max} step={step} value={value}
-                style={{ '--amount': (value - min) / (max - min) * 100 + '%', '--tone': settings.baseColor }}
-                onChange={e => setSettings(current => ({ ...current, [key]: Number(e.target.value) }))} />
-              <output>{key === 'theta' ? value.toFixed(2) : value.toLocaleString('en-US')}</output>
-            </label>
-          })}
-          <div className="tm-inks" role="group" aria-label={en ? 'Globe color' : '地球颜色'}>
-            <span>{en ? 'Color' : '配色'}</span>
-            {colors.map(([ink, glow, zh, english]) => <button key={ink} type="button"
-              aria-label={en ? english : zh} aria-pressed={settings.baseColor === ink} style={{ '--tone': ink }}
-              onClick={() => setSettings(current => ({ ...current, baseColor: ink, glowColor: glow }))}/>)}
-          </div>
-        </div>
-        <div className="tm-actions"><Copy en={en} text={getGlobeCode(settings)} glyph="code" className="tm-solid">{en ? 'Copy code' : '复制代码'}</Copy>
-          <a className="tm-link" href="#/components">{en ? 'All components' : '全部组件'}<Glyph name="external"/></a>
-        </div>
+  const section = useRef(null)
+  const player = usePlayback(section, samples.length*6, 1800, 2)
+  const { pause } = player
+  const index = Math.floor(player.frame/6), phase = player.frame%6
+  const [id, zh, english, first, second] = samples[index]
+  const [items, setItems] = useState({})
+  const [failed, fail] = useState('')
+  const [retry, reload] = useState(0)
+  const item = items[id]
+  const query = en ? english : zh
+  useEffect(() => {
+    if (!player.visible || item) return
+    let active = true
+    readComponentDetail('/data/component-code/items/'+id+'.json').then(data => {
+      if (active) setItems(all => ({...all,[id]:data}))
+    }).catch(() => { if (active) fail(id) })
+    return () => { active = false }
+  }, [id, player.visible, item, retry])
+  useEffect(() => {
+    const handoff = () => { if (section.current?.contains(document.activeElement) && document.activeElement.tagName === 'IFRAME') pause(true) }
+    window.addEventListener('blur', handoff)
+    return () => window.removeEventListener('blur', handoff)
+  }, [pause])
+  const stop = () => pause(true)
+  return <section className="tm-section tm-lab" data-plane="" ref={section}>
+    <div className="tm-lab-wrap">
+      <div className="tm-lab-head">
+        <h2>{en ? 'Find it. Try it.' : '搜到就能试'}</h2>
+        <div className="tm-query tm-glass"><Lens/><span key={id}>{query}</span><Playback en={en} player={player}/></div>
+        <div className="tm-demo-list">{samples.map(([key,c,e],i) => <button key={key} aria-pressed={i === index} onClick={() => player.seek(i*6+2)}>{en ? e : c}</button>)}</div>
+      </div>
+      <div className="tm-inspect" onPointerDownCapture={stop} onFocusCapture={stop} onWheelCapture={e => { if (e.target.closest('.dtl-ctls')) stop() }}>
+        {phase === 0 ? <div className="tm-results">{samples.map(([key,c,e],i) =>
+          <button key={key} aria-pressed={i === index} onClick={() => player.seek(i*6+2)}>
+            <img src={'/component-bench/posters/'+key.slice(5)+'.webp'} alt=""/>{en ? e : c}</button>)}</div> :
+          item ? <Suspense fallback={<span>{query}…</span>}><Detail key={id} en={en} embedded
+            unit={{id,codeResource:{id,initialItem:item}}} onClose={() => player.seek(index*6)}
+            demonstration={phase === 3 ? first : phase >= 4 ? second : null}/></Suspense> :
+            failed === id ? <button onClick={() => { fail(''); reload(n => n+1) }}>{en ? 'Retry' : '重新加载'}</button> : <span>{query}…</span>}
       </div>
     </div>
   </section>
 }
-
-const rowData = [
-  ['北岸','North',0,0,66,0], ['书院','College',4,4,28,4],
-  ['花市','Market',8,9,26,11], ['灯塔','Lighthouse',13,14,22,9],
-  ['渔港','Harbor',19,28,5,55], ['海水浴场','Beach',24,34,21,33],
-  ['旧船厂','Shipyard',30,39,7,31], ['白沙湾','Bay',37,46,0,32],
-]
-
-function SourceData({ en }) {
-  return <table className="tm-sheet-data">
-    <caption>{en ? 'Sample route · minutes since departure' : '模拟线路 · 自起点累计分钟数'}</caption>
-    <thead><tr>{(en ? ['Stop', 'Plan', 'Actual', 'On', 'Off'] : ['站点','计划','实际','上车','下车']).map(name => <th key={name}>{name}</th>)}</tr></thead>
-    <tbody>{rowData.map(([zh, english, ...values]) => <tr key={zh}><th scope="row">{en ? english : zh}</th>{values.map((val, i) => <td key={i}>{val}</td>)}</tr>)}</tbody>
-  </table>
+function Tabs({ en, example, choose }) {
+  return <div className="tm-tabs tm-glass">{cases.map(c => <button key={c.id} aria-pressed={example === c} onClick={() => choose(c)}>{c[en?'en':'zh'][0]}</button>)}</div>
 }
 
-function Examples({ en, example, choose }) {
-  const [original, setOriginal] = useState(false)
-  const [label, title, body] = example[en ? 'en' : 'zh']
-  const image = original ? example.before : example.after
-  const before = en ? 'Original' : '原稿'
-  const after = en ? 'Result' : '成品'
-  return <section className="tm-section tm-examples" data-plane="" aria-labelledby="tm-application">
-    <div className="tm-inner">
-      <div className="tm-copy">
-        <div className="tm-kicker"><Rosette/>{en ? 'Real projects' : '改稿实例'}</div>
-        <h2 id="tm-application">{en ? 'See what changes.' : '看看改了哪里。'}</h2>
-        <div className="tm-tabs" role="group" aria-label={en ? 'Project' : '选择改稿实例'}>
-          {cases.map(c => <button type="button" key={c.id} aria-pressed={example === c} onClick={() => {
-            setOriginal(false)
-            choose(c)
-          }}>{c[en ? 'en' : 'zh'][0]}</button>)}
+function Composer({ en, example, choose }) {
+  const section = useRef(null)
+  const player = usePlayback(section, 9, 1850, 5)
+  const step = Math.min(5,player.frame)
+  const labels = example[en ? 'en' : 'zh']
+  const reference = { site:[studio,stripe], report:[art,layers], rail:[bars,stripe], glass:[boat,studio] }[example.id]
+  const progress = [en ? 'Original' : '原稿',en ? 'Send brief' : '发送指令',...labels.slice(2,5),en ? 'Result' : '成品']
+  const select = c => {
+    choose(c)
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    player.setFrame(reduce ? 5 : 0)
+    player.pause(reduce)
+  }
+  return <section className="tm-section tm-compose" ref={section} data-plane="">
+    <div className="tm-workspace">
+      <div className="tm-work-head"><h2>{en ? 'Watch the edit' : '看 AI 一步步改稿'}</h2><Tabs {...{en,example}} choose={select}/></div>
+      <div className="tm-mac tm-glass" data-visible={player.visible} data-phase={step}>
+        <div className="tm-titlebar"><i/><i/><i/><b>Composer</b><small>{en ? 'Demo' : '演示'}</small></div>
+        <div className="tm-canvas" key={example.id} onPointerDownCapture={() => player.pause(true)} onFocusCapture={() => player.pause(true)}>
+          <Artwork {...{example, en, step}} preview={Math.max(0,player.frame-5) % 3}/>
+          {step === 1 && <div className="tm-matches">
+            <b>{en ? 'References' : '设计参考'}</b>
+            {reference.map(src => <img key={src} src={src} alt=""/>)}
+          </div>}
         </div>
-        <div className="tm-description" aria-live="polite">
-          <h3>{title}</h3>
-          <p className="tm-body">{body}</p>
-          <a className="tm-link" href={example.target}>{en ? 'Explore ' + label.toLowerCase() : '浏览' + label + (example.id === 'site' ? '策展' : '方法')}<Glyph name="external" size={16}/></a>
+        <div className="tm-message" key={example.id+step}>
+          <div>{step < 2 ? <><b>$taste-mode</b> <span>{labels[1]}</span></> : <><b>{step === 5 ? '✓' : '0'+(step-1)}</b> {labels[step]}</>}</div>
+          {step < 2 && <button aria-label={progress[1]} onClick={() => {player.setFrame(step+1);player.pause(false)}}><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 10h14M11 4l6 6-6 6"/></svg></button>}
         </div>
       </div>
-      <figure className={'tm-comparison tm-case-' + example.id}>
-        <div className="tm-stage" key={example.id}>
-          {image ? <img src={image} alt={label + ' · ' + title + ' · ' + (original ? before : after)} loading="lazy" /> : <SourceData en={en}/>}
-        </div>
-        <figcaption role="group" aria-label={en ? 'Compare versions' : '切换原稿与成品'}>
-          <button type="button" aria-pressed={original} onClick={() => setOriginal(true)}>{before}</button>
-          <button type="button" aria-pressed={!original} onClick={() => setOriginal(false)}>{after}</button>
-        </figcaption>
-      </figure>
+      <div className="tm-steps"><Playback en={en} player={player}/>{progress.map((t,i) => <button key={t} aria-label={t} aria-pressed={step === i} data-past={step > i} onClick={() => player.seek(i)}><span>{t}</span><small>{(en ? ['Start','Brief','Base','Style','Detail','Try'] : ['原稿','发送','构图','样式','细节','成品'])[i]}</small></button>)}</div>
+    </div>
+  </section>
+}
+
+const references = [
+  [art,'graficai.webp','插画留白','让枝叶沿画面边缘生长，把中间留给标题','Negative space','Frame the headline with foliage and leave the centre open.'],
+  [geo,'unovis.webp','几何叠色','用斜穿画面的色块，串起左上标题和右下图形','Overlapping shapes','Carry the eye from type to geometry with diagonal planes.'],
+  [studio,'eleven.webp','材质对比','让四种材质共用同一种球体，直接比较光泽和透明度','Material studies','Keep the shape constant to compare gloss and translucency.'],
+  [stripe,'stripe.webp','渐变层次','让光带穿过图层背后，左侧文字仍然落在浅底上','Layered gradients','Run a ribbon of light behind the interface and leave the text clear.'],
+  [green,'acorns.webp','悬浮分层','让卡面沿对角线错开，露出每一层的余额和变化','Depth cues','Offset each layer so individual balances remain visible.'],
+  [metal,'ebury.webp','立体分解','把模型沿纵轴拆开，让人看清内部结构','Exploded view','Pull the model apart vertically to reveal its structure.'],
+]
+function Showcase({ en }) {
+  const section = useRef(null)
+  const player = usePlayback(section, references.length, 5400, 2)
+  const current = references[player.frame]
+  const site = gallery.find(item => item.file === current[1])
+  return <section ref={section} className="tm-section tm-showcase" data-plane="">
+    <div className="tm-shelf">
+      <div className="tm-work-head">
+        <h2>{en ? 'A closer look at the web' : '拆开看，设计好在哪'}</h2>
+        <div className="tm-count"><Playback en={en} player={player}/>{en ? 'Curation + Atlas' : '网站策展 × 设计图鉴'}　0{player.frame+1} / 0{references.length}</div>
+      </div>
+      <div className="tm-accordion">
+        {references.map(([src,key,zh,,english],i) => <button key={key} aria-pressed={player.frame === i}
+          aria-label={en ? english : zh} onClick={() => player.seek(i === player.frame ? (i+1)%references.length : i)}
+          style={{'--order':i}}>
+          <img src={src} loading="lazy" alt=""/>
+          <span>{en ? english : zh}</span>
+        </button>)}
+      </div>
+      <div className="tm-caption" key={site.name}><strong>{site.name}</strong><span>{current[en ? 4 : 2]}</span>{current[en ? 5 : 3]}</div>
     </div>
   </section>
 }
 
 function Handoff({ en, example, choose }) {
-  const prompt = projectPrompt(example, en)
-  return <section className="tm-section tm-handoff" data-plane="" aria-labelledby="tm-agent">
-    <div className="tm-inner">
-      <div className="tm-copy">
-        <div className="tm-kicker"><Rosette/>Taste Mode Skill</div>
-        <h2 id="tm-agent">{en ? <>Give your agent<br/>a starting point.</> : <>换上你的原稿，<br/>试试这条指令。</>}</h2>
-        <p className="tm-body">{en ? 'Install the Taste Mode skill, attach your file in Codex and paste the brief. Your agent can find and combine techniques from the library.' :
-          '安装 Taste Mode 技能，在 Codex 附上你的文件，粘贴选好的指令。它会查找设计参考，组合适合这份原稿的做法。'}</p>
-        <div className="tm-actions">
-          <a className="tm-action tm-solid" href={skillPage} target="_blank" rel="noopener noreferrer">{en ? 'Get the skill' : '获取 Skill'}<Glyph name="external"/></a>
-          <a className="tm-link" href="#/skills/design">{en ? 'Design specs' : '设计规范'}<Glyph name="external"/></a>
+  const prompt = projectPrompt(example,en)
+  return <section className="tm-section tm-handoff" data-plane="">
+    <div className="tm-outro">
+      <div className="tm-invite">
+        <h2>{en ? 'Start with your file' : '试试你的原稿'}</h2>
+        <Tabs {...{en,example,choose}}/>
+        <div className="tm-brief tm-glass">
+          <p key={example.id}>{prompt}</p>
+          <div><a href={skillPage} target="_blank" rel="noopener noreferrer">{en ? 'Get Taste Mode' : '获取 Taste Mode'}</a><Copy text={prompt} en={en}>{en ? 'Copy brief' : '复制指令'}</Copy></div>
         </div>
       </div>
-      <div className="tm-stationery">
-        <div className="tm-letter">
-          <div className="tm-letterhead"><span>$taste-mode</span><Rosette/></div>
-          <div className="tm-tabs" role="group" aria-label={en ? 'Choose a brief' : '选择任务指令'}>
-            {cases.map(c => <button type="button" key={c.id} aria-pressed={example === c} onClick={() => choose(c)}>{c[en ? 'en' : 'zh'][0]}</button>)}
-          </div>
-          <p aria-live="polite">{prompt}</p>
-          <Copy text={prompt} en={en} className="tm-solid">{en ? 'Copy brief' : '复制指令'}</Copy>
-        </div>
-      </div>
+      <div className="tm-proof" key={example.id}><Artwork example={example} en={en} step={5}/></div>
     </div>
     <footer className="tm-footer">
-      <a className="tm-signature" href="#/" onClick={() => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>taste-mode</a>
-      <a href="#/atlas">{en ? 'Atlas' : '图鉴'}</a>
-      <a href="#/playground">Playground</a>
+      <strong>taste-mode</strong>
       <a href="#/about">{en ? 'About' : '关于'}</a>
-      {Object.entries(LEGAL_PAGES).map(([id, p]) => <a key={id} href={'#/' + id}>{(en ? p.en : p.zh).title}</a>)}
+      {Object.entries(LEGAL_PAGES).filter(([id]) => !id.includes('refund')).map(([id,p]) => <a key={id} href={'#/'+id}>{(en ? p.en : p.zh).title}</a>)}
       {icp && <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">{icp}</a>}
     </footer>
   </section>
@@ -376,7 +329,8 @@ export default function Cover({ onSearch }) {
   return <div className="cover" data-state="ready" lang={en ? 'en' : 'zh-CN'} ref={home}>
     <Opening en={en} onSearch={onSearch}/>
     <Laboratory en={en}/>
-    <Examples en={en} example={example} choose={choose}/>
-    <Handoff en={en} example={example} choose={choose}/>
+    <Composer {...{en,example,choose}}/>
+    <Showcase en={en}/>
+    <Handoff {...{en,example,choose}}/>
   </div>
 }
