@@ -162,3 +162,29 @@ test('named detail groups preserve IDs and cannot silently cross a source filter
   assert.deepEqual(await index.search(plan,undefined,{source:'other'}),[])
   await assert.rejects(index.search({names:[{id:'missing'}]}),/Missing named/)
 })
+
+test('a website within an interaction is different from a website to browse',()=>{
+  const input=planSearch('站点底部的图标碰到鼠标时会放大')
+  assert.equal(input.channel,'components')
+  assert.equal(input.subject,'dock')
+  assert.equal(planSearch('我想看一个轮播组件库的官网').channel,'curation')
+  assert.equal(planSearch('网站顶部按下快捷键呼出搜索，这个叫什么术语').channel,'atlas')
+  const examples=[row('size','Rating Size Table'),row('stars','Star Rating'),row('readonly','Star Rating Readonly')]
+  assert.equal(rank('用户可以点五颗星来打分',examples)[0],'stars')
+})
+
+test('a joined resource preserves card evidence and order without fetching a second document',async()=>{
+  const one=row('clip','发丝抠图',{1:'graphics',8:'creative-resource'})
+  const meta={descriptionZh:'完整说明',tags:['发丝'],previewUrl:'/asset'}
+  const calls=[]
+  const reader=async url=>{
+    calls.push(url)
+    return {version:1,topic:'graphics',entries:[[one,meta]]}
+  }
+  const engine=createSpokenIndex({version:1,subjects:{graphics:{url:'full',count:1,joined:true,related:'combined'}}},reader)
+  const list=await engine.search(planSearch('想把人像的头发丝抠出来'),undefined,{})
+  assert.deepEqual(calls,['combined'])
+  assert.equal(list[0].descriptionZh,meta.descriptionZh)
+  assert.equal(list[0].previewUrl,meta.previewUrl)
+  assert.equal(list[0].id,one[0])
+})

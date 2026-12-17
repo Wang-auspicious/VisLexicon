@@ -50,6 +50,9 @@ export const language = [
 // Feature evidence applies only within the selected object. Screen out
 // negative variants without requiring prose to contain a component name.
 const signals = {
+  rating: [[/星|star/, /star rating|rating star|星级/]],
+  accordion: [[/问题|回答|答案|问答|faq/, /faq accordion|accordion faq|常见问题/]],
+  resizer: [[/鼠标|拖|拉|分栏|宽窄|两栏/, /可拖拽|draggable|splitter handle|resizable panel/]],
   colorPicker: [[/调|挑|取|选择|选色|吸管|透明度|pick/, /picker|color input|取色/], [/透明|alpha|opacity/, /transparen|alpha|opacity/]],
   drawer: [[/手机|底|下边|下方|下面|从下|取消|分享/, /bottom sheet|action sheet|bottom drawer|底部|动作面板/]],
   pagination: [[/跳|输入|直达|指定/, /jump|go to|input|quick|goto/]],
@@ -123,6 +126,8 @@ export function scoreMatches(rows, plan) {
       }
       if (family==='selectRows' && /几行|多行|多选|批量|同时/.test(positive) && /single|radio|no bulk|disable/.test(head)) score-=45
       if (family==='fileTree' && /拖|移动/.test(positive) && /no drag|disable|read only/.test(head))score-=45
+      if (family==='rating' && /打分|点|选|提交/.test(positive) && /read ?only|disabled|size table/.test(head))score-=32
+      if (family==='drawer' && !/深色|暗黑|dark/.test(positive) && /dark|permanent|fixed/.test(head))score-=9
       if (family==='reorder' && /清单|列表|一项/.test(positive) && /column|table|form|grid/.test(head))score-=18
       if (family==='selectRows' && /多行|几行|批量/.test(positive) && /pagination|column select/.test(head))score-=14
       if (family==='masonry' && /logo|icon/.test(head))score-=32

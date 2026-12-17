@@ -85,16 +85,18 @@ export function createSpokenIndex(index, read=records) {
     if(detailed && (!base || (components ? !base.details : !base.related && !base.details))) return null
     let rows,details
     if(group) {
-      const primary=group.inline ? {topic:plan.subject,rows:group.inline} : get(group.url,signal)
-      const bundles=detailed ? [
+      const joined=detailed && group.joined
+      const primary=joined ? get(group.related,signal) : group.inline ? {topic:plan.subject,rows:group.inline} : get(group.url,signal)
+      const bundles=detailed && !joined ? [
         (!plan.channel || components) && group.details,
         !components && group.related,
       ].filter(Boolean) : []
       const [page,...cards]=await Promise.all([primary,...bundles.map(url=>get(url,signal))])
-      if(page.topic!==plan.subject || page.rows?.length!==group.count) throw Error('Incomplete subject')
-      rows=page.rows
+      rows=joined ? page.entries.map(([row])=>row) : page.rows
+      if(page.topic!==plan.subject || rows?.length!==group.count) throw Error('Incomplete subject')
       if(detailed) {
         details=new Map()
+        if(joined)for(const [row,card] of page.entries)details.set(row[0],card)
         for(const part of cards) {
           if(part.topic!==plan.subject) throw Error('Invalid card data')
           for(const [id,card] of part.details) details.set(id,card)

@@ -115,7 +115,11 @@ export function interpret(query, scope='all') {
   const excluded = negative.join(' ')
   const wanted = inferInteraction(positive,families)
   const first = wanted[0]?.[0]
-  const object = /组件库|网站|官网|站点|参考站|网页案例|\blibrar(?:y|ies)\b|websites?/.test(positive) && !/网站(?:上|里|中|要|的)?(?:加|放|用|做)|网页组件|网站组件|组件|控件/.test(positive.replace(/组件库/g,'')) ? 'curation'
+  // A site can be the destination for a control, or itself the requested reference.
+  const siteContext = /(?:网站|站点|网页)(?:的)?(?:上|里|中|顶部|底部|边上|左侧|右侧|首页|页头|页脚)|(?:我|自己|自家)的(?:网站|站点)/.test(positive)
+  const siteRequest = /官网|参考站|组件库|网页案例|(?:找|看|推荐|参考|浏览).{0,10}(?:网站|站点)/.test(positive)
+  const object = siteContext && first && !siteRequest && !/叫什么|术语|图鉴|设计文档|提示词|生图|海报生成|幻灯片|ppt/.test(positive) ? 'components'
+    : (!siteContext || siteRequest) && /组件库|网站|官网|站点|参考站|网页案例|\blibrar(?:y|ies)\b|websites?/.test(positive) && !/网站(?:上|里|中|要|的)?(?:加|放|用|做)|网页组件|网站组件|组件|控件/.test(positive.replace(/组件库/g,'')) ? 'curation'
     : /生图|出图|画一张|提示词|咒语|image prompt|海报生成/.test(positive) ? 'image'
     : /设计文档|设计规范|设计规则|组件规范|design md|\bskill\b|设计系统规范/.test(positive) ? 'design'
     : /\bpptx?\b|ppt|幻灯片|演示文稿|汇报页|答辩|简报|课件/.test(positive) ? 'ppt'

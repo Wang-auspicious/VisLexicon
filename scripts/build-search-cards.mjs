@@ -62,10 +62,15 @@ for(const [topic,group] of Object.entries(index.subjects)){
     }
   }
   if(!other.length)continue
-  const raw=gzipSync(encode({version:index.version,topic,details:other}),{level:6})
+  // Resource cards often repeat the very same title and description. Store
+  // each card next to its ranking row so compression can reuse the text.
+  const joined=other.length===rows.length
+  const body=joined ? {entries:rows.map((row,i)=>[row,other[i][1]])} : {details:other}
+  const raw=gzipSync(encode({version:index.version,topic,...body}),{level:joined?9:6})
   const file='related-'+sha(raw)+'.js'
   writeFileSync(path.join(out,file),'export default '+JSON.stringify(raw.toString('base64')))
   group.related='/assets/'+file
+  if(joined)group.joined=true
   total+=raw.length
   count++
 }
