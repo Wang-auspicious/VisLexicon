@@ -1,5 +1,5 @@
 import { records } from './search-titles.js'
-import { asResult, orderMatches, planSearch } from './search-relevance-spoken.js'
+import { language, asResult, orderMatches, planSearch } from './search-relevance-spoken.js'
 
 const manifest=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
   ? import.meta.glob('../search-snapshot/subjects.json',{eager:true,import:'default'})['../search-snapshot/subjects.json'] : null
@@ -36,12 +36,24 @@ export function createSpokenIndex(index, read=records) {
     return found.flat()
   }
   function preview(plan) {
-    const list=index.preview[plan.subject]
-    if(!list || (plan.channel && plan.channel!=='components')) return []
+    const scope = plan.channel
+    const key = scope==='curation'||scope==='atlas' ? plan.subject+'/'+scope : plan.subject
+    const list=index.preview[key]
+    if(!list) return []
     return orderMatches(list,plan).slice(0,6).map(asResult)
   }
   async function search(plan,signal,filters=null) {
-    const group=index.subjects[plan.subject]
+    const base=index.subjects[plan.subject]
+    const facets=base?.facets
+    const cues=facets ? [
+      ...plan.features.map(([key])=>key),
+      ...language.flatMap(([re],i)=>re.test(plan.positive)?['cue'+i]:[])
+    ] : []
+    // Use concrete object and operation cues. A broad motif alone cannot
+    // restrict the pool. Revert to the complete group if filters remove it.
+    const slice=cues.filter(k=>['drink','logo','cover','cue0','cue1','cue2','cue5','cue8','cue9'].includes(k))
+      .map(k=>facets[k]).filter(Boolean).sort((a,b)=>a.count-b.count)[0]
+    const group=slice || base
     const detailed=Boolean(filters)
     if(detailed && !group?.details) return null
     let rows,details
@@ -64,7 +76,8 @@ export function createSpokenIndex(index, read=records) {
       rows=await byWord(plan,signal)
     }
     signal?.throwIfAborted()
-    const matches=orderMatches(rows,plan)
+    let matches=orderMatches(rows,plan)
+    if (!matches.length && slice) matches=orderMatches((await get(base.url,signal)).rows,plan)
     if(!matches.length && !group) return null
     if(detailed) return matches.map(row=>({ ...asResult(row), ...details.get(row[0]),scope:'components' }))
     return matches.slice(0,42).map(asResult)

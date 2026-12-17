@@ -32,7 +32,7 @@ function cleanTitle(name) {
   return normalizeText(name).replace(/^(?:demo |example |\d+ )| (?:example|demo|preview)$/g,'')
 }
 
-const language = [
+export const language = [
   [/头发|发丝|毛发|发梢/, /发丝|毛发|发梢|头发|hair/],
   [/抠|分离主体|去背|换背景|换个背景/, /抠|去背|换景|蒙版|背景替换|masking|cutout/],
   [/小提琴|violin/, /小提琴|violin/],
