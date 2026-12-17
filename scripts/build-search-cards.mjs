@@ -70,7 +70,23 @@ for(const [topic,group] of Object.entries(index.subjects)){
   const file='related-'+sha(raw)+'.js'
   writeFileSync(path.join(out,file),'export default '+JSON.stringify(raw.toString('base64')))
   group.related='/assets/'+file
-  if(joined)group.joined=true
+  if(joined) {
+    group.joined=true
+    const byId=new Map(other)
+    for(const facet of Object.values(group.facets || {})) {
+      const records=unpack(facet.url)
+      assert.equal(records.topic,topic)
+      assert.equal(records.rows.length,facet.count)
+      const entries=records.rows.map(row=>{
+        assert.ok(byId.has(row[0]))
+        return [row,byId.get(row[0])]
+      })
+      const packed=gzipSync(encode({version:index.version,topic,entries}),{level:9})
+      const filename='related-'+sha(packed)+'.js'
+      writeFileSync(path.join(out,filename),'export default '+JSON.stringify(packed.toString('base64')))
+      Object.assign(facet,{related:'/assets/'+filename,joined:true})
+    }
+  }
   total+=raw.length
   count++
 }

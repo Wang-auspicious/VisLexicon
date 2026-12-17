@@ -40,7 +40,7 @@ export const interactions = [
     [/头像|用户照片|用户图标|个人照片|avatar/, /在线|离线|忙碌|状态|小点|小圆|绿点|绿灯|上线|下线|online|status|presence/],
   ]],
   ['resizer', /resizable (?:panel|layout|split|pane)|splitter|split (?:pane|view)|拖拽分栏|可拖拽分栏|分隔面板/, [
-    [/分栏|两栏|左栏|右栏|左右|面板|编辑区|分隔线|分割条|窗口|栏宽|panes?|panels?/, /拉宽|调宽|宽窄|变宽|变窄|调整宽|调节宽|改宽|resize|拖动分隔|拖着中间/],
+    [/分栏|两栏|双栏|双列|并排|并列|左栏|右栏|左右|面板|编辑区|编辑器|代码区|预览区|分隔线|分割条|窗口|栏宽|panes?|panels?|side by side/, /拉宽|调宽|宽窄|变宽|变窄|调整宽|调节宽|改宽|调比例|分配宽度|拖.{0,5}(?:间隔|分隔栏|分隔条)|resize|拖着中间/],
   ]],
   ['reorder', /sortab(?:le|les) (?:list|items|grid|table|vertical)|reorder(?:able)? (?:group|list|items)|drag.{0,12}sort|拖拽排序|拖动排序/, [
     [/列表|一行|拖拽|拖动|几项|清单|第一个|手柄|拖着|items|list/, /换位置|调换|前后顺序|排序|排到|顺序|换个位置|挪到|排在|重新排|往前移|reorder|sort/],

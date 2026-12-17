@@ -68,7 +68,7 @@ export function createSpokenIndex(index, read=records) {
       (!filters.type||filters.type===card.componentType))
   }
 
-  async function search(plan,signal,filters=null) {
+  async function search(plan,signal,filters=null,useFacets=true) {
     if(plan.names) return namedCards(plan,signal,filters||{})
     const base=index.subjects[plan.subject]
     const detailed=Boolean(filters)
@@ -77,9 +77,10 @@ export function createSpokenIndex(index, read=records) {
       ...plan.features.map(([key])=>key),
       ...language.flatMap(([re],i)=>re.test(plan.positive)?['cue'+i]:[])
     ] : []
-    // Full cards use the entire matching topic, including later pages.
-    const slice=!detailed && cues.filter(k=>['drink','logo','cover','cue0','cue1','cue2','cue5','cue8','cue9'].includes(k))
-      .map(k=>facets[k]).filter(Boolean).sort((a,b)=>a.count-b.count)[0]
+    // Use the same evidence in both interfaces. A facet contains all
+    // published items with the requested feature, not a top-k sample.
+    const slice=useFacets && cues.filter(k=>['drink','logo','cover','cue0','cue1','cue2','cue5','cue8','cue9'].includes(k))
+      .map(k=>facets[k]).filter(item=>item && (!detailed || item.joined)).sort((a,b)=>a.count-b.count)[0]
     const group=slice || base
     const components=plan.channel==='components'
     if(detailed && (!base || (components ? !base.details : !base.related && !base.details))) return null
@@ -113,8 +114,8 @@ export function createSpokenIndex(index, read=records) {
       rows=await byWord(plan,signal)
     }
     signal?.throwIfAborted()
-    let matches=orderMatches(rows,plan)
-    if (!matches.length && slice) matches=orderMatches((await get(base.url,signal)).rows,plan)
+    const matches=orderMatches(rows,plan)
+    if (!matches.length && slice) return search(plan,signal,filters,false)
     if(!matches.length && !group) return null
     if(detailed) return matches.map(row=>({ ...asResult(row), ...details.get(row[0]),scope:row[1] }))
     return matches.slice(0,42).map(asResult)

@@ -188,3 +188,27 @@ test('a joined resource preserves card evidence and order without fetching a sec
   assert.equal(list[0].previewUrl,meta.previewUrl)
   assert.equal(list[0].id,one[0])
 })
+
+test('resizing uses layout context and distinguishes two panels from two images',()=>{
+  assert.equal(planSearch('把代码区跟预览区并列，能拉宽其中一个吗').subject,'resizer')
+  assert.equal(planSearch('编辑器和输出并排，拖动调比例').subject,'resizer')
+  assert.equal(planSearch('照片跟原图放一起，划过中间的分割线看区别').subject,'compare')
+})
+test('full card queries use complete object evidence and can recover the full inventory',async()=>{
+  const one=row('a','发丝抠图',{1:'graphics',8:'creative-resource'})
+  const two=row('b','主体抠图',{1:'graphics',8:'creative-resource'})
+  const facet={url:'topic',related:'focus',joined:true,count:1}
+  const manifest={version:1,subjects:{graphics:{url:'base',joined:true,related:'all',count:2,facets:{cue0:facet}}}}
+  const requests=[]
+  const index=createSpokenIndex(manifest,async name=>{
+    requests.push(name)
+    const rows=name==='focus'?[one]:[one,two]
+    return {version:1,topic:'graphics',entries:rows.map(r=>[r,{tags:[],resourceType:r[0]}])}
+  })
+  const x=await index.search(planSearch('头发丝抠图'),undefined,{})
+  assert.deepEqual(requests,['focus'])
+  assert.deepEqual(x.map(u=>u.resourceType),['a'])
+  const other=await index.search(planSearch('头发丝抠图，不要发丝抠图'),undefined,{})
+  assert.deepEqual(requests,['focus','all'])
+  assert.deepEqual(other.map(u=>u.resourceType),['b'])
+})
