@@ -46,3 +46,11 @@ test('a topic is paged from the complete set and verified against its release',a
   await assert.rejects(createSpokenIndex(manifest,async()=>({version:2})).search(plan),/snapshot/)
   await assert.rejects(createSpokenIndex(manifest,async()=>({version:1,topic:'carousel',rows:[]})).search(plan),/Incomplete/)
 })
+
+test('comparison and gallery gestures keep different objects even with the same direction',()=>{
+  assert.equal(planSearch('把修前修后的照片放一起，左右拖中间的分割线').subject,'compare')
+  assert.equal(planSearch('前后两张照片左右拖，看分界线两边有什么不同').subject,'compare')
+  assert.equal(planSearch('我想左右滑动作品集里的照片').subject,'carousel')
+  const titles=[row('loader','Typewriter Loader'),row('title','Typewriter')]
+  assert.equal(rank('标题要一个字一个字打出来',titles)[0],'title')
+})

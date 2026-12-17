@@ -41,6 +41,7 @@ for(const [key,group] of Object.entries(index.subjects)){
     const file='subject-'+createHash('sha256').update(raw).digest('hex').slice(0,16)+'.js'
     fs.writeFileSync(path.join(dest,file),'export default '+JSON.stringify(raw.toString('base64')))
     group.facets[name]={url:'/assets/'+file,count:filtered.length}
+    if(raw.length<=8900)group.facets[name].inline=filtered
    }
   }
   map.set(key,[...head])
@@ -54,6 +55,18 @@ for(const [key,group] of Object.entries(index.subjects)){
     map.set(key+'/'+channel,candidates.length?[...new Set([...candidates.slice(0,2),candidates.slice().sort((a,b)=>a[2].length-b[2].length)[0]])]:[])
   }
   if(rows.length<=12) index.preview[key]=rows.filter(r=>r[1]==='components')
+  // Select the strongest published variant of the same named component,
+  // keeping its rights and the evidence used during the full comparison.
+  const byName=new Map()
+  for (const entry of rows) {
+    if (entry[1]!=='components')continue
+    const k=JSON.stringify([entry[2],entry[6],entry[10]])
+    if (!byName.has(k) || byName.get(k)[9]<entry[9]) byName.set(k,entry)
+  }
+  index.preview[key]=index.preview[key].map(entry=>{
+    const candidate=byName.get(JSON.stringify([entry[2],entry[6],entry[10]]))
+    return candidate && candidate[0]!==entry[0] ? candidate : entry
+  })
  }
 }
 for(const [key,rows]of map) {

@@ -2,7 +2,7 @@
 // The middle pattern is a document witness. The last pattern covers ways
 // people describe the same behaviour without knowing its technical name.
 export const families = [
-  ['compare', /before.{0,12}after|comparison slider|image compar|compare (?:image|slider)|split image|图像对比|图片对比|对比滑块|前后对比/, /(?:对照图|原图|修图|修完|修改|修前|处理前|优化前|之前|改前|改完|改之前|两张图).{0,30}(?:改后|之后|修完|后面|修后|效果图|拖|对比|对照|对着|拉过|拉一|区别|分界)|(?:拖|拉|划|滑).{0,16}(?:前后|原图|两张图|对比|改之前)|(?:横着|竖着|拖|滑|拉|划|图|改版|设计|照片|修图|对比).{0,12}(?:前后对比|改版前后|前后效果|改动前后)|(?:slider|drag).{0,24}(?:before|compare)/],
+  ['compare', /before.{0,12}after|comparison slider|image compar|compare (?:image|slider)|split image|图像对比|图片对比|对比滑块|前后对比/, /(?:对照图|前后|原图|修图|修前|修完|修改|修前|处理前|优化前|之前|改前|改完|改之前|两张图).{0,30}(?:改后|之后|修完|后面|修后|效果图|分割线|拖|对比|对照|对着|拉过|拉一|区别|分界)|(?:拖|拉|划|滑).{0,16}(?:前后|原图|两张图|对比|改之前)|(?:前后|原版|改完|原先).{0,25}(?:分界|对照|对比|分割|拉杆|中线|中间一条)|(?:横着|竖着|拖|滑|拉|划|图|改版|设计|照片|修图|对比).{0,12}(?:前后对比|改版前后|前后效果|改动前后)|(?:slider|drag).{0,24}(?:before|compare)/],
   ['rangeDate', /date.{0,10}range|range.{0,14}(?:calendar|date)|calendar.{0,14}range|日期(?:区间|范围)|起止日期|时间范围|双月日历/, /入住.{0,12}(?:退房|离店)|(?:日期|日历|时间|出发).{0,14}(?:两天|一段|起止|始末|开始|结束|返回|返程|连选|范围|区间)|(?:起止|一段|开始.{0,6}结束|两个|区间).{0,8}(?:日期|时间|日历)|check[ -]?in.{0,10}check[ -]?out/],
   ['otp', /\botp\b|one time (?:code|password)|pin input|input pin|verification code|验证码|一次性密码/, /短信.{0,14}(?:码|数字|六位|6位)|(?:一格|每格|一位|六位|6位).{0,12}(?:一位|一格|一个|数字|输入|框|码)|six digit|one digit per/],
   ['password', /password|密码(?:输入|框|可见)|显示密码/, /密码.{0,18}(?:眼|看|显|隐藏|明文|输)|(?:显|隐藏|看见|眼睛).{0,14}密码/],

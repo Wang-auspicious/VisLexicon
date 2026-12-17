@@ -75,6 +75,7 @@ export function scoreMatches(rows, plan) {
       score+=witness===2?64:32
       if (group==='components' && !channel) score+=28
       for(const [,pattern] of wanted.slice(1)) if(pattern.test(head))score+=12
+      if (family==='typewriter' && !/等待|加载|load/.test(positive) && /loader|loading|spinner/.test(head)) score-=28
       if (family==='stickyTable' && !/(?:table|column|表头|列名|表格)/.test(full)) continue
       if (family==='switch' && /(?:carousel|indicator|series|chart|slideshow)/.test(head) && !/carousel|图表/.test(positive)) score-=35
       if (family==='switch' && /^(?:switch|toggle|toggle switch)$/.test(title)) score+=14

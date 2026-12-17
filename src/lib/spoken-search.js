@@ -58,7 +58,8 @@ export function createSpokenIndex(index, read=records) {
     if(detailed && !group?.details) return null
     let rows,details
     if(group) {
-      const [page,extra]=await Promise.all([get(group.url,signal),detailed?get(group.details,signal):null])
+      const primary=group.inline ? {topic:plan.subject,rows:group.inline} : get(group.url,signal)
+      const [page,extra]=await Promise.all([primary,detailed?get(group.details,signal):null])
       if(page.topic!==plan.subject || page.rows?.length!==group.count) throw Error('Incomplete subject')
       rows=page.rows
       if(detailed) {
