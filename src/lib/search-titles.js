@@ -11,8 +11,12 @@ export function titleBucket(key) {
 const snapshot = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
   ? import.meta.glob('../search-snapshot/search.json', { eager: true, import:'default' })['../search-snapshot/search.json'] : null
 
-const quick = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1' && typeof document !== 'undefined'
-  ? import.meta.glob('../search-snapshot/quick.json', { eager:true, import:'default' })['../search-snapshot/quick.json'] : null
+const loadQuick = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1' && typeof document !== 'undefined'
+  ? import.meta.glob('../search-snapshot/quick.json', { import:'default' })['../search-snapshot/quick.json'] : null
+let quick, warm
+export function warmTitlePreview() {
+  if (loadQuick && !warm) warm=loadQuick().then(data=>{ quick=data }).catch(()=>{ warm=null })
+}
 
 // This preview only runs while an unconstrained query is pending. Use the
 // same bilingual phrases as discovery without loading the full search engine.
@@ -60,7 +64,7 @@ export function initialTitles(query, scope, limit) {
 
 export const hasSearchSnapshot = Boolean(snapshot && typeof DecompressionStream === 'function')
 
-async function records(url, signal) {
+export async function records(url, signal) {
   const response = await fetch(url, { signal, priority: url.includes('/lookup-') ? 'low' : 'high' })
   if (!response.ok) throw Error('Search shard unavailable')
   const compressed = JSON.parse((await response.text()).slice('export default '.length))

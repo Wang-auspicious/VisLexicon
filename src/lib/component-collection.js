@@ -71,7 +71,12 @@ export function collectionStage(id) {
   if (!record)return null
   if (!loaders.has(id)) loaders.set(id,async()=>{
     const {lib,position,item,author}=record
-    const [,data,bg,scale,utility]=await assets(position)
+    // All icon stages share the same runtime. Download it while the icon sheet loads.
+    const [sheet, runtime] = await Promise.all([
+      assets(position),
+      lib === 'u' ? null : sheets['../collection-data/runtime.js'](),
+    ])
+    const [,data,bg,scale,utility] = sheet
     const policy="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-stageRuntime'; img-src data:; base-uri 'none'; form-action 'none'"
     const head='<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'">'
     const container='html,body{margin:0}body{display:grid;place-items:center;min-height:100vh;background:'+(bg||'#f5f3f0')+';font:16px system-ui;color:#141414}'
@@ -81,9 +86,8 @@ export function collectionStage(id) {
       const script='document.addEventListener("submit",e=>e.preventDefault(),true);document.addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault()},true);window.__SANDBOX_STATUS__={ok:true};parent.postMessage({type:"vislexicon:ready"},"*")'
       html=head+'<style>'+classes+container+'body>main{display:grid;place-items:center;width:max-content;max-width:100%;box-sizing:border-box;zoom:'+scale+'}</style></head><body><main>'+data+'</main><script nonce="stageRuntime">'+script+'</script></body></html>'
     }else{
-      const runtime=(await sheets['../collection-data/runtime.js']()).default
       const payload=JSON.stringify([lib,author,data]).replaceAll('<','\\u003c')
-      html=head+'<style>'+container+'</style></head><body><div id="root"></div><script nonce="stageRuntime">window.item='+payload+';'+runtime.replaceAll('</script','<\\/script')+'</script></body></html>'
+      html=head+'<style>'+container+'</style></head><body><div id="root"></div><script nonce="stageRuntime">window.item='+payload+';'+runtime.default.replaceAll('</script','<\\/script')+'</script></body></html>'
     }
     return {default:{document:{html,controls:item.codeResource.controls}}}
   })

@@ -1,3 +1,4 @@
+import { componentRequests, spokenIndex } from './spoken-search.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 // The atlas uses this same browser module so cancellation, refinement and
 // pagination cannot drift between the iframe and the React column inputs.
@@ -18,7 +19,11 @@ export function useDiscoverySearch({ query, scope, theme = '', indexVersion, all
     loadRuntime().then(module => {
       if (!live) return
       setRuntime(module)
-      const search = module.createDiscoverySearch({ ...JSON.parse(contextKey), active: !document.hidden, onChange: setState, onIndexMismatch: () => current.current.onIndexMismatch?.() })
+      const context=JSON.parse(contextKey)
+      if (spokenIndex && context.scope==='components' && !context.indexVersion && module.discoveryRequest) {
+        context.request=componentRequests(module.discoveryRequest)
+      }
+      const search = module.createDiscoverySearch({ ...context, active: !document.hidden, onChange: setState, onIndexMismatch: () => current.current.onIndexMismatch?.() })
       controller.current = search
       search.setQuery(current.current.query, { composing: current.current.composing })
     }).catch(error => { if (live) setState({ ...initialState, query: current.current.query, status: 'error', error: error.message }) })

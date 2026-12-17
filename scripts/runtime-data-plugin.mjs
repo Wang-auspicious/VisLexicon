@@ -49,8 +49,6 @@ export function publicAssetsPlugin() {
       return [
         { tag: 'link', attrs: { rel: 'preload', href: '/release.json', as: 'fetch', crossorigin: '' }, injectTo: 'head' },
         ...(release.endpoints.siteCards ? [{ tag: 'link', attrs: { rel: 'preload', href: release.endpoints.siteCards, as: 'fetch', crossorigin: '' }, injectTo: 'head' }] : []),
-        { tag: 'link', attrs: { rel: 'preload', href: '/fonts/anthropic-sans-roman.woff2', as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' },
-        { tag: 'link', attrs: { rel: 'preload', href: '/fonts/anthropic-serif-roman.woff2', as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' },
       ]
     },
     async closeBundle() {
