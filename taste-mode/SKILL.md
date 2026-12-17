@@ -12,6 +12,8 @@ Start from the user's actual material. Preserve content, working flows and expli
 3. **Build the experience.** Carry the chosen direction through type, spacing, controls and transitions. Lead with real content. For a showcase, demonstrate intermediate states and let people take over. Respect reduced motion. Use only documented parameters. Keep only effects that clarify the task.
 4. **Verify.** Render the result and try its main action. Check narrow screens, overflow, contrast and motion. Fix weak or generic areas and check again. Deliver the working artifact with a short account of what was actually tested.
 
+**When a search MCP is connected**, use `taste_smart_search` in `llm_candidates` mode. Keep the user's full request in `query`. Keep the user's selected channel. Otherwise start with `scope: all` so the original words can guide routing even if a paraphrase is ambiguous. Add two to four short alternative searches for the action, visible outcome or established term in Chinese and English. Review the supplied evidence yourself. Check all hard constraints on the same item, including license scope. Inspect a preview for visual claims. Present only supported results. For “more”, keep the original constraints, vary the vocabulary and exclude previously shown IDs. For “instead”, replace only what changed. Say when the evidence runs out.
+
 ## Local lookup
 
 Run Node 24 from this skill directory. Replace the examples with the user's subject. Web commands are separate from resource search.

@@ -5,21 +5,56 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { libraryCall, libraryTools, resourceDetail, searchLibrary } from './resource-tools.mjs'
 import { loadDiscoveryIndex } from '../server/discovery-index.mjs'
+import { openCatalog } from '../server/catalog-candidates.mjs'
+import { requestedCount } from '../src/lib/search-conversation.js'
+import { planSearch } from '../src/lib/search-relevance-spoken.js'
+import { matchesRequirements } from '../src/lib/discovery-scopes.js'
 import { lexicalCandidates } from '../src/lib/component-discovery.js'
 
 const root=fileURLToPath(new URL('..',import.meta.url))
 const scopeFor = {vislexicon_search_sites:'curation',vislexicon_search_components:'components',vislexicon_search_atlas:'atlas'}
-const tools = [...libraryTools, ...Object.entries(scopeFor).map(([name,kind])=>({
+const released=openCatalog(root)
+const channels=['all','components','curation','atlas','skills','graphics','ppt','science']
+const searchTool={name:'taste_smart_search',description:'Get compact candidate evidence for review by the calling model. Keep the original query and supply optional alternate phrases.',
+  inputSchema:{type:'object',required:['query'],properties:{query:{type:'string'},queries:{type:'array',items:{type:'string'},maxItems:4},scope:{type:'string',enum:channels},
+    retrieval_mode:{type:'string',enum:['llm_candidates','auto']},limit:{type:'integer',minimum:1,maximum:60}}}}
+const tools = [searchTool,...libraryTools, ...Object.entries(scopeFor).map(([name,kind])=>({
   name,description:'Search the '+kind+' samples in this checkout.',
   inputSchema:{type:'object',properties:{query:{type:'string'},queries:{type:'array',items:{type:'string'}},limit:{type:'integer',minimum:1,maximum:30}}},
 }))]
+async function searchEvidence(args){
+  const query=String(args.query||'').trim()
+  if(!query)throw Error('Query is required')
+  const scope=channels.includes(args.scope)?args.scope:'all'
+  const terms=Array.isArray(args.queries)?args.queries.filter(x=>typeof x==='string'&&x.trim()).slice(0,4):[]
+  const target=Math.min(requestedCount(query)||60,Math.max(1,Number(args.limit)||12))
+  const count=Math.min(60,Math.max(20,target*2))
+  let rows
+  if(released)rows=await released(query,terms,scope,count)
+  else {
+    const channel=planSearch(query,scope).channel
+    const index=await loadDiscoveryIndex(root,'all')
+    const eligible=index.units.filter(u=>(!channel||u.channel===channel)&&matchesRequirements(query,u))
+    const choices=new Map()
+    const lists=[query,...terms].map(text=>lexicalCandidates(text,eligible,{limit:count}))
+    for(let i=0;i<count;i++)for(const list of lists){
+      const hit=list[i]
+      if(hit)choices.set(hit.unit.id,hit)
+    }
+    rows=[...choices.values()].slice(0,count)
+  }
+  return {mode_used:'llm_candidates',scope,query,target_count:target,pool_size:rows.length,
+    agent_selection_instruction:'Review each item against the complete request. Only return supported matches. The limit is a maximum.',
+    candidates:rows.map(({unit:u})=>({id:u.id,scope:u.channel,nameZh:u.nameZh,nameEn:u.nameEn,
+      definitionZh:u.descriptionZh,definitionEn:u.descriptionEn,detailUrl:u.detailUrl,previewUrl:u.previewUrl,offers:u.offers}))}
+}
 async function invoke(name,args={}){
+  if(name==='taste_smart_search')return searchEvidence(args)
   if(libraryTools.some(tool=>tool.name===name))return libraryCall(name,args)
   if(name==='vislexicon_get_design_spec')return resourceDetail({id:args.id,scope:'design'})
   if(name==='vislexicon_search_design_specs')return searchLibrary({...args,scope:'design'})
   if(name==='vislexicon_search_prompts')return searchLibrary(args)
-  const scope=name==='taste_smart_search' ? args.scope : scopeFor[name]
-  if(['all','image','skills','design','ppt','graphics','science'].includes(scope))return searchLibrary(args)
+  const scope=scopeFor[name]
   if (!['curation','atlas','components'].includes(scope))throw Error('Use tools/list to see the local tools')
   const index=await loadDiscoveryIndex(root,scope==='components'?'curation':scope)
   const source=index.units.filter(u=>scope==='atlas'||(scope==='components')===(u.kind==='website-component'))
