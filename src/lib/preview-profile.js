@@ -46,3 +46,7 @@ export function isIsolatedResponse(response,url) {
   const allow=["sandbox allow-scripts","base-uri 'none'","form-action 'none'","connect-src https://taste-mode.com","frame-ancestors 'self'"]
   return type==='text/html' && policy?.length===allow.length && allow.every(r=>policy.includes(r))
 }
+export function preparedTitles(list, rows) {
+  const byId=new Map(rows.filter(row=>row[1]==='components').map(([id,,zh,en])=>[id,Array.from(new Set([zh,en].filter(Boolean)))]))
+  return Object.fromEntries(list.map(id=>[id,byId.get(id) || []]))
+}

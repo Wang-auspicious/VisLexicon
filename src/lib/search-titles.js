@@ -13,9 +13,35 @@ const snapshot = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
 
 const loadQuick = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1' && typeof document !== 'undefined'
   ? import.meta.glob('../search-snapshot/quick.json', { import:'default' })['../search-snapshot/quick.json'] : null
+const localNames = import.meta.env?.VITE_PACKED_STAGES === '1' && typeof document !== 'undefined'
+  ? import.meta.glob('../prepared-frameworks/exports.json',{eager:true,import:'default'})['../prepared-frameworks/exports.json']?.prepared : null
+
+export function createTitleLookup(prepared) {
+  const index=new Map()
+  for(const [id,names] of Object.entries(prepared || {})) {
+    if(!Array.isArray(names) || !names.length)continue
+    const [nameZh,nameEn=nameZh]=names
+    const record={id,channel:'components',nameZh,nameEn}
+    for(const key of new Set(names.map(titleKey))) {
+      if(!key) continue
+      if(!index.has(key)) index.set(key,[])
+      index.get(key).push(record)
+    }
+  }
+  return (value,scope,limit)=>scope==='all'||scope==='components'
+    ? (index.get(titleKey(value))||[]).slice(0,limit) : []
+}
+
+let preparedLookup
+export function preparedTitleMatches(value,scope,limit) {
+  preparedLookup??=createTitleLookup(localNames)
+  return preparedLookup(value,scope,limit)
+}
+
 let quick, warm
 export function warmTitlePreview() {
   if (loadQuick && !warm) warm=loadQuick().then(data=>{ quick=data }).catch(()=>{ warm=null })
+  return warm
 }
 
 // This preview only runs while an unconstrained query is pending. Use the

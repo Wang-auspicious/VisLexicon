@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { titleKey, titleBucket, previewTitles, exactTitles, snapshotIndex, hasRankedPage, rankedPage } from '../src/lib/search-titles.js'
+import { createTitleLookup, titleKey, titleBucket, previewTitles, exactTitles, snapshotIndex, hasRankedPage, rankedPage } from '../src/lib/search-titles.js'
 
 test('folded names share one shard without turning a bucket collision into equality', () => {
   const keys = ['ＡＩ   Hero', 'ai hero', ' AI Hero '].map(titleKey)
@@ -30,4 +30,13 @@ test('multi-part previews respect language, scope and result limit', () => {
   assert.deepEqual(previewTitles(rows,query,'components',1),[rows[1]])
   assert.deepEqual(previewTitles(rows,query,'atlas',4),[])
   assert.deepEqual(previewTitles(rows,'zxyq999','all',8),[])
+})
+
+test('prepared title lookup keeps normalized exact variants and respects tab and limit',()=>{
+  const lookup=createTitleLookup({'one':['横向走廊','Side Gallery'], 'two':['Side Gallery'], 'three':[]})
+  assert.deepEqual(lookup('side   gallery','all',2).map(t=>t.id),['one','two'])
+  assert.deepEqual(lookup('横向走廊','components',1).map(t=>t.nameEn),['Side Gallery'])
+  assert.equal(lookup('Side Gallery','components',1).length,1)
+  assert.deepEqual(lookup('Side Gallery','skills',2),[])
+  assert.deepEqual(lookup('Gallery','all',2),[])
 })
