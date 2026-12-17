@@ -37,3 +37,20 @@ writeFileSync(output,'export default '+literal+'\n')
 writeFileSync(path.join(destination,'component-count.json'),JSON.stringify(result.allCount))
 assert.deepEqual((await import(pathToFileURL(output))).default,projection)
 console.log('front verified', result.allCount, result.units.length, assets.length, literal.length)
+
+// A full deployment has a release-wide inventory. Its counts describe
+// the same publications as the category browsers, including replacements.
+const manifest=path.join(destination,'subjects.json')
+const counts={}
+if(existsSync(manifest)) {
+  const {subjects,channels}=JSON.parse(readFileSync(manifest,'utf8'))
+  assert.equal(channels.components,result.allCount)
+  for(const name of ['graphics','ppt','science','image','design']) {
+    assert.ok(Number.isSafeInteger(subjects[name]?.count))
+    counts[name]=subjects[name].count
+  }
+  assert.equal(counts.design+counts.image,channels.skills)
+  for(const name of ['graphics','ppt','science'])assert.equal(counts[name],channels[name])
+}
+const {atlas,opening,previews}=input
+writeFileSync(path.join(destination,'section-front.json'),JSON.stringify({atlas,opening,previews,counts}))

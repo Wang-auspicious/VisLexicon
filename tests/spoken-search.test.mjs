@@ -54,3 +54,40 @@ test('comparison and gallery gestures keep different objects even with the same 
   const titles=[row('loader','Typewriter Loader'),row('title','Typewriter')]
   assert.equal(rank('标题要一个字一个字打出来',titles)[0],'title')
 })
+
+test('an action needs its object and must beat an incidental action',()=>{
+  for (const [text, expected] of [
+    ['目录里的文件可以拽到上层文件夹','fileTree'],
+    ['把本地文件拖到这里松手上传','drop'],
+    ['上传照片后用鼠标裁一块下来','crop'],
+    ['想给收到的消息回一个表情','reaction'],
+    ['我要复选表里好几行做批量编辑','selectRows'],
+    ['这几张卡片左右滑动浏览','carousel'],
+    ['卡片像探探那样往右划','swipeCards'],
+    ['希望有条横线提示读到文章的百分之几','reading'],
+    ['有个开关可以切换按月和按年订阅','pricing'],
+    ['骑手还要多久送到','order'],
+    ['离开售还剩多少分钟','countdown'],
+    ['相册里的图片有高有低能排得紧凑些','masonry'],
+    ['滚动时让侧栏自动选中当前章节','navIndex'],
+    ['聊天里还有人在打字，旁边会显示三个小点','typingStatus'],
+  ])assert.equal(planSearch(text).subject,expected,text)
+  for(const phrase of ['高亮','头像','目录','顺序','输入','消息']) {
+    assert.ok(!['tour','presence','breadcrumb','reorder','completeInput','reaction'].includes(planSearch(phrase).subject))
+  }
+})
+
+test('preference evidence stays with the requested object, not a generic tag',()=>{
+  const rows=[
+    row('plain','Avatar',{12:'online status 绿色'}),
+    row('dot','Avatar With Status Indicator'),
+    row('status','Status Badge'),
+    row('notification','Notification Center'),
+    row('message','Message Bubble Reactions'),
+    row('single','Table Single Select'),
+    row('bulk','Table Multi Select'),
+  ]
+  assert.equal(rank('头像旁放个小点表示在线',rows)[0],'dot')
+  assert.equal(rank('长按消息可以加表情',rows)[0],'message')
+  assert.equal(rank('表格里勾几行一次批量处理',rows)[0],'bulk')
+})

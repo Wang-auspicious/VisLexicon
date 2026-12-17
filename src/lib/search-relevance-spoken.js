@@ -47,11 +47,31 @@ export const language = [
   [/竖版|竖幅|竖图/, /竖图|竖版|纵向|竖幅|portrait/],
   [/商标|标志|logo/, /logo|商标|品牌/],
 ]
+// Feature evidence applies only within the selected object. Screen out
+// negative variants without requiring prose to contain a component name.
+const signals = {
+  reaction: [[/消息|气泡|对话|聊天|长按/, /message|bubble|chat/], [/表情|emoji/, /emoji/]],
+  typingStatus: [[/消息|对方|聊天/, /chat|bubble/]],
+  tour: [[/引导|高亮|压暗|分步|初次|刚进|一进/, /guided|feature|spotlight|product tour|overlay/]],
+  stackedCards: [[/盖|叠|层|滚动|下滑/, /stacked cards|sticky cards|scroll stack/]],
+  swipeCards: [[/左|右|喜欢|滑|划/, /swipe deck|tinder|swipeable card|swipe cards/]],
+  crop: [[/脸|头像|大头照/, /avatar|face|profile/], [/图|照片/, /image|photo/]],
+  completeInput: [[/补全|联想|建议/, /auto ?complete|auto ?suggest|typeahead/], [/键盘|方向键/, /keyboard|key down|key press/]],
+  presence: [[/在线|离线|状态|忙碌|绿灯/, /status|presence|online/], [/绿点|圆点|小点|绿灯/, /dot|indicator/]],
+  reading: [[/读|文章|阅读/, /read/]],
+  selectRows: [[/多行|同时|几行|一次|批量|多选|勾/, /multi|checkbox|bulk action|selection action/]],
+  formatText: [[/文字|粗体|加粗|斜体|格式/, /text toolbar|format|editor/]],
+  fileTree: [[/文件夹|文件|目录/, /file|folder|directory/], [/拖|移动/, /drag|drop|move/]],
+  marquee: [[/评价|评论|评语|口碑|好评|客户反馈|留言/, /testimonials?|reviews?|feedback/], [/竖|纵|往上|向上|往下|向下/, /vertical|upwards|downwards/]],
+  masonry: [[/图|照片|相册|画廊/, /image|gallery|photo/]],
+  pricing: [[/按月|按年|月付|年付|切换/, /toggle|switch|billing|monthly|yearly/]],
+}
 const decisive = new Set(['glass','logo','pause','auto','show','drink','magnet','project','flip','tilt'])
 const penalties = /(?:^| )(?:deprecated|broken|placeholder|test only)(?: |$)|已废弃|占位示例/
 export function scoreMatches(rows, plan) {
   const {positive, family, channel, theme, terms, wanted, negative, features, avoid, needs}=plan
   const cues=language.filter(([re])=>re.test(positive))
+  const preferences=(signals[family] || []).filter(([when])=>when.test(positive))
   const main=families.find(r=>r[0]===family)
   const selected=new Map()
   for (const row of rows) {
@@ -73,6 +93,13 @@ export function scoreMatches(rows, plan) {
     let score=exact ? 2000 : 0
     if (main) {
       score+=witness===2?64:32
+      for(const [,proof] of preferences) {
+        if(proof.test(head))score+=26
+        else if(proof.test(copy))score+=12
+      }
+      if (family==='selectRows' && /几行|多行|多选|批量|同时/.test(positive) && /single|radio|no bulk|disable/.test(head)) score-=45
+      if (family==='fileTree' && /拖|移动/.test(positive) && /no drag|disable|read only/.test(head))score-=45
+      if (family==='masonry' && /logo|icon/.test(head))score-=32
       if (group==='components' && !channel) score+=28
       for(const [,pattern] of wanted.slice(1)) if(pattern.test(head))score+=12
       if (family==='typewriter' && !/等待|加载|load/.test(positive) && /loader|loading|spinner/.test(head)) score-=28
