@@ -20,7 +20,7 @@ export function useDiscoverySearch({ query, scope, theme = '', indexVersion, all
       if (!live) return
       setRuntime(module)
       const context=JSON.parse(contextKey)
-      if (spokenIndex && context.scope==='components' && !context.indexVersion && module.discoveryRequest) {
+      if (spokenIndex && !context.indexVersion && !context.allowedIds && module.discoveryRequest) {
         context.request=componentRequests(module.discoveryRequest)
       }
       const search = module.createDiscoverySearch({ ...context, active: !document.hidden, onChange: setState, onIndexMismatch: () => current.current.onIndexMismatch?.() })

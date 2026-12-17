@@ -71,7 +71,7 @@ export const effects = [
   ['show', /toggle|visible|visibility|显示|隐藏|眼睛|明文|可见|看见/],
   ['red', /红色|红底|红线|\bred\b/], ['blue', /蓝色|蓝底|天蓝|\bblue\b/],
   ['green', /绿色|绿底|翠绿|\bgreen\b/], ['purple', /紫色|紫底|\bpurple\b/],
-  ['dark', /dark|暗黑|深色|暗色|黑底|纯黑/],
+  ['dark', /dark|暗黑|深色|暗色|黑底|纯黑|变黑|整体发黑/],
   ['light', /light\b|白底|浅色|亮色|亮底/],
   ['vertical', /vertical|垂直|竖(?:向|排|着)|纵向/],
   ['horizontal', /horizontal|横(?:向|排|着)|往左|向左/],
@@ -107,7 +107,7 @@ export function matchesFamily(rule, title, description, channel) {
 const generic = /^(?:这个|那种|一个|可以|想要|我想|我要|一下|要个|有没|没有|帮我|能不|给我|适合|最好|就是|感觉|高级|级感|好看|做一|做个|来个|那样|风格|设计|页面|界面|效果|组件|网页|网站|这样|最好|起来|不要|不想|部分|来一|其他|看看|但是|好像|需要|这种|找个|what|does|like|that|some|can|for|with|the|want|and|you|this|from|not|when|which)$/
 export function interpret(query, scope='all') {
   const negative = []
-  const text = normalizeText(query)
+  const text = normalizeText(query).replace(/第\s*(\d+)\s*(?=页|行|列|张|项|步|位|层)/g,'第$1')
   const positive = text.replace(/(?:不要(?!的)|别给我|别推荐|不需要|排除|不能是|不想要?|不是|不用|别|不要有|不给我|without\b|instead of\b|rather than\b|\bnot\b|\bno\b)\s*([^,。;；!?，、]{1,42}?)(?=,|。|;|；|!|\?|，|、|只要|我想|换成|改为|改成|而是|但要|要的是|我要|$)/gu, (_,phrase) => {
     negative.push(phrase.trim())
     return ' '

@@ -50,6 +50,11 @@ export const language = [
 // Feature evidence applies only within the selected object. Screen out
 // negative variants without requiring prose to contain a component name.
 const signals = {
+  colorPicker: [[/调|挑|取|选择|选色|吸管|透明度|pick/, /picker|color input|取色/], [/透明|alpha|opacity/, /transparen|alpha|opacity/]],
+  drawer: [[/手机|底|下边|下方|下面|从下|取消|分享/, /bottom sheet|action sheet|bottom drawer|底部|动作面板/]],
+  pagination: [[/跳|输入|直达|指定/, /jump|go to|input|quick|goto/]],
+  order: [[/物流|快递|发货|包裹|运输/, /deliver|track|物流|配送|运输/]],
+  reorder: [[/清单|列表|任务|条目|一项/, /list|item|列表/]],
   reaction: [[/消息|气泡|对话|聊天|长按/, /message|bubble|chat/], [/表情|emoji/, /emoji/]],
   typingStatus: [[/消息|对方|聊天/, /chat|bubble/]],
   tour: [[/引导|高亮|压暗|分步|初次|刚进|一进/, /guided|feature|spotlight|product tour|overlay/]],
@@ -60,14 +65,14 @@ const signals = {
   presence: [[/在线|离线|状态|忙碌|绿灯/, /status|presence|online/], [/绿点|圆点|小点|绿灯/, /dot|indicator/]],
   reading: [[/读|文章|阅读/, /read/]],
   selectRows: [[/多行|同时|几行|一次|批量|多选|勾/, /multi|checkbox|bulk action|selection action/]],
-  formatText: [[/文字|粗体|加粗|斜体|格式/, /text toolbar|format|editor/]],
+  formatText: [[/文字|粗体|加粗|斜体|格式|字体|文本|工具条/, /text toolbar|format|editor/]],
   fileTree: [[/文件夹|文件|目录/, /file|folder|directory/], [/拖|移动/, /drag|drop|move/]],
   marquee: [[/评价|评论|评语|口碑|好评|客户反馈|留言/, /testimonials?|reviews?|feedback/], [/竖|纵|往上|向上|往下|向下/, /vertical|upwards|downwards/]],
   masonry: [[/图|照片|相册|画廊/, /image|gallery|photo/]],
   pricing: [[/按月|按年|月付|年付|切换/, /toggle|switch|billing|monthly|yearly/]],
 }
 const decisive = new Set(['glass','logo','pause','auto','show','drink','magnet','project','flip','tilt'])
-const penalties = /(?:^| )(?:deprecated|broken|placeholder|test only)(?: |$)|已废弃|占位示例/
+const penalties = /(?:^| )(?:deprecated|broken|placeholder|test only|screenshots?|unstable)(?: |$)|已废弃|占位示例/
 export function scoreMatches(rows, plan) {
   const {positive, family, channel, theme, terms, wanted, negative, features, avoid, needs}=plan
   const cues=language.filter(([re])=>re.test(positive))

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { orderMatches, planSearch } from '../src/lib/search-relevance-spoken.js'
-import { createSpokenIndex } from '../src/lib/spoken-search.js'
+import { componentRequests, createSpokenIndex } from '../src/lib/spoken-search.js'
 
 const row=(id,title,overrides={})=>Object.assign([id,'components',title,'','','','Library','','website-component',600,0,'','',''],overrides)
 const rank=(q,rows,scope)=>orderMatches(rows,planSearch(q,scope)).map(r=>r[0])
@@ -90,4 +90,44 @@ test('preference evidence stays with the requested object, not a generic tag',()
   assert.equal(rank('头像旁放个小点表示在线',rows)[0],'dot')
   assert.equal(rank('长按消息可以加表情',rows)[0],'message')
   assert.equal(rank('表格里勾几行一次批量处理',rows)[0],'bulk')
+})
+
+test('scoped drawer cards use the same evidence as search and retain page boundaries',async()=>{
+  const rows=[row('one','Liquid Glass Carousel'),row('two','Carousel'),row('other','Carousel Site',{1:'curation',8:'curated-site'})]
+  const index=createSpokenIndex({version:'unit',size:5,
+    subjects:{carousel:{url:'group',details:'components',related:'sites',count:3}},
+    preview:{carousel:rows},cardPreviews:{one:['slider','/shots/{id}.jpg','image',['gallery']]},
+  },async url=>({version:'unit',topic:'carousel',...{
+    group:{rows},components:{details:rows.slice(0,2).map(([id])=>[id,{tags:[],codeResource:{id}}])},
+    sites:{details:[['other',{tags:['website'],entryId:'entry'}]]},
+  }[url]}))
+  const requests=[]
+  const run=componentRequests(async(path,payload)=>{requests.push([path,payload]);return null},index)
+  const prepare='/api/discovery/prepare'
+  const signal=new AbortController().signal
+  const payload={scope:'all',query:'多张照片左右滑，带磨砂玻璃',limit:1}
+  const first=await run(prepare,payload,signal)
+  const preview=index.previewCards(planSearch(payload.query,'all'))
+  assert.equal(preview[0].id,first.units[0].id)
+  assert.equal(preview[0].previewUrl,'/shots/one.jpg')
+  assert.equal(first.units[0].codeResource.id,'one')
+  assert.equal(first.matchCount,3)
+  assert.equal(first.retrievalMode,'subject')
+  const tail=await run('/api/discovery/page?scope=all&token='+first.refineToken+'&offset=1&limit=5',null,signal)
+  assert.deepEqual(tail.units.map(u=>u.id),['two','other'])
+  assert.equal(tail.units[1].entryId,'entry')
+  const sites=await run(prepare,{...payload,scope:'curation'},signal)
+  assert.deepEqual(sites.units.map(u=>u.id),['other'])
+  assert.equal(requests.length,0)
+  await run(prepare,{...payload,allowedIds:['two']},signal)
+  await run(prepare,{...payload,filters:{region:'other'}},signal)
+  await run(prepare,{...payload,theme:'image'},signal)
+  assert.equal(requests.length,3)
+})
+
+test('natural formatting, controls and passive samples keep distinct meanings',()=>{
+  assert.equal(planSearch('表格底部跳到第 17 页').subject,'pagination')
+  assert.equal(planSearch('手机下方的分享菜单里有取消选项').subject,'drawer')
+  assert.equal(rank('想调颜色的透明度',[row('passive','Color Swatch Transparency'),row('input','Color Picker With Transparent Value')])[0],'input')
+  assert.equal(rank('看包裹物流到哪一步',[row('order','AI Order Status'),row('delivery','Delivery Tracker')])[0],'delivery')
 })
