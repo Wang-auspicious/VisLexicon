@@ -44,6 +44,13 @@ export function warmTitlePreview() {
   return warm
 }
 
+// The landing page leads directly to search. Decode its small title
+// table once, without delaying mounting or starting the full word index.
+if (loadQuick && typeof window !== 'undefined' && !navigator.connection?.saveData &&
+    (location.hash.startsWith('#/') ? location.hash.slice(1) : location.pathname) === '/') {
+  void warmTitlePreview()
+}
+
 // This preview only runs while an unconstrained query is pending. Use the
 // same bilingual phrases as discovery without loading the full search engine.
 export function previewTitles(rows, query, scope, limit) {
@@ -61,7 +68,13 @@ export function previewTitles(rows, query, scope, limit) {
       if (!match) continue
       score += names.includes(term) ? 6 : key.includes(term) ? 3 : 2
     }
-    if (score) scored.push({ row, score })
+    if (score) {
+      // A short title sharing the main noun is stronger than the same
+      // word buried in a long subtitle. Exact localized titles win first.
+      const phrase = names.some(name=>name.length>=3 && key.includes(name))
+      const brevity = Math.min(...names.filter(Boolean).map(name=>name.length))
+      scored.push({row,score:score+(phrase?5:0)+2/(1+brevity)})
+    }
   }
   return scored.sort((a,b) => b.score - a.score).slice(0,limit).map(item => item.row)
 }

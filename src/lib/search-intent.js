@@ -1,4 +1,4 @@
-import { interactions, inferInteraction, describedVariants } from './search-interactions.js'
+import { interactions, inferInteraction, describedVariants, comparesStates } from './search-interactions.js'
 
 // Retrieval units are actions or objects, never queries or fixed result IDs.
 // The middle pattern is a document witness. The last pattern covers ways
@@ -125,6 +125,8 @@ export function interpret(query, scope='all') {
     : /设计文档|设计规范|设计规则|组件规范|design md|\bskill\b|设计系统规范/.test(positive) ? 'design'
     : /\bpptx?\b|ppt|幻灯片|演示文稿|汇报页|答辩|简报|课件/.test(positive) ? 'ppt'
     : /图表|统计图|小提琴图?|可视化|数据图|柱状图|桑基|散点图|折线图|热力图|箱线图|图来比|\bchart\b/.test(positive) ? 'science'
+    : first==='compare' && comparesStates(positive) && !/图像处理|图片处理|photoshop/.test(positive)
+      ? (/叫什么|叫啥|术语|图鉴|什么名字/.test(positive) ? 'atlas' : 'components')
     : /抠图|抠出来|抠出|去背|换背景|换个背景|换景|头发丝|去水印|调色|修复照片|蒙版|图像处理|图片处理|\bphotoshop\b/.test(positive) ? 'graphics'
     : /叫什么|叫啥|叫什么名字|术语|图鉴|什么名字|怎么称呼/.test(positive) ? 'atlas'
     : /组件|控件|widget|\bcomponents?\b|直接接到|网页上|加到网页/.test(positive) ? 'components' : ''

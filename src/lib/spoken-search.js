@@ -5,7 +5,10 @@ import { language, asResult, orderMatches, planSearch } from './search-relevance
 const loadManifest=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
   ? import.meta.glob('../search-snapshot/subjects.json',{import:'default'})['../search-snapshot/subjects.json'] : null
 
-export function createSpokenIndex(index, read=records) {
+const actionPages = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
+  ? import.meta.glob('../search-snapshot/actions/*.json',{import:'default'}) : {}
+
+export function createSpokenIndex(index, read=records, actions=actionPages) {
   const recent=new Map()
   const locate = wordLocations(index, get)
   async function get(url, signal) {
@@ -67,6 +70,26 @@ export function createSpokenIndex(index, read=records) {
 
   async function search(plan,signal,filters=null,useFacets=true) {
     if(plan.names) return namedCards(plan,signal,filters||{})
+    const action = useFacets && plan.variants?.some(([key])=>key===plan.subject)
+      && actions['../search-snapshot/actions/'+plan.subject+'.json']
+    if (action) {
+      // Check both the release and the active user filters. A missing
+      // deployment or an empty intersection must use the full subject.
+      try {
+        const part=await action()
+        signal?.throwIfAborted()
+        if (part.version!==index.version || part.topic!==plan.subject) throw Error('Wrong action index')
+        const details=new Map(part.entries.map(([row,card])=>[row[0],card]))
+        const rows=part.entries.filter(([row,card])=>
+          (!plan.channel || row[1]===plan.channel) &&
+          (!filters?.type || filters.type===card.componentType) &&
+          (!filters?.source || filters.source===card.codeResource?.sourceId)).map(([row])=>row)
+        const matches=orderMatches(rows,plan)
+        if (matches.length) return filters
+          ? matches.map(row=>({...asResult(row),...details.get(row[0]),scope:row[1]}))
+          : matches.slice(0,42).map(asResult)
+      } catch { signal?.throwIfAborted() }
+    }
     const base=index.subjects[plan.subject]
     const detailed=Boolean(filters)
     const facets=base?.facets

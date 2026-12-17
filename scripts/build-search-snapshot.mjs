@@ -56,6 +56,12 @@ for (const item of rows) {
 for (const map of rankings) {
   for (const [term,hits] of Object.entries(map)) quick.terms[term] = hits.slice(0,2).map(remember)
 }
+// Include compact terms across all atlas branches, preserving every
+// existing row position referenced by the initial title suggestions.
+for (const item of rows) {
+  if (item.channel==='atlas' && item.id.startsWith('atlas-term--') &&
+      (item.nameZh||'').replace(/\s+[a-z0-9].*$/i,'').length<=5) remember(seen.get(item.id))
+}
 fs.writeFileSync(path.join(out,'quick.json'), JSON.stringify(quick))
 const titles = buckets.map((names,i) => save('titles',{names,ranked:rankings[i]}))
 const parts = {}

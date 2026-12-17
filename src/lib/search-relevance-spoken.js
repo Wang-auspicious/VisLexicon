@@ -112,7 +112,11 @@ export function scoreMatches(rows, plan) {
     if (selected.has(id) || (channel && channel!==group) || !permitted(rights,needs)) continue
     if (theme && (theme==='image' ? kind!=='image-prompt' : kind!=='design-document')) continue
     const title=cleanTitle(zh), english=cleanTitle(en), head=title+' '+english
-    const copy=normalizeText([desc,de,props].join(' '))
+    // A broad container classification can mention a different action.
+    // Preserve the actual title, state description and declared properties.
+    const description=group==='components' && !/carousel|轮播/.test(head)
+      ? desc?.replace('折叠与轮播容器','') : desc
+    const copy=normalizeText([description,de,props].join(' '))
     const material=normalizeText([tags,translations,source].join(' '))
     const full=head+' '+copy
     if (avoid.some(([,re])=>re.test(full)) || negative.some(s=>s.length>=2 && head.includes(s))) continue
@@ -156,6 +160,25 @@ export function scoreMatches(rows, plan) {
       if (family==='stickyTable' && !/(?:table|column|表头|列名|表格)/.test(full)) continue
       if (family==='switch' && /(?:carousel|indicator|series|chart|slideshow)/.test(head) && !/carousel|图表/.test(positive)) score-=35
       if (family==='switch' && /^(?:switch|toggle|toggle switch)$/.test(title)) score+=14
+      if (family==='compare' && /拖|拉|滑|划|分界|分割|分隔|divider|drag/.test(positive)) {
+        if (/compare slider|before.{0,10}after|image compar|对比滑块/.test(head)) score+=32
+        if (/slider|滑块|滑杆/.test(head)) score+=18
+        if (/hover/.test(head) && !/悬停|划过|hover/.test(positive)) score-=35
+        if (/split image/.test(head) && !/before|after|compare|slider|分界|对比/.test(full)) score-=32
+      }
+      if (family==='lightbox' && /相册|画廊|图片集|gallery|album/.test(positive) && /lightbox|light box/.test(head)) score+=24
+      if (family==='drawer' && /侧边|左侧|右侧|右边|左边/.test(positive)) {
+        if (/left|right|side|左右|侧边/.test(head) && !/permanent|fixed/.test(head)) score+=18
+        if (/bottom|sheet|底部/.test(head)) score-=24
+        if (/右侧|右边/.test(positive) && !/左侧|左边/.test(positive)) {
+          if (/right|右侧/.test(head)) score+=28
+          if (/left|左侧/.test(head)) score-=45
+        }
+        if (/左侧|左边/.test(positive) && !/右侧|右边/.test(positive)) {
+          if (/left|左侧/.test(head)) score+=28
+          if (/right|右侧/.test(head)) score-=45
+        }
+      }
       if (family==='compare' && /before.{0,15}after|image compar|compare (?:slider|image)/.test(head)) score+=18
       if (family==='drop' && /drop ?zone|file drop/.test(head)) score+=20
       if (family==='password' && /forgot|reset|strength|protect|recover|change password/.test(head)) score-=26

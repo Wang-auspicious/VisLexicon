@@ -276,3 +276,52 @@ test('distinguish keyboard actions from lighting effects and live messages from 
   assert.equal(rank('按 Ctrl K 呼出面板搜索',options)[0],'keys')
   assert.equal(rank('Spotlight Card',options)[0],'light')
 })
+
+test('two visual states plus a divider mean comparison, not the upload action',()=>{
+  for (const q of [
+    '换背景前跟换好后都放在一张图上，拉开看变化',
+    '能拖动中间那条线看照片导入之前和调色之后的差别吗',
+    '上传之前跟压缩之后两张照片，分开看清楚一点',
+    'Slide a divider across the photo to compare the original and edited versions',
+  ]) assert.equal(planSearch(q).family,'compare',q)
+  for(const q of [
+    '把文件拖到上传框里，完成后给个提示',
+    '照片先拖过来，上传前把文件名显示出来',
+    '每次上传之前都要提示一下允许什么文件类型',
+  ]) assert.notEqual(planSearch(q).family,'compare',q)
+  assert.equal(planSearch('两张图叠一起拉分界线来回看，叫什么名字').channel,'atlas')
+})
+
+test('an incidental label cannot override a real action or the user’s exclusion',()=>{
+  const drawers=[row('left','Drawer Left'),row('right','Drawer Right'),row('bottom','Bottom Sheet')]
+  assert.equal(rank('从右侧滑出来的抽屉',drawers)[0],'right')
+  assert.equal(rank('从左侧滑出来的抽屉',drawers)[0],'left')
+  const rows=[row('logos','Logos Marquee',{4:'Logos Marquee 折叠与轮播容器，支持悬停反馈'}),row('other','Vertical Marquee'),row('gallery','Logo Carousel')]
+  assert.equal(rank('客户的 logo 横向滚过去，不要轮播',rows)[0],'logos')
+  assert.ok(!rank('客户的 logo 横向滚过去，不要轮播',rows).includes('gallery'))
+  assert.equal(planSearch('相册里点按缩略图，点击以后看全屏大图').family,'lightbox')
+  assert.equal(planSearch('白板里的大图需要缩放和平移').family,'zoomMap')
+  assert.equal(rank('拖动一条分割线比较原图和修完的图片',[row('still','CTA Split Image'),row('real','Compare Slider')])[0],'real')
+})
+
+test('an explicit action uses only supported cards and recovers the full subject for other sources',async()=>{
+  const clear=row('clear','Clear Input Field'), other=row('other','Other Input')
+  const meta={componentType:'input',codeResource:{sourceId:'one'}}
+  const release={version:'current',subjects:{input:{count:2,url:'full',details:'details'}}}
+  const plan=planSearch('搜索框旁边放个清空按钮，方便一次清除','components')
+  const calls=[]
+  const read=async name=>{
+    calls.push(name)
+    return {version:'current',topic:'input',rows:[clear,other],details:[['clear',meta],['other',{codeResource:{sourceId:'two'}}]]}
+  }
+  const create=version=>createSpokenIndex(release,read,{
+    '../search-snapshot/actions/input.json':async()=>({version,topic:'input',entries:[[clear,meta]]}),
+  })
+  const ids=rows=>rows.map(r=>r.id)
+  assert.deepEqual(ids(await create('current').search(plan,null,{})),['clear'])
+  assert.deepEqual(calls,[])
+  assert.deepEqual(ids(await create('current').search(plan,null,{source:'two'})),['other'])
+  assert.deepEqual(calls,['full','details'])
+  assert.deepEqual(ids(await create('current').search(planSearch('输入框','components'),null,{})).sort(),['clear','other'])
+  assert.deepEqual(ids(await create('stale').search(plan,null,{})).sort(),['clear','other'])
+})

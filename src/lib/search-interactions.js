@@ -118,6 +118,16 @@ function dateInterval(text) {
     /选|点|涂|标|日历|订房|订酒店|民宿|预订|住宿|日期|挑|pick|highlight|select|book|calendar/.test(text)
 }
 
+// A process can name a state of an image ("before upload") without
+// asking for that process. Require both states and a comparison gesture.
+export function comparesStates(text) {
+  if (!/图|照|画面|截屏|photo|image|picture|screenshot/.test(text)) return false
+  const before = /(?:上传|导入|处理|编辑|压缩|调色|修改|改版|换背景|修图|优化|增强|滤镜|修复|更换|变更)(?:之|以)?前|原图|原版|原照|before|original/.test(text)
+  const after = /(?:换好|处理|编辑|压缩|调色|修改|改版|换背景|修图|优化|增强|滤镜|修复|更换|变更)(?:之|以)?后|之后|改完|处理完|修完|效果图|after|edited/.test(text)
+  const compare = /拖|拉开|滑动|划开|分开看|对比|比较|对照|差别|不同|变化|分界|分隔|分割|divider|compare|slider|difference/.test(text)
+  return before && after && compare
+}
+
 export function describedVariants(text) {
   return actionVariants.filter(([,,clauses])=>clauses.every(test=>test.test(text)))
 }
@@ -165,7 +175,10 @@ export function inferInteraction(text, families, variants = describedVariants(te
   const matches = []
   for (const rule of families) {
     const [key,title,spoken]=rule
-    const specific = variants.some(([topic])=>topic===key) || (key==='rangeDate' && dateInterval(text))
+    const opensPhoto = key==='lightbox' && /相册|照片|图片|缩略图|画廊|gallery|photo|image/.test(text)
+      && /点击|点开|点一下|轻触|click|tap/.test(text) && /大图|放大|全屏|zoom|full ?screen/.test(text)
+      && !/画布|白板|平移|无限|canvas|whiteboard/.test(text)
+    const specific = opensPhoto || (key==='compare' && comparesStates(text)) || variants.some(([topic])=>topic===key) || (key==='rangeDate' && dateInterval(text))
     const pair = (key==='resizer' && splitLayout(text)) || byTopic.get(key)?.some(parts=>parts.every(pattern=>pattern.test(text)))
     const named = title.test(text)
     if (!specific && !pair && !named && !spoken?.test(text)) continue
