@@ -46,7 +46,8 @@ async function searchEvidence(args){
   return {mode_used:'llm_candidates',scope,query,target_count:target,pool_size:rows.length,
     agent_selection_instruction:'Review each item against the complete request. Only return supported matches. The limit is a maximum.',
     candidates:rows.map(({unit:u})=>({id:u.id,scope:u.channel,nameZh:u.nameZh,nameEn:u.nameEn,
-      definitionZh:u.descriptionZh,definitionEn:u.descriptionEn,detailUrl:u.detailUrl,previewUrl:u.previewUrl,offers:u.offers}))}
+      definitionZh:u.descriptionZh,definitionEn:u.descriptionEn,detailUrl:u.detailUrl,previewUrl:u.previewUrl,offers:u.offers,
+      params:u.codeResource?.id===u.id && u.codeResource.controlsReady ? u.codeResource.controls||[] : []}))}
 }
 async function invoke(name,args={}){
   if(name==='taste_smart_search')return searchEvidence(args)

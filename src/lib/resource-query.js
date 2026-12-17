@@ -260,6 +260,7 @@ const categories = {
   design: /规范|设计文档|设计规范|技能|设计规则|\b(?:skills?(?:\.md)?|design\.md|design system)\b/iu,
   image: /生成一张|图生图|文生图|生图|咒语|出图提示|生成图片|图片生成|生成词|生成提示词|绘图提示词|\bimage prompts?\b/iu,
 }
+const techniques = new Set(alternatives.flat())
 const withGlobal = re => new RegExp(re.source,'giu')
 const rights = /免费|不花钱|不收费|零成本|可商用|商业使用|商用|开源|源代码|源码|能改代码|\bfree\b|no[- ]cost|open[- ]source|source[- ]?code|commercial(?:\s+use)?/giu
 const filler = /(?:把同一张|同一张|变成|保留原来|用一张|做一个|放在|画成|排成|给我看|改成|模板素材|做个|能看出|多少|麻烦|请帮忙|只想|怎么能|这样|帮忙|看起来|看上去|有没有|突出显示|不用手动|加上|加个|放到|想把|一张|让它|怎样|生成一个|我想|图片里面|调整为|帮我|给我|怎么[样能]?|如何|需要|想要|可不可以|有没有|有没|能不能|能否|想找|想做|想用|我要|找个|一个|一下|一份|哪种|什么|推荐|可以|适合|能够|做成|作为|哪里|请问|支持|案例|效果|教学|教程|提示词|资源|方法|最好是|风格|这种|那些|那个|保留|使用|展示|编排一下|直接|处理一下|让我|需要用到|图表|可编辑|\b(?:the|a|an|and|from|with|for|in|by|at|to|of|or|on|my|show|find|want|make|please|how|me|into|i|like|some|style|editable|example|prompts?|agent)\b)/giu
@@ -312,7 +313,7 @@ function terms(text, source) {
   return { words: [...words], expanded, direct, main, hints: hints ? [...new Set(hints.split(' '))] : [] }
 }
 
-const exclude = /(?:(?<!分|区|类|性|差|识|辨|特|个|告|级|组|鉴)别(?!的|人|家|样|处|名|称|致|扭|针|墅|离|于|忘)(?:再)?(?:给我|给|做|用|来)?|不要(?:再)?(?:给我|给|做|用|来)?|不想(?:要|做|用)?|不含|不带|排除|去掉(?:所有)?|不需要|不用|不看|不考虑|不包括|除了|\b(?:no|without|exclude|excluding|except|not(?!\s+just))\b)\s*([^,，;；。!？?\n]{1,32}?)(?=只(?:要|看|留)|但是|改成|换成|而是|[，,;；。!？?\n]|$)/giu
+const exclude = /(?:(?<!分|区|类|性|差|识|辨|特|个|告|级|组|鉴)别(?!的|人|家|样|处|名|称|致|扭|针|墅|离|于|忘)(?:再)?(?:给我|给|做|用|来)?|不要(?:再)?(?:给我|给|做|用|来)?|不想(?:要|做|用)?|不含|不带|不能(?:有|带|出现|包含|用)|禁止|排除|去掉(?:所有)?|不需要|不用|不看|不考虑|不包括|除了|\b(?:no|without|exclude|excluding|except|not(?!\s+just))\b)\s*([^,，;；。!？?\n]{1,32}?)(?=只(?:要|看|留)|但是|改成|换成|而是|[，,;；。!？?\n]|$)/giu
 const animated = /动画|转场|过渡动画|动效|动态预览|动态效果|动图|平滑|翻页|滚轮|\b(?:morph|animated|motion|animation|transition)\b/u
 const still = /静态|单页|静止|只要排版|不动的|\bstatic\b/u
 
@@ -324,6 +325,33 @@ export function repairDirection(input) {
   if (/去掉|去除|消除|擦除|抹掉|除掉|消掉|清除|修复|修补|恢复|修掉|除尘|消光|去噪|降噪|净化|去紫边|去绿边|矫正|校正|\b(?:remov(?:e|al)|correct|fix|repair|reduce|denoise|deglare)\b/u.test(input)) return -1
   if (/制作|模拟|生成|制造|加点|做出|故意|叠上|加上|添加|加一点|增强|\b(?:add|apply|increase|simulate|create)\b/u.test(input)) return 1
   return 0
+}
+
+// Quoted text and explicitly depicted objects are constraints. A matching
+// format (poster, prompt, etc.) cannot substitute for the object itself.
+function depictedSubjects(text) {
+  const subjects=[]
+  const push=(value,quoted=false)=>{
+    const group=quoted?[value]:alternatives.find(options=>options.includes(value))||[value]
+    if(!subjects.some(row=>row.includes(value)))subjects.push(group)
+  }
+  const object=/(?:(?:画面|图案|图片|照片|海报|封面|图|背景)(?:里|中|上)(?:要|得|需要|必须)?有|(?<!腰|领|丝|皮|宽|热|飘)带有?|包含|印有|印着|画着|画(?:了)?(?:一|两|几)?(?:只|匹|头|条|朵|棵|艘|辆|座|枚|把)|(?:主角|主体|主视觉)(?:是|为|用)|以(?=.{1,12}为(?:主角|主体|主视觉)))(?:\s*[一两几\d]?[只匹头条朵棵艘辆座把个枚]?)?\s*([a-z0-9 \p{Script=Han}]{1,18}?)(?=的|为(?:主体|主角|主视觉)|[，,。;；、]|$)/giu
+  for(const part of text.split(/[，,。;；！？!?]/u)){
+    if(/最好|偏向|优先|随意|不强求|如果|可选|更好|\bprefer\w*|optional/iu.test(part))continue
+    for(const match of part.matchAll(/(?:“([^”]{1,36})”|「([^」]{1,36})」|"([^"]{1,36})")/gu))push(match[1]||match[2]||match[3],true)
+    const instances=[...part.replace(/(?:生图|生成图片|绘图|图像)?(?:提示词|咒语)$/iu,'').matchAll(object)]
+    for(const hit of instances){
+      if(!hit[1].trim()||/(?:不要|没有|不含|别|去掉|移除|去除|不|无)\s*$/u.test(part.slice(0,hit.index)))continue
+      const literal=hit[1].trim().replace(/^(?:一个|一张|一组|几张|几只|一些|一幅|一只|有|一位|带)/u,'')
+      const pieces=segmenter?[...segmenter.segment(literal)].filter(s=>s.isWordLike).map(s=>s.segment):[literal]
+      const keys=pieces.filter(k=>k.length>=2||smallCue.test(k))
+        .filter(k=>!/^(?:参考|人物|使用|组成|好看|不同|风格|感觉|视觉|设计|画面|效果|构图|颜色|配色|照片|样式|带有|显示|突出|排版|方便|能够|左边|右边|里面|背景|生图|原图|有点|看起来|原来|海报|图像|细节|图片|保存|展示|出现|那种|外观|一个|多个|高级|原始|内容|最好|明显|正面|清晰|漂亮|逼真|丰富|场景|创意|动画|生成|所有)$/u.test(k))
+      if(keys.length&&keys.length<=4)push(keys[0])
+    }
+    const english=part.match(/\b(?:depicting|featuring|showing|including|with)\s+(?:an? |the )?([a-z0-9-]{3,32})(?=\s+(?:in|on|as|and|at|inside|by|over|under|near|next|behind|facing|against|from|to|of)\b|$)/iu)
+    if(english&&!/\b(?:not|without)\b/i.test(part))push(english[1])
+  }
+  return subjects
 }
 
 export function resourceIntent(raw, chartStyles = true) {
@@ -358,7 +386,7 @@ export function resourceIntent(raw, chartStyles = true) {
   if (style && !preferred.includes('science') && !preferred.length) preferred.push('science')
   if (preferred.length === 0 && /提示词|\bprompts?\b/u.test(text) && !rejected.has('image')) preferred.push('image')
   let topic = style ? text.replace(withGlobal(style.pattern), '') : text
-  for (const k of preferred) topic = topic.replace(withGlobal(categories[k]), ' ')
+  for (const k of preferred) topic = topic.replace(withGlobal(categories[k]), term => techniques.has(term) ? term : ' ')
   // A still backdrop can be an input to a moving type or mask effect.
   const scene = text.replace(/(?:背景|底图|图片|照片|图像|相片|画面|底层|原图|主体|文字)(?:保持|完全|一直)?(?:固定不动|静止|不动)|(?:静止|不动的)(?:背景|照片|底图|相片|文字)/gu, ' ')
   const motion = rejectMovie || animated.test(prohibited) || still.test(scene) ? false
@@ -376,7 +404,7 @@ export function resourceIntent(raw, chartStyles = true) {
   const negatives = except.filter(s => s.length > 1 && s.length <= 14 && !animated.test(s) && !still.test(s))
     .map(term => strictExclusions.find(a => a.includes(term)) || [term])
   return {
-    query, quote, literal: normalize(text), key: compact(text), topic: positive, style: style?.title || '',
+    query, quote, depicted:depictedSubjects(text), literal: normalize(text), key: compact(text), topic: positive, style: style?.title || '',
     requirements, restricted, motion, medium, repair: repairDirection(text),
     lettering: /(?:文字|字体|字样|字形|标题|大字|字幕|字母|排字|字(?:排|体|在|绕|转|做)|\b(?:type|text|letters|headline|title|lettering|typography)\b)/u.test(text),
     rejectPhoto, rejectMovie, rejected, negatives, preferred, explicit, ...terms(positive, topic),

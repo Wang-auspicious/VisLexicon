@@ -1,11 +1,16 @@
-import {words,terms,slot,termId} from './catalog-terms.js'
+import {actionGroups} from './catalog-operations.js'
+import {parameterRequest,matchParameters} from './catalog-parameters.js'
+import {slot,traits,identity,identityKey,spellingKey,canonical} from './catalog-terms.js'
+import {rankResources} from './resource-search.js'
+import {catalogFilter,permission,licence,needsAppearance} from './catalog-filter.js'
+import {routingWeights} from './catalog-intent.js'
+import {conceptGroups} from './catalog-concepts.js'
 
-// Common conversational words should not earn a result a hit on their own.
-const filler=/^(?:from|into|without|with|show|these|like|this|that|want|get|can|need|would|could|only|for|the|our|and|one|an|of|is|to|me|it|my|some|has|find|using|use|any|example|design|components?|website|references?|ui|gui|style|site|free|commercial|open|source|library|libraries|个|好看|很有|需要|需要的|风格|感觉|设计|组件|组件库|链接到|控件|内容|界面|元素|网页|页面|网站|站点|官网|效果|体验|用户|显示|功能|一个|有关|相关|有没有|一套|一些|一下|已经|帮助|怎么|什么|推荐|希望|那些|几个|想找|一个人|类似|使用|适合|如果|给你|自己|想要|看起来|能够|可以|支持|这样|那样|这种|那种|直接|比如|你能|我们|你的|我的|高级|东西|就是|做成|帮我|看看|部分|出来|里面|时候|最好|针对|对于|参考|免费|开源|源码|源代码|商用|\d+)$/i
-const clean=t=>String(t||'').replace(/(?:帮我|给我|我想|我需要|麻烦|请|可以|能不能|有没有|有哪些|找|再|推荐|搜|来|列|选|挑|给|要)(?:一下|出|个|点)?\s*(?:[一二两三四五六七八九十\d]{1,3}(?:个|条|款|项|套|家|种))?(?:针对|面向|适合|用来|关于)?(?:于|给)?/gu,' ')
-  .replace(/(?:设计的|设计用的|适用于|适合|这种|类似|那种|做的|想要|做一个|用于|关于|围绕|针对|只是|网站上|好看的|效果的|开源的|全开源|能商用|可商用|带有|看起来|几个|出来|一下|有点|支持的|最好是|感觉|比较|的|来点|之类|为主|为我|不想|别给我)/gu,' ')
-const licence=/\b(mit|apache[ -]?2(?:\.0)?|isc|bsd[- ][23](?:-clause)?|gpl[- ]?3(?:\.0)?)\b/i
-const canonicalLicense=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(apache2|gpl3)0$/,'$1').replace(/clause$/,'')
+function bitCount(bits){
+  let n=0
+  while(bits){bits&=bits-1;n++}
+  return n
+}
 function decode(encoded){
   if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(encoded)
   return Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
@@ -23,60 +28,6 @@ function unpack(text) {
   }
   return list
 }
-function permission(meta,plan){
-  const req=plan.needs||{}
-  const mask=(req.free?1:0)|(req.source?2:0)|(req.openSource?4:0)|(req.commercial?8:0)|(req.allowPaidSource?16:0)
-  const license=plan.positive.match(licence)?.[0]
-  const exclude=plan.excluded?.match(licence)?.[0]
-  if(!license&&!exclude&&!(mask&15))return null
-  return meta.rights.map(list=>list.some(([proof,name,subject])=>
-    Boolean(proof&(1<<mask))&&(!req.offerSubject||subject===req.offerSubject) &&
-    (!license||canonicalLicense(name)===canonicalLicense(license)) &&
-    (!exclude||Boolean(name)&&canonicalLicense(name)!==canonicalLicense(exclude))))
-}
-
-// Keep all candidates attached to their original concept. Matching several
-// translations of one word can never count as matching several requirements.
-function concepts(value,dictionary,expand) {
-  const {aliases,bloom}=dictionary
-  const keys=new Set()
-  const exact=clean(value)
-  const contains=key=>{
-    const id=termId(key)
-    return [0,11].every(shift=>{
-      const pos=(id>>>shift)%(bloom.length*8)
-      return bloom[pos>>>3]&(1<<(pos&7))
-    })
-  }
-  const insert=k=>{
-    if(!filler.test(k)&&!licence.test(k)&&(Object.hasOwn(aliases,k)||contains(k)))keys.add(k)
-  }
-  for(const token of words(exact)){
-    if(/^[a-z0-9]/.test(token)){if(token.length>1)insert(token);continue}
-    for(let i=0;i<token.length-1;i++){
-      let length=2
-      for(let j=Math.min(9,token.length-i);j>2;j--){
-        if(Object.hasOwn(aliases,token.slice(i,i+j))){length=j;break}
-      }
-      insert(token.slice(i,i+length))
-      if(length>2)insert(token.slice(i,i+2))
-    }
-  }
-  const result=[]
-  for(const key of keys){
-    const options=[]
-    if(contains(key))options.push([key,1])
-    if(Object.hasOwn(aliases,key))for(const [other,weight]of aliases[key]){
-      if((weight>=55||expand) && !keys.has(other))options.push([other,weight/100])
-    }
-    if(options.length)result.push({key,options:options.slice(0,expand?5:3)})
-  }
-  return result
-}
-function rangeFor(index,channel){
-  return index.ranges[channel] || [0,index.size]
-}
-
 export function createCatalog(index,read) {
   const cache=new Map()
   async function page(link,signal) {
@@ -84,7 +35,9 @@ export function createCatalog(index,read) {
     // Share in-flight downloads even when the user continues typing. Discard
     // an obsolete result at its consumer; never retain rejected requests.
     if(!cache.has(link)){
-      if(cache.size>=100)cache.delete(cache.keys().next().value)
+      if(cache.size>=100){
+        for(const key of cache.keys())if(key!==index.lexicon&&key!==index.features){cache.delete(key);break}
+      }
       const job=read(link).then(entry=>{
         if(entry.version!==index.version)throw Error('Search release changed')
         return entry
@@ -95,184 +48,425 @@ export function createCatalog(index,read) {
     signal?.throwIfAborted()
     return value
   }
-  const core=async signal=>{
-    const [dict,{meta}]=await Promise.all([page(index.lexicon,signal),page(index.features,signal)])
+  function column(encoded){
+    const values=new Uint32Array(index.size)
+    let cursor=0,shift=0,next=0
+    for(const byte of decode(encoded)){
+      next|=(byte&127)<<shift
+      if(byte&128){shift+=7;continue}
+      values[cursor++]=next
+      shift=next=0
+    }
+    if(cursor!==index.size||shift)throw Error('Incomplete search column')
+    return values
+  }
+  const getMeta=async(signal,visual=true,sites=true,channel='')=>{
+    if((channel==='curation'||channel==='atlas')&&index.facts?.[channel]){
+      const [section,labels]=await Promise.all([
+        page(index.facts[channel],signal),
+        sites&&channel==='curation'?page(index.facts.sites,signal):null,
+      ])
+      if(!section.meta){
+        const [start,stop]=index.ranges[channel]
+        if(section.segment!==channel||section.start!==start||section.stop!==stop)throw Error('Invalid search section')
+        const meta={rights:section.rights}
+        for(const [key,data]of Object.entries(section.columns)){
+          if(data.length!==stop-start)throw Error('Incomplete search section')
+          if(key==='source'||key==='type'||key==='kind')continue
+          meta[key]=new Uint32Array(index.size)
+          meta[key].set(data,start)
+        }
+        const {source,type,kind}=section.columns
+        const expand=list=>new Array(start).concat(list)
+        meta.source=expand(source.map(n=>section.publishers[n][0]))
+        meta.vendor=expand(source.map(n=>section.publishers[n][1]))
+        meta.type=expand(type.map(n=>section.types[n]))
+        meta.kind=expand(kind.map(n=>section.kinds[n]))
+        section.meta=meta
+      }
+      return labels?{...section.meta,sites:labels.sites}:section.meta
+    }
+    const [data,measurements,labels]=await Promise.all([
+      page(index.features,signal),
+      visual&&index.facts?.appearance?page(index.facts.appearance,signal):null,
+      sites&&index.facts?.sites?page(index.facts.sites,signal):null,
+    ])
+    const {meta}=data
+    if(data.packed){
+      for(const key of ['flags','source','type','kind','access','title','width','rank','twin']){
+        meta[key]=column(meta[key])
+      }
+      data.packed=false
+    }
     if(meta.type.length!==index.size)throw Error('Incomplete attributes')
+    if(meta.publishers){
+      const table=meta.publishers
+      meta.vendor=Array.from(meta.source,i=>table[i][1])
+      meta.source=Array.from(meta.source,i=>table[i][0])
+      meta.kind=Array.from(meta.kind,i=>meta.kinds[i])
+      meta.type=Array.from(meta.type,i=>meta.types[i])
+      delete meta.publishers
+    }
+    if(measurements&&typeof measurements.flags==='string')measurements.flags=column(measurements.flags)
+    return !measurements&&!labels?meta:{...meta,flags:measurements?.flags||meta.flags,sites:labels?.sites||meta.sites}
+  }
+  const vocabulary=async(signal,english=true,route=true)=>{
+    const [dict,terms,model]=await Promise.all([
+      page(index.lexicon,signal),
+      english&&index.facts?.english?page(index.facts.english,signal):null,
+      route&&index.facts?.routing?page(index.facts.routing,signal):null,
+    ])
     if(typeof dict.bloom==='string')dict.bloom=decode(dict.bloom)
+    if(terms&&!dict.loadedLatin){
+      for(const [key,list]of Object.entries(terms.aliases))dict.aliases[key]=list
+      dict.loadedLatin=true
+    }
+    if(model)dict.routing=model.routing
+    return dict
+  }
+  const core=async signal=>{
+    const [dict,meta]=await Promise.all([vocabulary(signal),getMeta(signal)])
     return {dict,meta}
   }
-  async function rank(plan,filters={},signal){
-    const {dict,meta}=await core(signal)
-    const [lo,hi]=rangeFor(index,plan.channel)
-    const expand=Boolean(plan.expand)
-    const filter=permission(meta,plan)
-    const positive=concepts(plan.positive,dict,expand).slice(0,24)
-    const negative=concepts(plan.excluded,dict,false).slice(0,8)
-    const byTerm=new Map()
-    for(const group of positive.concat(negative))for(const [term]of group.options){
-      const bucket=slot(term,index.buckets.length)
-      if(!byTerm.has(term))byTerm.set(term,page(index.buckets[bucket],signal).then(part=>{
-        if(part.bucket!==bucket)throw Error('Invalid term bucket')
-        return Object.hasOwn(part.postings,term)?unpack(part.postings[term]):[]
-      }))
+  const prime=(signal,channel)=>Promise.all([vocabulary(signal,false,false),getMeta(signal,false,false,channel)])
+  // Names and their source, if given, must refer to the same entry.
+  async function named(plan,filters,signal){
+    if(!index.revision||!plan.raw||plan.constraints||plan.excluded||
+      Object.values(plan.needs||{}).some(Boolean)||licence.test(plan.raw))return
+    let label=plan.raw.trim()
+    if(label.length>140||/[？?，,]/.test(label))return
+    label=label.replace(/^(?:(?:请|麻烦|帮我|能不能|给我|我想要?|想要|需要|我要|我想|用|来自|查一下|搜一下|推荐|找|搜索|搜|看一下|看看|一个|一款|这个|给个)\s*)+/u,'').trim()
+    const suffix=label.match(/\s*(?:这(?:一)?[个款套组]|的)?(图标|组件|控件|网站|术语|图鉴|案例|文档)$/u)
+    let channel=plan.scope
+    if(suffix&&label.length>suffix[0].length){
+      label=label.slice(0,-suffix[0].length).trim()
+      if(channel==='all')channel=({图标:'components',组件:'components',控件:'components',网站:'curation',图鉴:'atlas',术语:'atlas'})[suffix[1]]||channel
     }
-    const lists=new Map(await Promise.all([...byTerm].map(async([term,job])=>[term,await job])))
-    signal?.throwIfAborted()
-    const eliminated=new Set()
-    for(const group of negative){
-      for(const [term,w]of group.options){
-        if(w<.75)continue
-        for(const packed of lists.get(term))if((packed&7)>=3)eliminated.add(packed>>>3)
+    let source
+    const vendor=label.match(/^([a-zA-Z0-9/ @._-]{2,46}?)\s*(?:的|出品的|里的|中的|\s*[/｜|]\s+)\s*([a-zA-Z0-9/ ._()·-]+)$/u)
+    if(vendor&&(!channel||channel==='all'||channel==='components')){
+      const dict=await page(index.lexicon,signal)
+      const same=identity(vendor[1])
+      const roots=(dict.vendors||[]).filter(([k])=>identity(k)===same)
+      if(!roots.length)return
+      source=new Set(roots.flatMap(row=>row.slice(1)))
+      channel='components'
+      label=vendor[2].trim()
+    }
+    label=label.replace(/^["“「]|["”」]$/gu,'')
+    if(!label||/[\p{Script=Han}]/u.test(label)&&!plan.resource?.quote&&
+       (plan.raw.length>22||plan.raw!==label&&/有|带|需要|像|一个|帮|组件|站点|可以|想|希望|能|最好|怎样|怎么|功能|的/.test(label)))return
+    const exact=identityKey(label)
+    if(!exact)return
+    const bucket=slot(exact,index.buckets.length)
+    const part=await page(index.buckets[bucket],signal)
+    if(part.bucket!==bucket)throw Error('Invalid title bucket')
+    if(!Object.hasOwn(part.postings,exact))return
+    const key=exact+'.'+spellingKey(label)
+    const [a,b]=index.ranges[channel]||[0,index.size]
+    let hits=unpack(part.postings[key]||part.postings[exact]).map(p=>p>>>3).filter(i=>i>=a&&i<b)
+    if(hits.length&&(source||Object.values(filters).some(Boolean)||plan.theme||suffix?.[1]==='图标')){
+      const meta=await getMeta(signal,false,Boolean(filters.allowedIds),channel)
+      const gate=catalogFilter(index,meta,{channel,theme:plan.theme,positive:suffix?.[1]==='图标'?'图标':label},filters)
+      hits=hits.filter(i=>gate.allow(i)&&(!source||source.has(meta.source[i])))
+      if(source){
+        const name=slot(identity(vendor[1]),1021)
+        hits.sort((a,b)=>Number(meta.vendor[b]===name)-Number(meta.vendor[a]===name))
       }
+      if(suffix?.[1]==='图标')hits.sort((a,b)=>Number(meta.type[b]==='vector-symbol')-Number(meta.type[a]==='vector-symbol'))
     }
-    const icon=/\b(?:icons?|pictogram|glyph|emoji)\b|图标|图符|符号|小图案|字形|矢量标志/i.test(plan.positive)
-    const eligible=i=>i>=lo&&i<hi&&!eliminated.has(i) &&
-      (!filter||filter[meta.access[i]]) &&
-      (!filters.type||filters.type===meta.type[i])&&(!filters.source||filters.source===meta.source[i]) &&
-      (!filters.kind||filters.kind===meta.kind[i]) &&
-      (!plan.theme || (plan.theme==='image'?meta.kind[i]==='image-prompt':meta.kind[i]==='design-document')) &&
-      (icon||filters.type||meta.type[i]!=='vector-symbol')
-    const accum=new Map()
+    if(hits.length)return hits
+  }
+  async function rank(plan,filters={},signal){
+    if(index.facts&&['components','atlas'].includes(plan.channel)&&plan.raw?.length>8){
+      void Promise.all([vocabulary(signal,/[a-z0-9]/i.test(plan.text||plan.positive),false),
+        getMeta(signal,needsAppearance(plan),Boolean(filters.allowedIds),plan.channel)]).catch(()=>{})
+    }
+    const exact=await named(plan,filters,signal)
+    if(!exact)return related(plan,filters,signal)
+    if(!plan.expand)return exact
+    const others=await related(plan,filters,signal)
+    return [...new Set([...exact,...others])]
+  }
+  const shelfCards=new Map()
+  async function resources(plan,categories,signal){
+    const list=[...new Set(categories)].filter(key=>index.profiles?.[key])
+    if(!list.length)return null
+    const pages=await Promise.all(list.map(k=>page(index.profiles[k],signal)))
+    const units=pages.length===1?pages[0].entries:pages.flatMap(s=>s.entries)
+    if(pages.some((p,i)=>p.type!==list[i]||!p.entries?.length))throw Error('Incomplete resource profiles')
+    for(const {i,card}of units)if(card){
+      const [a,b]=index.ranges[card.channel]||[]
+      if(!card.id||!(i>=a&&i<b))throw Error('Invalid resource position')
+      shelfCards.set(i,card)
+    }
+    const gate=plan.resource.restricted||licence.test((plan.constraints||plan).text||'')
+    const mask=gate?permission(await getMeta(signal,false,false),plan.constraints||plan):null
+    // Permission is already verified from the release's single-offer
+    // mask, so the profile never needs its own duplicate copy of each offer.
+    const wanted=mask?units.filter(item=>mask[item.access]):units
+    const intent={...plan.resource,restricted:false,expand:plan.expand}
+    if(intent.depicted?.length&&list.includes('image')&&index.lexicon){
+      const {aliases}=await vocabulary(signal,/[a-z0-9]/i.test(plan.text),false)
+      intent.depicted=intent.depicted.map(group=>{
+        const options=Object.hasOwn(aliases,group[0])?aliases[group[0]]:[]
+        return [...new Set([...group,...options.filter(([,n])=>n>=80).map(([term])=>term)])]
+      })
+    }
+    return rankResources(wanted,plan.text,wanted.length,intent).map(hit=>hit.unit.i)
+  }
+  const resourceTypes=ch=>ch==='skills'?['design','image']:index.profiles?.[ch]?[ch]:[]
+  async function related(plan,filters={},signal){
+    if(!index.profiles||!plan.resource||Object.values(filters).some(Boolean))return lexical(plan,filters,signal)
+    const types=plan.theme?[plan.theme]:resourceTypes(plan.channel)
+    if(types.length){
+      return (await resources(plan,types,signal))||[]
+    }
+    if(plan.channel||plan.resource.transactions)return lexical(plan,filters,signal)
+    const hint=plan.resource.preferred
+    if(hint.length===1&&index.profiles[hint[0]]&&(!plan.family||!plan.interactive)){
+      const selected=await resources(plan,hint,signal)
+      if(selected?.length)return selected
+    }
+    const order=await lexical(plan,filters,signal)
+    if(!order.length)return order
+    const media=Object.keys(index.ranges).find(key=>{
+      const [a,b]=index.ranges[key]
+      return a<=order[0]&&order[0]<b
+    })
+    if(!resourceTypes(media).length)return order
+    const refined=await resources(plan,resourceTypes(media),signal)
+    return refined?.length?[...new Set([...refined,...order])]:order
+  }
+  async function lexical(plan,filters={},signal){
+    // The vocabulary is enough to start the term requests. Only eligibility
+    // and scoring wait for metadata, in parallel with those requests.
+    const lists=new Map()
+    const jobs=new Map()
+    const termsReady=vocabulary(signal,/[a-z0-9]/i.test(plan.text||plan.positive),!plan.channel).then(async dict=>{
+      const {include,exclude}=conceptGroups(plan,dict)
+      if(index.revision>=3){
+        include.push(...actionGroups(plan.constraints||plan))
+        exclude.push(...actionGroups(plan.constraints||plan,true))
+      }
+      for(const group of include.concat(exclude))for(const [key]of group.options){
+        if(jobs.has(key))continue
+        const bucket=slot(key,index.buckets.length)
+        jobs.set(key,page(index.buckets[bucket],signal).then(part=>{
+          if(part.bucket!==bucket)throw Error('Invalid term bucket')
+          lists.set(key,Object.hasOwn(part.postings,key)?unpack(part.postings[key]):[])
+        }))
+      }
+      await Promise.all(jobs.values())
+      return {dict,include,exclude}
+    })
+    const request=plan.constraints?.controls||plan.controls||parameterRequest(plan.constraints||plan)
+    const parameters=request?.items.length&&index.properties?page(index.properties,signal):null
+    const [meta,{dict,include,exclude},table]=await Promise.all([getMeta(signal,needsAppearance(plan),Boolean(filters.allowedIds),plan.channel),termsReady,parameters])
+    const control=matchParameters(request,table)
+    signal?.throwIfAborted()
+    const check=catalogFilter(index,meta,plan,filters)
+    const phrase=' '+canonical(plan.positive)+' '
+    const vendors=(dict.vendors||[]).filter(([name])=>phrase.includes(' '+name+' '))
+    vendors.sort((a,b)=>b[0].length-a[0].length)
+    const target=vendors[0]
+    const wantedSource=target?new Set(target.slice(1)):null
+    const enforceVendor=Boolean(wantedSource&&plan.channel==='components'&&
+      /来自|出自|只要|仅限|指定|只用|我想用|自带的|\b(?:from|using|only|built with)\b/.test(plan.positive))
+    const route=plan.channel?{}:routingWeights(plan.positive,dict.routing)
+    const allowed=new Uint8Array(index.size)
+    const common=new Set(include.flatMap(g=>g.options.map(([t])=>t)))
+    for(const group of exclude)for(const [key,strength]of group.options){
+      if(strength<.78||common.has(key)&&exclude.length>1)continue
+      for(const packed of lists.get(key))if((packed&7)>=4)allowed[packed>>>3]=2
+    }
+    const required=include.filter(g=>g.required)
+    const facts=required.map(g=>{
+      const proof=new Map()
+      for(const [key] of g.options)for(const n of lists.get(key)){
+        const id=n>>>3
+        proof.set(id,Math.max(proof.get(id)||0,n&7))
+      }
+      return proof
+    })
+    const [lo,hi]=index.ranges[plan.channel]||[0,index.size]
+    for(let i=lo;i<hi;i++)if(!allowed[i]&&check.allow(i)&&
+        (!enforceVendor||wantedSource.has(meta.source[i]))&&
+        (!control?.required||control.meets(i))&&facts.every(ids=>ids.has(i)))allowed[i]=1
+    const accum=new Float32Array(index.size)
+    const best=new Float32Array(index.size)
+    const precision=new Uint8Array(index.size)
+    const field=new Uint8Array(index.size)
+    const hits=new Uint8Array(index.size)
+    const strong=new Uint8Array(index.size)
+    const heads=new Uint8Array(index.size)
+    const focus=new Uint8Array(index.size)
+    let main=0
+    const topical=new Uint8Array(index.size)
+    const witnesses=new Uint8Array(index.size)
+    const primary=new Uint8Array(index.size)
+    const candidates=[]
+    const touched=[]
     let active=0
-    for(const group of positive){
-      const best=new Map()
-      for(const [term,w]of group.options) {
-        const list=lists.get(term)
-        const idf=Math.max(1.6,Math.min(6,Math.log(1+index.size/(list.length+3))))
+    const strengths=[0,.09,.2,.38,.57,.78,.95,1.17]
+    for(const group of include){
+      const inferred=group.kind==='family'||group.kind==='action'
+      touched.length=0
+      for(const [key,weight]of group.options){
+        const list=lists.get(key)
+        if(!list?.length)continue
+        const incidence=Math.max(2,Math.min(6.3,Math.log(1+index.size/(list.length+8))))
+        const value=incidence*weight*group.weight
         for(const packed of list){
           const i=packed>>>3
-          if(!eligible(i))continue
-          const field=packed&7
-          const score=idf*w*([0,.1,.31,.47,.65,.78,.9,1][field])
-          if(score>(best.get(i)?.score||0))best.set(i,{score,head:field===7,precise:w>=.75,evidence:field>=4})
+          if(allowed[i]!==1)continue
+          const f=packed&7
+          const points=value*strengths[f]
+          if(points<=best[i])continue
+          if(!best[i])touched.push(i)
+          best[i]=points;field[i]=f;precision[i]=weight>=.79
         }
       }
-      if(!best.size)continue
+      if(!touched.length)continue
       active++
-      for(const [i,hit]of best){
-        const item=accum.get(i)||{i,score:0,hits:0,heads:0,strong:0,exact:0}
-        item.score+=hit.score*(/^[a-z]/.test(group.key)?1.25:1)
-        item.hits++
-        if(hit.head)item.heads++
-        if(hit.evidence)item.strong++
-        if(hit.precise)item.exact++
-        accum.set(i,item)
+      for(const i of touched){
+        if(!hits[i])candidates.push(i)
+        hits[i]++
+        accum[i]+=best[i]
+        if(group.kind==='target'){
+          focus[i]=field[i]
+          main=Math.max(main,field[i])
+        }
+        if(field[i]===7&&!inferred)heads[i]++
+        if(field[i]>=4&&precision[i])strong[i]++
+        if(field[i]>=5&&inferred)topical[i]++
+        if(inferred&&group.weight>1&&group.key===dict.topics?.[plan.family] || group.kind==='action')primary[i]=field[i]
+        if(field[i]>=5&&!inferred&&group.kind!=='capability')witnesses[i]++
+        best[i]=0
       }
     }
+    // A matching knob alone cannot stand in for the requested control.
+    const focused=include.some(g=>g.kind==='target'||g.kind==='family'||g.kind==='action'||g.kind==='phrase'||
+      g.kind==='word'&&g.weight>=.65&&!/^(?:react|vue|preact|svelte|js|angular|solid|html|可调|只要|必须|只看|需要|开源|有源|设置|手动|需要|在线|允许|要求|调节|实时|颜色|尺寸|标题|方向|控件|标签|可以|需要|速度|高度|宽度|组件|能调|icon|icons|图标|动效|动画|调参)$/.test(g.key))
+    if(!focused&&control?.required){
+      active=0;candidates.length=0;hits.fill(0);strong.fill(0)
+    }
+    if(!active&&!focused&&(control?.required||!include.length&&check.any)){
+      for(let i=lo;i<hi;i++)if(allowed[i]===1)candidates.push(i)
+    }
+    if(!candidates.length)return []
+    const expand=Boolean(plan.expand)
+    const typeWeights=new Float32Array(index.size)
+    const onComponent=plan.channel==='components'||plan.preference==='components'
+    for(const [key,[left,right]]of Object.entries(index.ranges)){
+      let multiplier=1
+      if(!plan.channel){
+        const preferred=key===plan.preference
+        multiplier=(preferred?1.24:1)*(1+.25*(route[key]||0))
+        if(key==='components'&&plan.family)multiplier*=plan.interactive?1.4:1.12
+        if(key==='atlas'&&onComponent)multiplier*=.8
+      }
+      typeWeights.fill(multiplier,left,right)
+    }
     const ranked=[]
-    let top=0
-    for(const item of accum.values()){
-      const {i,hits,heads,strong,exact}=item
-      if(!strong && hits<2 && !expand && accum.size>24)continue
-      if(active>=2&&!expand&&!heads&&hits<2)continue
-      if(!expand&&!exact&&hits<2&&accum.size>30)continue
-      const nameShare=Math.min(1,heads/Math.max(1,meta.width[i]))
-      const coverage=hits/active
-      item.score*= (.45+coverage*.55)*(1+nameShare*.21+Math.min(2,heads)*.13)
-      item.score+=Math.min(1.2,meta.rank[i]/10)
-      if(icon&&meta.type[i]==='vector-symbol')item.score*=1.28
-      top=Math.max(top,item.score)
-      ranked.push(item)
+    let high=0
+    for(const i of candidates){
+      const count=hits[i]
+      if(main>=5&&focus[i]<(main>=6?5:4))continue
+      if(facts.length&&facts.some(f=>f.get(i)<6)&&(focus[i]<7&&!primary[i]||!heads[i]))continue
+      if(main>=6&&facts.length&&focus[i]<7&&!facts.some(f=>f.get(i)>=6))continue
+      if(active&&focused&&(control?.required||facts.length)&&!topical[i]&&!heads[i]&&witnesses[i]<2)continue
+      if(active&&!strong[i]&&count<2&&candidates.length>20&&!expand)continue
+      if(active>1&&count===1&&!strong[i]&&!expand)continue
+      const flags=meta.flags?.[i]||0
+      const coverage=active?count/active:1
+      const titleShare=Math.min(1,heads[i]/Math.max(1,meta.width[i]))
+      const titleBoost=1+.2*titleShare+Math.min(heads[i],4)*.065
+      const present=check.prefs&flags
+      if(!active&&check.prefs&&!present)continue
+      let score=active?accum[i]*(.65+.35*Math.sqrt(coverage)):1
+      score*=titleBoost*typeWeights[i]
+      score*=1+.04*Math.min(3,strong[i])+.05*Math.min(3,witnesses[i])
+      if(focus[i]>=6)score*=focus[i]===7?1.4:1.16
+      if(wantedSource?.has(meta.source[i]))score=score*1.65+3
+      if(topical[i])score*=1.09
+      if(primary[i]&&onComponent)score*=primary[i]===7?1.28:1.06
+      if(present)score*=1+Math.min(.53,.27*bitCount(present))
+      if(check.platform&(1<<(flags&15)))score*=1.18
+      if(check.tunable&&flags&traits.adjustable)score*=1.22
+      if(control?.prefers(i))score*=1.55
+      if(check.icons&&flags&traits.icon)score*=check.iconOnly?1.32:.54
+      if(flags&traits.icon&&!check.icons)score*=.5
+      if(active&&count===1&&!topical[i]&&strong[i]===0)score*=.53
+      if(active>2&&count===1&&!topical[i])score*=.68
+      if(!plan.channel&&meta.kind[i]==='image-prompt')score*=1+.25*(route.image||0)
+      if(!plan.channel&&meta.kind[i]==='design-document')score*=1+.25*(route.design||0)
+      score+=Math.min(.95,meta.rank[i]/11)
+      if(score>high)high=score
+      ranked.push({i,score})
     }
     ranked.sort((a,b)=>b.score-a.score || a.i-b.i)
-    // Require corroboration when several independently matching concepts
-    // do co-occur. A common word standing alone cannot crowd out the pair.
-    const bestCoverage=ranked.slice(0,10).reduce((n,item)=>Math.max(n,item.strong),0)
-    const required=expand?1:Math.min(4,Math.ceil(bestCoverage*.56))
-    const min=top*(expand ? .25 : active>=3 ? .54 : active===2 ? .5 : .43)
-    const distinct=[],tail=[],names=new Set(),sources=new Map()
-    for(const {i,score,hits}of ranked){
+    const min=active?high*(expand?.3:active>3?.55:active>1?.48:.44):0
+    const depth=ranked.slice(0,6).reduce((n,x)=>Math.max(n,strong[x.i]),0)
+    const need=expand?1:Math.min(4,Math.ceil(depth*.45))
+    const first=[],tail=[],names=new Set(),previews=new Set(),sources=new Map()
+    for(const {i,score}of ranked){
       if(score<min)break
-      if(hits<required)continue
+      if(hits[i]<need)continue
       const name=i-meta.title[i],vendor=meta.vendor[i],count=sources.get(vendor)||0
-      if(names.has(name)||count>=3&&distinct.length<12){tail.push(i);continue}
-      names.add(name)
-      sources.set(vendor,count+1)
-      distinct.push(i)
+      const twin=i-(meta.twin?.[i]||0)
+      if(first.length<18&&(names.has(name)||previews.has(twin)||count>=3)){
+        tail.push(i)
+        continue
+      }
+      if(first.length<18){
+        names.add(name);previews.add(twin)
+        sources.set(vendor,count+1)
+      }
+      first.push(i)
     }
-    return distinct.concat(tail)
+    return first.concat(tail)
   }
   async function cards(ids,signal){
-    const buckets=[...new Set(ids.map(i=>Math.floor(i/index.block)))]
+    signal?.throwIfAborted()
+    const buckets=[...new Set(ids.filter(i=>!shelfCards.has(i)).map(i=>Math.floor(i/index.block)))]
     const chunks=new Map(await Promise.all(buckets.map(async b=>{
       const part=await page(index.cards[b],signal)
       if(part.offset!==b*index.block)throw Error('Invalid card range')
       return [b,part.items]
     })))
     return ids.map(i=>{
-      const card=chunks.get(Math.floor(i/index.block))[i%index.block]
+      const card=shelfCards.get(i)||chunks.get(Math.floor(i/index.block))[i%index.block]
       if(!card?.id)throw Error('Missing released card')
       return card
     })
   }
-  // Compare continuous phrases after hydration. A run of adjacent tokens
-  // is stronger evidence than the same fragments scattered through a card.
-  async function promote(order,plan,signal) {
-    if(order.length<2||plan.positive.length<4)return order
-    const head=order.slice(0,12)
-    const sample=await cards(head,signal)
-    const key=words(plan.positive).join(' ')
-    const segments=key.split(' ').filter(t=>t.length>=3)
-    const grams=new Set()
-    for(const part of segments){
-      for(let width=3;width<=Math.min(7,part.length);width++){
-        for(let i=0;i<=part.length-width;i++)grams.add(part.slice(i,i+width))
-      }
-    }
-    const votes=sample.map((unit,i)=>{
-      const labels=[unit.nameZh,unit.nameEn].filter(Boolean).map(t=>words(t).join(' '))
-      const exact=labels.some(s=>s.length>2&&key.includes(s))
-      let longest=0
-      for(const token of grams)if(token.length>longest && labels.some(s=>s.includes(token)))longest=token.length
-      const latin=words(key).filter(t=>/^[a-z]{3,}$/.test(t)&&!filler.test(t))
-      const matched=latin.filter(t=>labels.some(s=>s.split(' ').includes(t))).length
-      const extra=exact?1.1:0
-      return {id:head[i],score:extra+Math.max(0,longest-3)*.25+matched*.35+2.5/(1+i*.3)}
+  async function sites(indices,signal){
+    const meta=index.facts?.sites?await page(index.facts.sites,signal):await getMeta(signal)
+    const first=index.ranges.curation[0]
+    return indices.map(i=>{
+      const id=meta.sites[i-first]
+      if(!id)throw Error('Unknown site in filtered results')
+      return {id,channel:'curation',scope:'curation',kind:'curated-site'}
     })
-    votes.sort((a,b)=>b.score-a.score)
-    return votes.map(r=>r.id).concat(order.slice(head.length))
   }
-  // Refine a known interaction or medium using evidence inside that set.
-  // Score each facet once; boilerplate common to most cards is not useful.
-  async function refine(rows,plan,signal) {
-    if(rows.length<2 || plan.positive.length<4 || plan.variants?.length || plan.names)return rows
-    const info=await page(index.lexicon,signal)
-    if(typeof info.bloom==='string')info.bloom=decode(info.bloom)
-    const groups=concepts(plan.positive,info,false).slice(0,16)
-    if(groups.length<2)return rows
-    const targetKeys=new Set(groups.flatMap(g=>g.options.map(x=>x[0])))
-    const hits=groups.map(()=>[])
-    const bonus=new Float32Array(rows.length)
-    const support=new Uint8Array(rows.length)
-    for(const [i,u] of rows.entries()){
-      const evidence=new Map()
-      for(const [field,value]of [[1,u.nameZh],[1,u.nameEn],[.78,u.source?.name],[.66,u.tags?.join(' ')],[.48,u.descriptionZh?.slice(0,220)],[.5,u.descriptionEn?.slice(0,170)]]){
-        for(const term of terms(value))if(targetKeys.has(term)&&!evidence.has(term))evidence.set(term,field)
-      }
-      if(!evidence.size)continue
-      for(const [j,g] of groups.entries()){
-        let vote=0
-        for(const [key,w]of g.options)vote=Math.max(vote,(evidence.get(key)||0)*w)
-        if(vote)hits[j].push([i,vote])
+  async function librarySignals(request,signal){
+    const style=request.styles
+    const color=style&&[...style.yes,...style.no,...style.prefer].some(s=>s==='light-canvas'||s==='dark-canvas')
+    const [vocab,meta]=await Promise.all([
+      request.subjects?.length&&index.lexicon?vocabulary(signal,/[a-z0-9]/i.test(request.text),false):null,
+      color&&index.revision>=3?getMeta(signal,true,true,'curation'):null,
+    ])
+    const tones=new Map()
+    if(meta?.sites&&meta.flags){
+      const start=index.ranges.curation[0]
+      for(const [n,key] of meta.sites.entries()){
+        const flag=meta.flags[start+n]
+        if(flag&traits.dark)tones.set(key,['dark-canvas'])
+        if(flag&traits.light)tones.set(key,['light-canvas'])
       }
     }
-    let refined=false
-    for(const matches of hits){
-      if(!matches.length || matches.length>rows.length*.67)continue
-      refined=true
-      const idf=Math.min(3,Math.log(1+rows.length/matches.length))
-      for(const [i,weight]of matches){
-        bonus[i]+=idf*weight
-        if(weight>=.38)support[i]++
-      }
-    }
-    if(!refined)return rows
-    const strict=plan.channel==='components' || plan.channel==='curation'
-    const ordered=rows.map((unit,i)=>({unit,score:bonus[i]+(strict?2.1:4.3)/(1+i/5)+support[i]*.35,i}))
-    ordered.sort((a,b)=>b.score-a.score)
-    // Retain weak ties when evidence comes only from generic body copy.
-    const strong=ordered[0].score>=3.3 && support[ordered[0].i]>=1 && ordered.some(r=>support[r.i]>1)
-    return ordered.filter(r=>!strong || !strict || plan.expand || support[r.i]>0).map(t=>t.unit)
+    return {aliases:vocab?.aliases,tones}
   }
-  return {rank,cards,core,promote,refine,size:index.size}
+  return {rank,cards,core,prime,sites,librarySignals,size:index.size,revision:index.revision}
 }

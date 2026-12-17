@@ -52,7 +52,7 @@ export const language = [
 ]
 // Feature evidence applies only within the selected object. Screen out
 // negative variants without requiring prose to contain a component name.
-const signals = {
+export const signals = {
   command: [[/搜|按键|快捷键|键盘|命令|调用|热键|呼出|调出|ctrl|cmd|⌘|keyboard|command|shortcut/, /command palette|command menu|command search|命令面板|命令菜单/]],
   otp: [[/粘|贴|每个|每格|分格|一格|方格|分开|逐位|一位|数字|paste|slots|digit/, /分格验证码|焦点自动|自动跳格|auto advancing|auto focus next|paste code/]],
   rating: [[/星|star/, /star rating|rating star|星级/]],

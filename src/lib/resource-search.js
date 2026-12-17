@@ -10,7 +10,7 @@ const labels = a => (a || []).filter(x => typeof x === 'string' && x.length <= 2
 export const librarySections = ['design', 'image', 'graphics', 'science', 'ppt']
 export function resourceFamily(item) {
   const category = item.category || item.profile?.category
-  const group = item.profile?.family || item.methodFamily || item.lesson?.base || item.recipe?.key?.split('-')[0] || item.id
+  const group = item.profile?.family || item.methodFamily || item.lesson?.base || item.recipe?.key?.split('-')[0] || item.profile?.id || item.id
   return category + '/' + group
 }
 
@@ -113,6 +113,8 @@ function eligible(row, intent) {
     if (p.studio && ((intent.medium === 'photo' && p.motion) || (intent.medium === 'video' && !p.motion))) return false
     if (p.studio && intent.motion === false && p.motion) return false
   }
+  if (p.category === 'image' && intent.depicted?.some(group =>
+    !group.some(term => includesTerm(row.field, term) || inBody(row, term)))) return false
   if (intent.beforeAfter && !p.paired) return false
   if (intent.preferred.length && !intent.preferred.includes(p.category) && (intent.emphasis || intent.documentOnly)) return false
   for (const set of intent.negatives) if (set.some(t => includesTerm(row.heading, t) || includesTerm(row.keywords, t))) return false
@@ -147,7 +149,7 @@ function inBody(row, term) {
   return mightContain(row.lookup.body, term) && includesTerm(row.p.passage, term)
 }
 
-function quality(row, term) {
+function quality(row, term, specific = false) {
   row.lookup.field ??= signature(row.aliases ? row.field + ' ' + row.aliases : row.field)
   if (!mightContain(row.lookup.field, term)) return 0
   if (row.aliases && includesTerm(row.aliases, term)) {
@@ -156,7 +158,17 @@ function quality(row, term) {
   }
   if (!row.field.includes(term)) return 0
   if (includesTerm(row.heading, term)) return 4
-  if (includesTerm(row.keywords, term)) return 3.35
+  if (includesTerm(row.keywords, term)) {
+    // Long operating notes also occur among the short display tags.
+    // A mention inside such a sentence is context, not a technique label.
+    if (specific && row.aliases && /^\p{Script=Han}{2,5}$/u.test(term)) {
+      row.lookup.labels ??= row.keywords.split(/\s+/u).filter(s => s.length <= 8).join(' ')
+      if (!includesTerm(row.lookup.labels, term)) {
+        return includesTerm(row.description, term) ? 2.45 : 1.05
+      }
+    }
+    return 3.35
+  }
   if (includesTerm(row.description, term)) return 2.45
   return includesTerm(row.field, term) ? 1.3 : 0
 }
@@ -224,6 +236,9 @@ export function rankResources(units, raw, limit = units.length, parsed = resourc
   const qualified = i.key && exact.get(i.key)
   if (qualified) return qualified.filter(row => eligible(row, i)).slice(0, limit).map(row => asMatch(row, 9000, [i.query]))
   const focus = i.preferred.some(k => sections.has(k))
+  // Extra technique evidence distinguishes works within a medium. Scores
+  // merged with unrelated channels still use their shared field weights.
+  const specific = sections.size === 1 || focus
   const subject = i.topic.replace(/^[的之 ]+|[吗啊呢的图 ]+$/gu, '').trim()
   const restricted = all.filter(row => eligible(row, i) &&
     (!focus || !i.explicit || i.preferred.includes(row.p.category)))
@@ -269,7 +284,7 @@ export function rankResources(units, raw, limit = units.length, parsed = resourc
       const row = restricted[j]
       let q = 0
       for (const term of options) {
-        q = Math.max(q, quality(row, term))
+        q = Math.max(q, quality(row, term, specific))
         if (q === 4) break
       }
       if (!q && literal && inBody(row, label)) q = 0.75
@@ -320,7 +335,8 @@ export function rankResources(units, raw, limit = units.length, parsed = resourc
   for (let j = 0; j < total; j++) {
     const r = restricted[j]
     const similar = typo && r.keys.some(key => close(i.key, key))
-    const phrase = includesTerm(r.field, full)
+    const technique = specific && full.length >= 2 && includesTerm(r.aliases, full)
+    const phrase = technique || includesTerm(r.field, full)
     const bodyMatch = inBody(r, full)
     if (!hits[j] && !similar && !phrase && !bodyMatch) continue
     if (!bodyMatch && !phrase && !similar && !direct[j] && hits[j] < 2) continue
@@ -330,13 +346,16 @@ export function rankResources(units, raw, limit = units.length, parsed = resourc
       if (hits[j] < 2 && !(best[j] >= 28 && direct[j])) continue
       if (nouns.length >= 3 && !nouns.some(word => inBody(r, word) && word.length >= 6)) {
         let overlap = 0
-        for (const word of nouns) if (quality(r, word) || inBody(r, word)) overlap++
+        for (const word of nouns) if (quality(r, word, specific) || inBody(r, word)) overlap++
         if (overlap < (nouns.length >= 6 ? Math.ceil(nouns.length / 2) : 2)) continue
       }
     }
     let score = scores[j] * (0.72 + Math.min(1, hits[j] / Math.min(4, phrases.length)) * 0.28)
     if (similar) score += 200
-    if (phrase) score += includesTerm(r.heading, full) ? 42 : includesTerm(r.keywords, full) ? 26 : 12
+    if (phrase) {
+      const note = specific && quality(r, full, true) < 1.2
+      score += includesTerm(r.heading, full) ? 42 : technique ? 34 : note ? 3 : includesTerm(r.keywords, full) ? 26 : 12
+    }
     score *= r.weighted * (1 + Math.min(concepts[j], 5) * .16)
     score *= 1 + Math.max(0, anchor[j] - 3) * .055
     if (subjects[j] && actions[j]) score *= 1 + .46 * subjects[j] * actions[j]
@@ -365,7 +384,7 @@ export function rankResources(units, raw, limit = units.length, parsed = resourc
   positives.sort((a, b) => b.score - a.score)
   const lead = positives[0]?.score || 0
   const floor = single ? Math.min(lead * .2, 6) : lead * (i.expanded.length >= 2 ? .34 : .28)
-  const qualifiedHits = positives.filter(hit => hit.score >= floor ||
+  const qualifiedHits = positives.filter(hit => hit.score >= (i.expand ? floor * .72 : floor) ||
     (full.length >= 3 && inBody(rowOf(hit.unit), full)))
   return distinctPreviews(spreadFamilies(qualifiedHits), limit)
 }

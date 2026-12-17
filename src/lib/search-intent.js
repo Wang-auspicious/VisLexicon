@@ -108,7 +108,7 @@ const generic = /^(?:这个|那种|一个|可以|想要|我想|我要|一下|要
 export function interpret(query, scope='all') {
   const negative = []
   const text = normalizeText(query).replace(/第\s*(\d+)\s*(?=页|行|列|张|项|步|位|层)/g,'第$1')
-  const positive = text.replace(/(?:不要(?!的)|别给我|别推荐|不需要|排除|不能是|不想要?|不是|不用|别|不要有|不给我|without\b|instead of\b|rather than\b|\bnot\b|\bno\b)\s*([^,。;；!?，、]{1,42}?)(?=,|。|;|；|!|\?|，|、|只要|我想|换成|改为|改成|而是|但要|要的是|我要|$)/gu, (_,phrase) => {
+  const positive = text.replace(/(?:不要(?!的)|别给我|别推荐|不需要|排除|禁止|不含|不包括|不包含|不能(?:是|有|带|用|含)|不带|不想要?|不是|不用|(?<!分|区|类|性|差|识|辨|特|个|告|级|组|鉴)别(?!的|人|家|样|处|名|称|致|针|墅)|不给我|without\b|except\b|excluding\b|instead of\b|rather than\b|\bnot\b|\bno\b)\s*([^,。;；!?，、]{1,42}?)(?=,|。|;|；|!|\?|，|、|只要|我想|换成|改为|改成|而是|但要|但是|要的是|我要|$)/gu, (_,phrase) => {
     negative.push(phrase.trim())
     return ' '
   }).replace(/^.*(?:改成|换成|改为|而是|其实我要|instead,)/u,'').trim()
