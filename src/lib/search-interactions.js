@@ -124,6 +124,13 @@ export function describedVariants(text) {
 
 const byTopic=new Map(interactions.map(([key,,pairs])=>[key,pairs]))
 const contextual = [
+  ['counter', [/数字|总数|那个数|数值|数额|金额|价格|人数|用户数|销售额|访问量|下载量|营收|销量|成交额|粉丝数|revenue|sales|metrics?/,
+    /从(?:零|0)|滚到|翻到|跳到|攀升|跳动|滚动|逐位|往上跳|数字.{0,6}增长|count(?:s|ing)? (?:from|up)|roll(?:s|ing)? up/]],
+  ['typingStatus', [/在线客服|客服|对面|对方|那头|另一端|聊天|聊着|发消息|chat|messenger|support agent/,
+    /正在打|还在打|敲字|打字中|输字|正在输|在输入|回消息中|typing/]],
+  ['marquee', [/标志|合作|客户|商标|标识|品牌|logos?|合作伙伴|sponsors?/,
+    /无休止|接连|一直接着|源源不断|不断|循环|连着|不停|滚过|滑过|依次经过|轮流经过|continuously|endlessly/,
+    /经过|穿过|走过|滚|过来|滑|飘过|移|跑|穿梭|横向|来回|从左|从右|从上|从下|scroll|glide|move/]],
   ['reading', [/读|文章|长文|正文|阅读|article|reading/, /条|细线|杠|横线|进度|bar|line/, /变长|越长|走到|填满|跟着|增加|向右|拉长|前进|grow|fill|advance/]],
   ['otp', [/数字|验证码|短信|登录码|校验码|动态码|digits?|verification|sign in/, /格|多个框|每个框|分开|一位|小框|boxes|cells|slots/, /粘|贴|粘贴|分到|分配|分别|自动填|每个|paste|auto ?fill|distribute/]],
   ['drop', [/文件|附件|文档|资料|files?|documents?/, /框|区域|虚线|桌面|拖到|丢到|丢进|放进|drop|drag/, /扔|丢|拽|拖|松手|放手|drop|drag/]],

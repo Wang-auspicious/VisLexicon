@@ -1,3 +1,4 @@
+import { wordLocations } from './word-directory.js'
 import { records, preparedTitleMatches, titleBucket } from './search-titles.js'
 import { language, asResult, orderMatches, planSearch } from './search-relevance-spoken.js'
 
@@ -6,7 +7,7 @@ const loadManifest=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
 
 export function createSpokenIndex(index, read=records) {
   const recent=new Map()
-  let vocabulary
+  const locate = wordLocations(index, get)
   async function get(url, signal) {
     signal?.throwIfAborted()
     if(recent.has(url)) return recent.get(url)
@@ -18,17 +19,13 @@ export function createSpokenIndex(index, read=records) {
     return page
   }
   async function byWord(plan,signal) {
-    if(!vocabulary) {
-      const {directory}=await get(index.lexicon,signal)
-      vocabulary=new Map(directory.map(([word,slot,count])=>[word,{slot,count}]))
-    }
-    const terms=plan.terms.filter(term=>vocabulary.has(term))
-      .sort((a,b)=>vocabulary.get(a).count-vocabulary.get(b).count)
-    // Use the most selective posting lists for candidate generation; test
-    // all words again when ranking. No single bucket collision admits a hit.
-    const found=await Promise.all(terms.slice(0,3).map(async term=>{
-      const {slot,count}=vocabulary.get(term)
-      const {words,rows}=await get(index.words[slot],signal)
+    // Select the same three rarest terms. Coalesce collisions while
+    // retaining their original order and separate ID lists.
+    const selected=(await locate(plan.terms,signal)).slice(0,3)
+    const requests=new Map()
+    const found=await Promise.all(selected.map(async ({word:term,slot,count})=>{
+      if (!requests.has(slot)) requests.set(slot,get(index.words[slot],signal))
+      const {words,rows}=await requests.get(slot)
       const ids=words[term]
       if(!Array.isArray(ids) || ids.length!==count) throw Error('Incomplete posting list')
       return ids.map(i=>rows[i])

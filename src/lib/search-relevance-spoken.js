@@ -51,6 +51,7 @@ export const language = [
 // Feature evidence applies only within the selected object. Screen out
 // negative variants without requiring prose to contain a component name.
 const signals = {
+  command: [[/搜|按键|快捷键|键盘|命令|调用|热键|呼出|调出|ctrl|cmd|⌘|keyboard|command|shortcut/, /command palette|command menu|command search|命令面板|命令菜单/]],
   otp: [[/粘|贴|每个|每格|分格|一格|方格|分开|逐位|一位|数字|paste|slots|digit/, /分格验证码|焦点自动|自动跳格|auto advancing|auto focus next|paste code/]],
   rating: [[/星|star/, /star rating|rating star|星级/]],
   accordion: [[/问题|回答|答案|问答|faq/, /faq accordion|accordion faq|常见问题/]],
@@ -144,6 +145,7 @@ export function scoreMatches(rows, plan) {
       if (family==='otp' && !/字母|letters?|alphanumeric/.test(positive) && /数字|纯数|digits?|numeric/.test(positive) && /alphanumeric|letters|alphabet/.test(head)) score-=32
       if (family==='selectRows' && /几行|多行|多选|批量|同时/.test(positive) && /single|radio|no bulk|disable/.test(head)) score-=45
       if (family==='rating' && /打分|点|选|提交/.test(positive) && /read ?only|disabled|size table/.test(head))score-=32
+      if (family==='command' && preferences.length && /spotlight (?:card|logo|border|background)|tilt spotlight/.test(head) && !exact) score-=45
       if (family==='drawer' && !/深色|暗黑|dark/.test(positive) && /dark|permanent|fixed/.test(head))score-=9
       if (family==='reorder' && /清单|列表|一项/.test(positive) && /column|table|form|grid/.test(head))score-=18
       if (family==='selectRows' && /多行|几行|批量/.test(positive) && /pagination|column select/.test(head))score-=14

@@ -260,3 +260,19 @@ test('numeric entry should prefer evidence of focus movement to static slot layo
   assert.equal(rank('短信里的数字分开填在小格子里',choices)[0],'entry')
   assert.equal(rank('Separated OTP Input',choices)[0],'layout')
 })
+
+test('distinguish keyboard actions from lighting effects and live messages from animated titles',()=>{
+  for (const [q,subject] of [
+    ['对面客服还在打字的时候能有点提示吗','typingStatus'],
+    ['聊天时让另一端看到我在输字','typingStatus'],
+    ['下载量从0翻到实际的数值','counter'],
+    ['营收数字一位一位往上跳','counter'],
+    ['计费金额从零开始增长到结算数字','counter'],
+    ['想让合作客户的图标无休止地穿过画面','marquee'],
+    ['客户品牌横排，接连从屏幕旁边经过','marquee'],
+  ]) assert.equal(planSearch(q).subject,subject,q)
+  assert.notEqual(planSearch('登录时有一个倒计时，从60秒到0').subject,'counter')
+  const options=[row('light','Spotlight Card'),row('keys','Command Palette')]
+  assert.equal(rank('按 Ctrl K 呼出面板搜索',options)[0],'keys')
+  assert.equal(rank('Spotlight Card',options)[0],'light')
+})
