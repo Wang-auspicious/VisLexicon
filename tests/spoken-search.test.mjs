@@ -212,3 +212,15 @@ test('full card queries use complete object evidence and can recover the full in
   assert.deepEqual(requests,['focus','all'])
   assert.deepEqual(other.map(u=>u.resourceType),['b'])
 })
+
+test('separate spatial clauses describe a shared divider, not a screen edge swipe',()=>{
+  for (const q of ['左侧导航，右侧显示详情，想拉中间调宽度','工具区放下面，画布在上面，有根分隔条能拖着改高度','代码跟画布要能拖中间那条线改变比例','right preview and left code editor with adjustable width']) {
+    assert.equal(planSearch(q).subject,'resizer',q)
+  }
+  assert.equal(planSearch('修图前后放在左边和右边，拖中间的线看区别').subject,'compare')
+})
+test('explicitly disabling a requested behavior cannot boost its relevance',()=>{
+  const choices=[row('no','No Drag Dropzone View'),row('ok','File Dropzone'),row('disabled','File Upload Disabled')]
+  assert.deepEqual(rank('拖文件进框，放手就传',choices),['ok'])
+  assert.equal(rank('File Upload Disabled',choices)[0],'disabled')
+})

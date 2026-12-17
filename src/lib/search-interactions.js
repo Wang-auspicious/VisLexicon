@@ -97,11 +97,23 @@ const contextual = [
 ]
 for(const [key,pair] of contextual)byTopic.set(key,[...(byTopic.get(key)||[]),pair])
 
+// Distinguish two work areas from dragging across one image. Descriptions
+// of a split view often name its panes separately, even in reverse order.
+function splitLayout(text) {
+  const opposed = [/左(?:边|侧|面|栏|半)|\bleft\b/, /右(?:边|侧|面|栏|半)|\bright\b/].every(re=>re.test(text)) ||
+    [/上(?:面|方|边|半)|\btop\b/, /下(?:面|方|边|半)|\bbottom\b/].every(re=>re.test(text))
+  const workspaces = /代码|源码|编辑|输入|目录|导航|列表|工具区|面板|文件树|editor|code|sidebar/.test(text) &&
+    /预览|实时效果|看效果|画布|输出|正文|详情|结果区|preview|canvas|output/.test(text)
+  const dimensions = /宽(?:度|窄)|高度|占比|比例|拉宽|拉窄|调宽|改宽|变窄|变宽|resize|width|height/.test(text)
+  const separator = /(?:拖|拉|移动|滑动).{0,10}(?:分[隔割]条|中缝|中间|分栏线|交界|隔板)|(?:分[隔割]条|中缝|中间).{0,7}(?:拖|拉)/.test(text)
+  return (opposed || workspaces) && (dimensions || (separator && !/照片|相片|原图|修图|对比图|图片/.test(text)))
+}
+
 export function inferInteraction(text, families) {
   const matches = []
   for (const rule of families) {
     const [key,title,spoken]=rule
-    const pair = byTopic.get(key)?.some(parts=>parts.every(pattern=>pattern.test(text)))
+    const pair = (key==='resizer' && splitLayout(text)) || byTopic.get(key)?.some(parts=>parts.every(pattern=>pattern.test(text)))
     const named = title.test(text)
     if (!pair && !named && !spoken?.test(text)) continue
     // Prefer a described operation over an incidental control, e.g. a

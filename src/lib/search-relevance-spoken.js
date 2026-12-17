@@ -99,6 +99,8 @@ export function scoreMatches(rows, plan) {
   const {positive, family, channel, theme, terms, wanted, negative, features, avoid, needs}=plan
   const cues=language.filter(([re])=>re.test(positive))
   const preferences=(signals[family] || []).filter(([when])=>when.test(positive))
+  const requireDrag = /拖|拽|丢进|扔进|扔到|松手|drag\b/.test(positive)
+  const requireActive = requireDrag || /输入|选中|勾选|打分|点选|选择|可调|可编辑/.test(positive)
   const main=families.find(r=>r[0]===family)
   const selected=new Map()
   for (const row of rows) {
@@ -114,6 +116,13 @@ export function scoreMatches(rows, plan) {
     if (/只选一天|单日|单选/.test(plan.excluded) && /\bsingle\b/.test(head)) continue
     if (/(?:图标|icons?)/.test(plan.excluded) && /icon\b|图标/.test(head)) continue
     const exact=positive===title || positive===english
+    // An example explicitly disabling the requested operation is a conflict,
+    // even if its title repeats the action. Preserve exact product lookups.
+    if (!exact && group==='components') {
+      if (requireDrag && /\b(?:(?:no|without|disable|disabled|disallow) drag(?:ging)?|drag(?:ging)? (?:false|off|disabled))\b|禁止拖|不可拖|禁用拖/.test(head)) continue
+      if (requireActive && !/只读|禁用|不可用|read ?only|disabled/.test(positive) &&
+          /\b(?:read ?only|disabled)\b|只读|禁用/.test(head)) continue
+    }
     const witness=main?matchesFamily(main,head,copy,group):0
     if (main && !witness && !exact) continue
     if (group==='components' && family!=='icons' && /^(?:icon |tabler )| icon$/.test(title) && !exact) continue
@@ -125,7 +134,6 @@ export function scoreMatches(rows, plan) {
         else if(proof.test(copy))score+=12
       }
       if (family==='selectRows' && /几行|多行|多选|批量|同时/.test(positive) && /single|radio|no bulk|disable/.test(head)) score-=45
-      if (family==='fileTree' && /拖|移动/.test(positive) && /no drag|disable|read only/.test(head))score-=45
       if (family==='rating' && /打分|点|选|提交/.test(positive) && /read ?only|disabled|size table/.test(head))score-=32
       if (family==='drawer' && !/深色|暗黑|dark/.test(positive) && /dark|permanent|fixed/.test(head))score-=9
       if (family==='reorder' && /清单|列表|一项/.test(positive) && /column|table|form|grid/.test(head))score-=18
