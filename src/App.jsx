@@ -15,13 +15,13 @@ import RouteErrorBoundary from './components/RouteErrorBoundary.jsx'
 /* 视图按路由分包：图鉴要载 1MB 语料，策展要载站点索引，
  * 谁也不该出现在别人的首屏包里。 */
 const Curation = lazy(() => import('./views/Curation.jsx'))
-const Cover = lazy(() => import('./components/Cover.jsx'))
+const LazyCover = lazy(() => import('./components/Cover.jsx'))
 const AllSites = lazy(() => import('./views/AllSites.jsx'))
 const SiteDetail = lazy(() => import('./views/SiteDetail.jsx'))
 const loadAtlas = () => import('./views/Atlas.jsx')
 const Atlas = lazy(loadAtlas)
 const Favorites = lazy(() => import('./views/Favorites.jsx'))
-const Components = lazy(() => import('./views/Components.jsx'))
+const LazyComponents = lazy(() => import('./views/Components.jsx'))
 const Playground = lazy(() => import('./views/Playground.jsx'))
 const ResourceLibrary = lazy(() => import('./views/ResourceLibrary.jsx'))
 const CurationReview = lazy(() => import('./views/CurationReview.jsx'))
@@ -67,7 +67,25 @@ function RouteFallback() {
   return <p className="route-loading" role="status">{t('loading')}</p>
 }
 
-export default function App() {
+// This effect runs only after the route has really committed. Its loading
+// fallback is shorter than the viewport and must never start the footer.
+function FooterTrigger({ target, activate }) {
+  useEffect(() => {
+    const marker = target.current
+    if (!marker) return
+    if (!globalThis.IntersectionObserver) { activate(true); return }
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      observer.disconnect()
+      activate(true)
+    }, {rootMargin:'500px 0px'})
+    observer.observe(marker)
+    return () => observer.disconnect()
+  }, [target, activate])
+  return null
+}
+
+export default function App({ Cover = LazyCover, Components = LazyComponents }) {
   const route = useRoute()
   const t = useT()
   const searchControl = useRef(null)
@@ -94,6 +112,10 @@ export default function App() {
   const baseRoute = overlayOpen
     ? (['atlas', 'sites', 'favorites', 'components'].includes(parseRoute(cameFrom).name) ? parseRoute(cameFrom).name : 'curation')
     : route.name
+  const footerTarget = useRef(null)
+  const [footerActive, setFooterActive] = useState(false)
+  const hasFooter = !['home', 'atlas', 'playground'].includes(baseRoute)
+  const showFooter = footerActive || !!route.fragment
   const atlasRoute = overlayOpen && baseRoute === 'atlas' ? parseRoute(cameFrom) : route
 
   /* 汉堡展开时锁背景；路由一变就收起。 */
@@ -213,6 +235,7 @@ export default function App() {
               <ResourceLibrary channel={baseRoute} resourceType={route.params.resourceType} query={route.query} />
             )}
             {baseRoute === 'notfound' && <NotFound hash={route.hash} />}
+            {hasFooter && !showFooter && <FooterTrigger target={footerTarget} activate={setFooterActive} />}
           </Suspense>
           </RouteErrorBoundary>
           {(atlasMounted || baseRoute === 'atlas') && (
@@ -223,7 +246,9 @@ export default function App() {
             </div>
           )}
         </main>
-        {!['home', 'atlas', 'playground'].includes(baseRoute) && <Suspense fallback={null}><SiteFooter /></Suspense>}
+        {hasFooter && (showFooter
+          ? <Suspense fallback={null}><SiteFooter /></Suspense>
+          : <div ref={footerTarget} aria-hidden="true" />)}
         {route.fragment === 'sponsor' && <Suspense fallback={null}><SponsorDialog open onClose={() => navigate(route.hash.replace(/#sponsor$/, ''))} /></Suspense>}
       </div>
 

@@ -1,5 +1,5 @@
 import {useEffect,useId,useMemo,useRef,useState} from 'react'
-import {pagesFor,brief} from './catalog.js'
+import {pagesFor,brief} from './presentation.js'
 import './slides.css'
 
 import {pictures,getImage} from './pictures.js'

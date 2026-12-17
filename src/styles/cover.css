@@ -409,3 +409,10 @@
 @media (prefers-reduced-motion:reduce) {
   .cover *, .cover *::before,.cover *::after { animation:none!important;transition:none!important }
 }
+
+/* Preserve section heights for the native scroll geometry while deferring
+   layout and paint below the first viewport. */
+.cover > .tm-section:not(.tm-opening) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto max(680px, var(--screen));
+}

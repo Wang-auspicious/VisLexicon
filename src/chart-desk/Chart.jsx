@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { renderChart, chartProgram, chartPrompt } from './plate.js'
 import './chart.css'
 
@@ -11,10 +11,12 @@ function save(name, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
+const figureUrl = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+
 function useFigure(item) {
   return useMemo(() => {
     const svg = renderChart(item)
-    return { svg, url: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) }
+    return { svg, url: figureUrl(svg) }
   }, [item])
 }
 
@@ -45,12 +47,32 @@ function Copy({item, en, compact = false, onFailure}) {
   </button>
 }
 
+// A data-URL SVG is parsed immediately even with loading="lazy". Build
+// distant drawings only as their reserved image boxes approach the screen.
+function GalleryFigure({item, priority}) {
+  const image = useRef(null)
+  const [nearby, setNearby] = useState(() => !globalThis.IntersectionObserver)
+  useEffect(() => {
+    if (priority || nearby) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect()
+        setNearby(true)
+      }
+    }, { rootMargin: '700px 0px' })
+    observer.observe(image.current)
+    return () => observer.disconnect()
+  }, [priority, nearby])
+  const visible = priority || nearby
+  const url = useMemo(() => visible ? figureUrl(renderChart(item)) : undefined, [visible, item])
+  return <img ref={image} alt={item.spec.title} src={url} decoding="async" width={item.spec.width} height={item.spec.height}/>
+}
+
 export function ChartCard({item, en, open, priority}) {
-  const {url} = useFigure(item)
   const name = en ? item.en : item.zh
   return <article className="rl-study chart-card">
     <button type="button" className="chart-open" onClick={open}>
-      <img alt={item.spec.title} src={url} decoding="async" loading={priority ? 'eager' : 'lazy'} width={item.spec.width} height={item.spec.height}/>
+      <GalleryFigure item={item} priority={priority}/>
       <h2>{name}</h2>
       <p>{en ? item.de : item.dz}</p>
     </button>
