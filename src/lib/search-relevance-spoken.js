@@ -33,6 +33,7 @@ function cleanTitle(name) {
   return normalizeText(name).replace(/^(?:demo |example |\d+ )| (?:example|demo|preview)$/g,'')
 }
 
+const pageTurn = [/(?:书|画册|杂志|相册|纸页|书本).{0,13}(?:翻|掀)|(?:翻|掀).{0,13}(?:书|画册|杂志|相册|纸页)|page (?:turn|curl)|flip ?book/, /书脊.*翻|翻.*书页|翻书|书页翻|page (?:curl|turn)|book (?:seam|spread|flip)/]
 export const language = [
   [/头发|发丝|毛发|发梢/, /发丝|毛发|发梢|头发|hair/],
   [/抠|分离主体|去背|换背景|换个背景/, /抠|去背|换景|蒙版|背景替换|masking|cutout/],
@@ -47,6 +48,7 @@ export const language = [
   [/左右滑|滑图|滑动|划过去/, /swipe|swiper|滑动|滑块|滑图|轮播|carousel/],
   [/竖版|竖幅|竖图/, /竖图|竖版|纵向|竖幅|portrait/],
   [/商标|标志|logo/, /logo|商标|品牌/],
+  pageTurn,
 ]
 // Feature evidence applies only within the selected object. Screen out
 // negative variants without requiring prose to contain a component name.
@@ -188,6 +190,7 @@ export function scoreMatches(rows, plan) {
       if (family==='carousel' && /中间|两侧|两边|旁边/.test(positive) && /cover ?flow|center|focus|stack|depth|carousel scale/.test(head)) score+=24
       if (family==='carousel' && /marquee/.test(head) && !/marquee|跑马灯/.test(positive)) score-=16
     }
+    if (group==='ppt' && cues.includes(pageTurn) && pageTurn[1].test(head)) score+=50
     let matched=0
     for (const [key,re] of features) {
       const hit = re.test(head) ? 1 : re.test(copy) ? .72 : 0

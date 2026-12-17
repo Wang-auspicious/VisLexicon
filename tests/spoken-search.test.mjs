@@ -325,3 +325,15 @@ test('an explicit action uses only supported cards and recovers the full subject
   assert.deepEqual(ids(await create('current').search(planSearch('输入框','components'),null,{})).sort(),['clear','other'])
   assert.deepEqual(ids(await create('stale').search(plan,null,{})).sort(),['clear','other'])
 })
+
+test('bind a selection to the words being changed before considering an incidental color',()=>{
+  for (const text of ['在段落里圈一行字，想改字号和颜色','鼠标选两句，在哪里调粗体和文字颜色','highlight a paragraph and set color or bold']) {
+    assert.equal(planSearch(text).family,'formatText',text)
+  }
+  assert.equal(planSearch('给画笔选一个颜色，可以调饱和度').family,'colorPicker')
+})
+test('a physical page turn and a slideshow need different evidence',()=>{
+  const deck=[row('strip','Cover Carousel',{1:'ppt',3:'封面轮播'}),row('spread','Book seam',{1:'ppt',3:'书脊翻过跨页'})]
+  assert.equal(rank('PPT 封面想要像纸质书那样翻开',deck)[0],'spread')
+  assert.equal(rank('PPT 封面做自动轮播',deck)[0],'strip')
+})

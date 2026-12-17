@@ -178,7 +178,13 @@ export function inferInteraction(text, families, variants = describedVariants(te
     const opensPhoto = key==='lightbox' && /相册|照片|图片|缩略图|画廊|gallery|photo|image/.test(text)
       && /点击|点开|点一下|轻触|click|tap/.test(text) && /大图|放大|全屏|zoom|full ?screen/.test(text)
       && !/画布|白板|平移|无限|canvas|whiteboard/.test(text)
-    const specific = opensPhoto || (key==='compare' && comparesStates(text)) || variants.some(([topic])=>topic===key) || (key==='rangeDate' && dateInterval(text))
+    // A formatting command targets a text selection. A nearby color
+    // alone is not evidence that the whole request is for a color picker.
+    const formatsSelection = key==='formatText' &&
+      /段落|行字|一行|几行|一段|句子|[一两几]句|选区|文字|文本|paragraph|selection|words?|text/.test(text) &&
+      /选|圈|框住|划|拖|高亮|highlight|select/.test(text) &&
+      /粗体|加粗|斜体|改字|字体|字号|下划线|格式|bold|italic|underline|font|format/.test(text)
+    const specific = formatsSelection || opensPhoto || (key==='compare' && comparesStates(text)) || variants.some(([topic])=>topic===key) || (key==='rangeDate' && dateInterval(text))
     const pair = (key==='resizer' && splitLayout(text)) || byTopic.get(key)?.some(parts=>parts.every(pattern=>pattern.test(text)))
     const named = title.test(text)
     if (!specific && !pair && !named && !spoken?.test(text)) continue

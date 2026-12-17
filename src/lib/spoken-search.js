@@ -1,3 +1,4 @@
+import {libraryRequest, libraryHits, libraryFollowup} from './site-library-search.js'
 import { wordLocations } from './word-directory.js'
 import { records, preparedTitleMatches, titleBucket } from './search-titles.js'
 import { language, asResult, orderMatches, planSearch } from './search-relevance-spoken.js'
@@ -8,7 +9,14 @@ const loadManifest=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
 const actionPages = import.meta.env?.VITE_SEARCH_SNAPSHOT === '1'
   ? import.meta.glob('../search-snapshot/actions/*.json',{import:'default'}) : {}
 
-export function createSpokenIndex(index, read=records, actions=actionPages) {
+const siteModules=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
+  ? import.meta.glob('../search-snapshot/libraries/*.json',{import:'default'}) : {}
+const sitePages={
+  agents:siteModules['../search-snapshot/libraries/agents.json'],
+  libraries:siteModules['../search-snapshot/libraries/libraries.json'],
+}
+
+export function createSpokenIndex(index, read=records, actions=actionPages, sites=sitePages) {
   const recent=new Map()
   const locate = wordLocations(index, get)
   async function get(url, signal) {
@@ -36,6 +44,7 @@ export function createSpokenIndex(index, read=records, actions=actionPages) {
     return found.flat()
   }
   function preview(plan) {
+    if (plan.library) return []
     const scope = plan.channel
     const key = scope==='curation'||scope==='atlas' ? plan.subject+'/'+scope : plan.subject
     const list=index.preview[key]
@@ -43,6 +52,7 @@ export function createSpokenIndex(index, read=records, actions=actionPages) {
     return orderMatches(list,plan).slice(0,6).map(asResult)
   }
   function previewCards(plan) {
+    if(plan.library)return []
     if(plan.names)return plan.names.slice(0,6).map(unit=>({...unit,tags:[],kind:'website-component',provisional:true}))
     if(!index.cardPreviews) return []
     return preview(plan).flatMap(unit=>{
@@ -69,6 +79,13 @@ export function createSpokenIndex(index, read=records, actions=actionPages) {
   }
 
   async function search(plan,signal,filters=null,useFacets=true) {
+    if (plan.library) {
+      const page=await sites[plan.library.agents?'agents':'libraries']()
+      signal?.throwIfAborted()
+      if (page.version!==index.version || page.total!==(index.channels?.curation ?? index.size)) throw Error('Invalid site release')
+      const hits=libraryHits(plan.library,page.items)
+      return filters ? hits : hits.slice(0,42)
+    }
     if(plan.names) return namedCards(plan,signal,filters||{})
     const action = useFacets && plan.variants?.some(([key])=>key===plan.subject)
       && actions['../search-snapshot/actions/'+plan.subject+'.json']
@@ -140,7 +157,8 @@ export function createSpokenIndex(index, read=records, actions=actionPages) {
     if(detailed) return matches.map(row=>({ ...asResult(row), ...details.get(row[0]),scope:row[1] }))
     return matches.slice(0,42).map(asResult)
   }
-  return {search,preview,previewCards,size:index.size,topicSize:key=>index.subjects[key]?.count}
+  return {search,preview,previewCards,size:index.size,libraries:Boolean(sites.agents&&sites.libraries),
+    topicSize:key=>key==='siteLibraries'?(index.channels?.curation??index.size):index.subjects[key]?.count}
 }
 
 // Start reading the snapshot in parallel with the route. An immediate input
@@ -157,6 +175,7 @@ export function deferSpokenIndex(load) {
   return {
     prepare,
     ready:()=>Boolean(engine),
+    get libraries(){return engine?.libraries ?? Boolean(sitePages.agents&&sitePages.libraries)},
     topicSize:key=>engine?.topicSize(key),
     preview:plan=>engine?.preview(plan)??[],
     previewCards:plan=>engine?.previewCards(plan)??[],
@@ -173,6 +192,8 @@ if (spokenIndex && typeof document!=='undefined') void spokenIndex.prepare().cat
 
 export function spokenPlan(query,scope,index=spokenIndex) {
   if(!index || query.trim().length<2 || query.length>320 || /^https?:/i.test(query.trim()))return null
+  const library=index.libraries && libraryRequest(query,scope)
+  if(library) return {library,channel:'curation',subject:'siteLibraries',needs:library.needs,negative:[],terms:[]}
   const plan=planSearch(query,scope)
   if(!plan.positive || (!plan.subject && !plan.terms.length))return null
   return plan
@@ -181,6 +202,7 @@ export function spokenPlan(query,scope,index=spokenIndex) {
 export function cardPlan(query,scope,theme,index=spokenIndex) {
   const plan=spokenPlan(query,scope,index)
   if(!plan)return null
+  if(plan.library)return theme ? null : plan
   if(!plan.subject && !theme && !plan.negative.length && !Object.values(plan.needs).some(Boolean)) {
     const names=preparedTitleMatches(query,scope,Number.MAX_SAFE_INTEGER)
     if(names.length)return {...plan,names}
@@ -213,19 +235,23 @@ export function componentRequests(request,index=spokenIndex) {
       const start=performance.now()
       if(index?.prepare)await index.prepare().catch(()=>{})
       signal.throwIfAborted()
-      const plan=cardPlan(payload.query,payload.scope,payload.theme,index)
-      if(plan) {
+      const follow=session?.retrievalMode==='library' && payload.refineToken===session.refineToken &&
+        payload.scope===session.scope && payload.sessionId===session.sessionId && libraryFollowup(session.contextQuery,payload.query)
+      const query=follow || payload.query
+      const plan=cardPlan(query,payload.scope,payload.theme,index)
+      if(plan && !(plan.library && Object.values(payload.filters||{}).some(Boolean))) {
         try {
           const rows=await index.search(plan,signal,payload.filters||{})
-          if(rows && (rows.length || payload.scope==='components')) {
+          if(rows && (rows.length || plan.library || payload.scope==='components')) {
             signal.throwIfAborted()
-            session={scope:payload.scope,mode:'local',theme:payload.theme||'',query:payload.query,refineToken:'subject-'+(++serial),
+            session={sessionId:payload.sessionId,scope:payload.scope,mode:'local',theme:payload.theme||'',query:payload.query,refineToken:'subject-'+(++serial),
               autoReview:false,remainingCount:0,matchCount:rows.length,lexicalMatchCount:rows.length,
               totalIndexed:plan.names?.length ?? index.topicSize(plan.subject),searchElapsedMs:Math.round(performance.now()-start),
-              retrievalMode:'subject',units:rows}
+              retrievalMode:plan.library?'library':'subject',units:rows,
+              ...(plan.library?{contextQuery:query,missingVisual:!rows.length && plan.library.details.find(detail=>!detail.exclude)?.noun}:{})}
             return {...session,units:rows.slice(0,payload.limit)}
           }
-        }catch(error) { if(signal.aborted) throw error }
+        }catch(error) { if(signal.aborted || plan.library) throw error }
       }
       if(payload.refineToken?.startsWith('subject-'))payload={...payload,refineToken:undefined}
     }

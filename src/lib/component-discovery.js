@@ -1,3 +1,4 @@
+import {libraryRequest, libraryHits, projectLibrary} from './site-library-search.js'
 import { exactSites } from './site-search-publication.js'
 import {partitionResources,rankResources} from './resource-search.js'
 export const DISCOVERY_INDEX_URL = '/data/discovery/index.json'
@@ -59,6 +60,14 @@ export function explicitConflicts(query, unit) {
 export function lexicalCandidates(query, units, { limit=32, includeZero=false }={}) {
   const direct = exactSites(units, query)
   if (direct.length) return direct.slice(0,limit).map(unit=>({unit,score:10000,matched:[query],conflicts:[]}))
+  const library=libraryRequest(query)
+  if (library && units.some(unit=>unit.kind==='curated-site')) {
+    const items=units.map(unit=>projectLibrary(unit)).filter(Boolean)
+    const byId=new Map(units.map(unit=>[unit.id,unit]))
+    return libraryHits(library,items).slice(0,limit).map((hit,i)=>({
+      unit:byId.get(hit.id),score:1000-i/1000,matched:['component library'],conflicts:[],
+    }))
+  }
 
   const {resources,others}=partitionResources(units)
   const hits=rankResources(resources,query,limit)
