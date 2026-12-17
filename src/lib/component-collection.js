@@ -17,24 +17,28 @@ function iconControls(lib) {
   return [size, {key:prop,prop,kind:'slider',type:'number',label:'Stroke',labelZh:'线宽',labelEn:'Stroke',min:0.5,max:4,step:0.25,default:1.5}]
 }
 const byId = new Map()
-export const collectionItems = records.map(([id,lib,title,zh,en,kind,author,path,words],position) => {
-  const [name,sourceId,license,prefix] = sources[lib]
-  const url = prefix + path.split('/').map(encodeURIComponent).join('/')
-  const vector = kind === 'vector'
-  const type = vector ? 'vector-symbol' : kind === 'motion' ? 'css-motion' : 'html-control'
-  const label = lib==='p' ? ['调整图标大小，切换常规和粗体。','Adjust size and switch between regular and bold weights.']
-    : ['调整图标大小和描边线宽。','Adjust the size and stroke width.']
-  const [descriptionZh, descriptionEn] = vector ? label : behavior[kind]
-  const controls = vector ? iconControls(lib) : []
-  const codeResource={id,sourceId,sourceName:name,sourceUrl:url,controls,controlsReady:true,license,sourceAvailable:true,
-    previewStatus:'verified',previewUrl:'/component-sandbox/?id='+id,detailUrl:'/data/component-code/items/'+id+'.json'}
-  const item={id,kind:'website-component',componentType:type,channel:'components',nameZh:title,nameEn:title,
-    source:{name,nameEn:name,url},sourceUrl:url,descriptionZh,descriptionEn,
-    tags:[zh,en,vector?name:author,...words.split(',').filter(Boolean)],codeResource,
-    previewUrl:'collection:'+id,previewKind:'image',offers:[{scope:'source-code',sourceAvailable:true,license,sourceCost:'free',access:'free'}]}
-  byId.set(id,{item,lib,position,path,author})
-  return item
-})
+export const collectionItems = mapCollection(records, sources, byId)
+
+export function mapCollection(records, sources, byId) {
+  return records.map(([id,lib,title,zh,en,kind,author,path,words],position) => {
+    const [name,sourceId,license,prefix] = sources[lib]
+    const url = prefix + path.split('/').map(encodeURIComponent).join('/')
+    const vector = kind === 'vector'
+    const type = vector ? 'vector-symbol' : kind === 'motion' ? 'css-motion' : 'html-control'
+    const label = lib==='p' ? ['调整图标大小，切换常规和粗体。','Adjust size and switch between regular and bold weights.']
+      : ['调整图标大小和描边线宽。','Adjust the size and stroke width.']
+    const [descriptionZh, descriptionEn] = vector ? label : behavior[kind]
+    const controls = vector ? iconControls(lib) : []
+    const codeResource={id,sourceId,sourceName:name,sourceUrl:url,controls,controlsReady:true,license,sourceAvailable:true,
+      previewStatus:'verified',previewUrl:'/component-sandbox/?id='+id,detailUrl:'/data/component-code/items/'+id+'.json'}
+    const item={id,kind:'website-component',componentType:type,channel:'components',nameZh:title,nameEn:title,
+      source:{name,nameEn:name,url},sourceUrl:url,descriptionZh,descriptionEn,
+      tags:[zh,en,vector?name:author,...words.split(',').filter(Boolean)],codeResource,
+      previewUrl:'collection:'+id,previewKind:'image',offers:[{scope:'source-code',sourceAvailable:true,license,sourceCost:'free',access:'free'}]}
+    byId.set(id,{item,lib,position,path,author})
+    return item
+  })
+}
 
 async function assets(position) {
   const key = 's'+String(Math.floor(position/64)).padStart(3,'0')
