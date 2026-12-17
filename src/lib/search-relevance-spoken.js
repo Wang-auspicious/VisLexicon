@@ -1,3 +1,4 @@
+import { actionVariants } from './search-interactions.js'
 import { interpret, families, normalizeText, matchesFamily } from './search-intent.js'
 import { queryRequirements } from './discovery-scopes.js'
 
@@ -50,6 +51,7 @@ export const language = [
 // Feature evidence applies only within the selected object. Screen out
 // negative variants without requiring prose to contain a component name.
 const signals = {
+  otp: [[/粘|贴|每个|每格|分格|一格|方格|分开|逐位|一位|数字|paste|slots|digit/, /分格验证码|焦点自动|自动跳格|auto advancing|auto focus next|paste code/]],
   rating: [[/星|star/, /star rating|rating star|星级/]],
   accordion: [[/问题|回答|答案|问答|faq/, /faq accordion|accordion faq|常见问题/]],
   resizer: [[/鼠标|拖|拉|分栏|宽窄|两栏/, /可拖拽|draggable|splitter handle|resizable panel/]],
@@ -79,8 +81,8 @@ const penalties = /(?:^| )(?:deprecated|broken|placeholder|test only|screenshots
 // Project a small set of clean, concrete variants for the instant list.
 // Match the same control properties as final ranking, not popular queries.
 export function representativeVariants(topic, rows) {
-  const patterns=signals[topic]
-  if(!patterns)return []
+  const patterns=[...(signals[topic] || []), ...actionVariants.filter(([key])=>key===topic)]
+  if(!patterns.length)return []
   const candidates=rows.filter(row=>row[1]==='components').map(row=>{
     const title=normalizeText(row[2]+' '+row[3])
     const score=Math.max(-2,Math.min(5,row[9]/160)) - title.length/120
@@ -98,6 +100,7 @@ export function representativeVariants(topic, rows) {
 export function scoreMatches(rows, plan) {
   const {positive, family, channel, theme, terms, wanted, negative, features, avoid, needs}=plan
   const cues=language.filter(([re])=>re.test(positive))
+  const variants=(plan.variants || []).filter(([topic])=>topic===family)
   const preferences=(signals[family] || []).filter(([when])=>when.test(positive))
   const requireDrag = /拖|拽|丢进|扔进|扔到|松手|drag\b/.test(positive)
   const requireActive = requireDrag || /输入|选中|勾选|打分|点选|选择|可调|可编辑/.test(positive)
@@ -129,10 +132,16 @@ export function scoreMatches(rows, plan) {
     let score=exact ? 2000 : 0
     if (main) {
       score+=witness===2?64:32
+      // A clearable text field, for example, should outrank a date input
+      // whose title merely describes clearing part of a date.
+      for (const [,evidence] of variants) if (evidence.test(head)) score+=56
+      if (family==='input' && variants.length && !/文件|日期|日历|标签|时间|date|file|tags?/.test(positive)
+          && /\b(?:date|file|tags|time|picker|masked)\b/.test(head)) score-=32
       for(const [,proof] of preferences) {
         if(proof.test(head))score+=26
         else if(proof.test(copy))score+=12
       }
+      if (family==='otp' && !/字母|letters?|alphanumeric/.test(positive) && /数字|纯数|digits?|numeric/.test(positive) && /alphanumeric|letters|alphabet/.test(head)) score-=32
       if (family==='selectRows' && /几行|多行|多选|批量|同时/.test(positive) && /single|radio|no bulk|disable/.test(head)) score-=45
       if (family==='rating' && /打分|点|选|提交/.test(positive) && /read ?only|disabled|size table/.test(head))score-=32
       if (family==='drawer' && !/深色|暗黑|dark/.test(positive) && /dark|permanent|fixed/.test(head))score-=9
@@ -150,6 +159,7 @@ export function scoreMatches(rows, plan) {
       if (family==='password' && /forgot|reset|strength|protect|recover|change password/.test(head)) score-=26
       if (family==='order' && /外卖|骑手|出餐|备餐/.test(positive) && /外卖|备餐|打包/.test(head))score+=60
       if (family==='order' && /(?:送|外卖|骑手|出餐|备餐)/.test(positive) && /外卖|备餐|配送|打包|delivery/.test(full)) score+=38
+      if (family==='carousel' && features.some(([key])=>key==='glass') && /glass|frosted|玻璃/.test(head)) score+=23
       if (family==='carousel' && /中间|两侧|两边|旁边/.test(positive) && /cover ?flow|center|focus|stack|depth|carousel scale/.test(head)) score+=24
       if (family==='carousel' && /marquee/.test(head) && !/marquee|跑马灯/.test(positive)) score-=16
     }

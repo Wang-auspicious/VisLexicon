@@ -224,3 +224,39 @@ test('explicitly disabling a requested behavior cannot boost its relevance',()=>
   assert.deepEqual(rank('拖文件进框，放手就传',choices),['ok'])
   assert.equal(rank('File Upload Disabled',choices)[0],'disabled')
 })
+
+test('combines actions and their outcomes independently of clause order',()=>{
+  for(const [query,subject] of [
+    ['日历里点三号和七号，把之间整段标亮', 'rangeDate'],
+    ['Pick Monday through Thursday and highlight the days in between','rangeDate'],
+    ['收到的几个数字一起粘进去，每个框填一个','otp'],
+    ['文章越往后看，那根横杠也越长','reading'],
+    ['文档往这个区域一丢就开始传','drop'],
+    ['内容出来之前用会发亮的占位条','skeleton'],
+    ['往一旁甩掉最上面那张卡，露出下面的','swipeCards'],
+    ['按住照片中线拖开比较两边变化', 'compare'],
+    ['不需要返回顶端按钮，给我带自动播放的相册轮播','carousel'],
+    ['复制链接成功以后弹个提示','toast'],
+  ])assert.equal(planSearch(query).subject,subject,query)
+})
+
+test('use title evidence for an action, never borrow an incidental tag',()=>{
+  for(const [q,id,a,b] of [
+    ['帐号输入栏想一键清除文字','clear','Input With Clear Button','Date Input Clear Section Mode'],
+    ['光标挪到头像上弹出用户资料','profile','Avatar With Hover Card','Avatar Stack Hover'],
+    ['滚了好久想按一次就跳回页首','top','Back To Top Button','Affix Top Button'],
+    ['还在加载时灰色占位块上面有一道亮光','shine','Skeleton Shimmer','Skeleton'],
+    ['图片一组一组地左右滑，想做成冰透的质感','glass','Liquid Glass Carousel','Image Carousel'],
+  ]){
+    assert.equal(rank(q,[row('wrong',b,{9:1000,12:a}),row(id,a,{9:5})])[0],id,q)
+  }
+  assert.notEqual(planSearch('给头像加个在线小绿点').subject,'card')
+  assert.notEqual(planSearch('把右上角的按钮固定在顶部').subject,'carousel')
+  assert.notEqual(planSearch('这周四做个民宿的海报生成提示词').subject,'rangeDate')
+})
+
+test('numeric entry should prefer evidence of focus movement to static slot layout',()=>{
+  const choices=[row('layout','Separated OTP Input'),row('entry','OTP Input',{4:'焦点自动前进，退格可以修改上一位'})]
+  assert.equal(rank('短信里的数字分开填在小格子里',choices)[0],'entry')
+  assert.equal(rank('Separated OTP Input',choices)[0],'layout')
+})

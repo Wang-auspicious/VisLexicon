@@ -83,8 +83,53 @@ export const interactions = [
   ]],
 ]
 
+// A variant requires an action AND the thing it changes. The same title
+// evidence is used when selecting preview records and when ranking all rows.
+export const actionVariants = [
+  ['input', /^(?:(?:input|text field) (?:with )?(?:a )?clear button|clear input field|可清空输入)/, [
+    /输入|文本框|搜索框|检索框|账号|帐号|用户名|input|search (?:box|field)|text field/,
+    /清空|清除|清掉|删光|全删|一键删|一扫而空|点.{0,5}(?:叉|×)|clear\b|erase all/,
+  ]],
+  ['avatar', /(?:avatar.*hover card|hover card.*avatar|头像悬浮卡)/, [
+    /头像|头像框|avatar/,
+    /鼠标|光标|悬停|移上|移到|移开|移走|hover|pointer/,
+    /介绍|资料|名片|信息|简介|详情|卡片|bio\b|profile|details|card/,
+  ]],
+  ['button', /(?:back|scroll|return) (?:to )?top button|(?:返回|回到)顶部按钮/, [
+    /(?:回|返|跳|滚|拉|滑|飞|翻|去).{0,6}(?:顶部|顶端|最上|页首|开头|最前面)|\b(?:back|return|scroll) (?:up )?to (?:the )?top\b/,
+    /按钮|一下|点击|点完|按|一键|右下|浮动|悬浮|一按|button|click|tap|返回顶部|回到顶部|back to top/,
+  ]],
+  ['skeleton', /shimmer|skeleton (?:wave|pulse)|扫光|流光/, [
+    /灰条|灰块|骨架|占位|还没加载|等数据|加载中|skeleton|placeholder/,
+    /亮光|亮条|亮带|一道光|一.[光亮]|扫|闪|发亮|流光|shimmer|shine|glint|pulse/,
+  ]],
+  ['swipeCards', /swipe (?:deck|cards?)|swipeable cards?|tinder cards/, [
+    /叠|摞|一沓|卡牌|扑克|顶上|最上面|最前面|deck|stack/,
+    /扔|甩|丢|移开|推开|(?:划|滑|拖|拽|拨|抽)(?:掉|走|出去|开|出)|swipe|dismiss|flick/,
+    /卡|牌|张|cards?|deck/,
+  ]],
+]
+
+const day = /(?:(?:星期|礼拜|周)[一二三四五六日天]|(?:\d{1,2}|[一二三四五六七八九十廿]{1,3})[号日]|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b)/g
+function dateInterval(text) {
+  const bounds = text.match(day)
+  return bounds?.length >= 2 &&
+    /中间|之间|跨天|连着|首尾|两端|整段|住几晚|连住|between|through/.test(text) &&
+    /选|点|涂|标|日历|订房|订酒店|民宿|预订|住宿|日期|挑|pick|highlight|select|book|calendar/.test(text)
+}
+
+export function describedVariants(text) {
+  return actionVariants.filter(([,,clauses])=>clauses.every(test=>test.test(text)))
+}
+
 const byTopic=new Map(interactions.map(([key,,pairs])=>[key,pairs]))
 const contextual = [
+  ['reading', [/读|文章|长文|正文|阅读|article|reading/, /条|细线|杠|横线|进度|bar|line/, /变长|越长|走到|填满|跟着|增加|向右|拉长|前进|grow|fill|advance/]],
+  ['otp', [/数字|验证码|短信|登录码|校验码|动态码|digits?|verification|sign in/, /格|多个框|每个框|分开|一位|小框|boxes|cells|slots/, /粘|贴|粘贴|分到|分配|分别|自动填|每个|paste|auto ?fill|distribute/]],
+  ['drop', [/文件|附件|文档|资料|files?|documents?/, /框|区域|虚线|桌面|拖到|丢到|丢进|放进|drop|drag/, /扔|丢|拽|拖|松手|放手|drop|drag/]],
+  ['skeleton', [/加载|内容|没回来|没出来|等待|数据|没到|还没|loading|waiting/, /占位条|骨架|灰色?条|灰色?块|placeholder|shimmer/]],
+  ['compare', [/图|照片|相片|影像/, /中线|中缝|分界|分割|分隔|拉杆/, /对比|对照|比较|变化|前后|修完/]],
+  ['toast', [/完成|成功|失败|保存|提交/, /弹|冒|出现|浮出|蹦/, /消息|提示|通知/]],
   ['drawer', [/底下|下方|底部|下面|下边|从下|手机|半屏/, /操作面板|半屏菜单|滑出|弹出半|拉起|上拉面板|(?:分享|取消|弹出|操作|手机).{0,9}(?:菜单|面板|选项)|(?:菜单|选项).{0,12}(?:取消|分享|操作)/]],
   ['tree', [/树形|树状|文件夹|目录树/, /展开|收起|层级|节点/]],
   ['marquee', [/评价|评语|评论|口碑|客户反馈|用户反馈|好评|留言|评论墙|名单|见证|客户|商标|品牌|logo|公司标志/, /向上|往上|移动|横移|循环|不停|慢慢走|滚动|往左|往右|滚过去|跑起来/]],
@@ -109,16 +154,17 @@ function splitLayout(text) {
   return (opposed || workspaces) && (dimensions || (separator && !/照片|相片|原图|修图|对比图|图片/.test(text)))
 }
 
-export function inferInteraction(text, families) {
+export function inferInteraction(text, families, variants = describedVariants(text)) {
   const matches = []
   for (const rule of families) {
     const [key,title,spoken]=rule
+    const specific = variants.some(([topic])=>topic===key) || (key==='rangeDate' && dateInterval(text))
     const pair = (key==='resizer' && splitLayout(text)) || byTopic.get(key)?.some(parts=>parts.every(pattern=>pattern.test(text)))
     const named = title.test(text)
-    if (!pair && !named && !spoken?.test(text)) continue
+    if (!specific && !pair && !named && !spoken?.test(text)) continue
     // Prefer a described operation over an incidental control, e.g. a
     // button highlighted as one step of a tour. Retain secondary cues.
-    const weight = pair ? 2 : 1
+    const weight = specific ? 3 : pair ? 2 : 1
     matches.push({rule,weight})
   }
   return matches.sort((a,b)=>b.weight-a.weight).map(hit=>hit.rule)

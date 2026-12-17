@@ -1,4 +1,4 @@
-import { interactions, inferInteraction } from './search-interactions.js'
+import { interactions, inferInteraction, describedVariants } from './search-interactions.js'
 
 // Retrieval units are actions or objects, never queries or fixed result IDs.
 // The middle pattern is a document witness. The last pattern covers ways
@@ -113,7 +113,8 @@ export function interpret(query, scope='all') {
     return ' '
   }).replace(/^.*(?:改成|换成|改为|而是|其实我要|instead,)/u,'').trim()
   const excluded = negative.join(' ')
-  const wanted = inferInteraction(positive,families)
+  const variants = describedVariants(positive)
+  const wanted = inferInteraction(positive,families,variants)
   const first = wanted[0]?.[0]
   // A site can be the destination for a control, or itself the requested reference.
   const siteContext = /(?:网站|站点|网页)(?:的)?(?:上|里|中|顶部|底部|边上|左侧|右侧|首页|页头|页脚)|(?:我|自己|自家)的(?:网站|站点)/.test(positive)
@@ -130,8 +131,9 @@ export function interpret(query, scope='all') {
   const channel = scope === 'all' ? (['image','design'].includes(object) ? 'skills' : object) : scope
   const theme = channel === 'skills' && ['image','design'].includes(object) ? object : ''
   const family = channel && !['components','atlas','curation'].includes(channel) ? '' : first
-  return { text, positive, excluded, negative, family, wanted, channel, theme,
+  return { text, positive, excluded, negative, family, wanted, variants, channel, theme,
     terms:wordKeys(positive).filter(k => !generic.test(k)),
-    features:effects.filter(([,re]) => re.test(positive)),
+    features:effects.filter(([key,re]) => re.test(positive) ||
+      (key==='glass' && family==='carousel' && /冰透|透亮|半透明|通透|translucent/.test(positive))),
     avoid:effects.concat(families).filter(([,re]) => re.test(excluded) && !re.test(positive)) }
 }
