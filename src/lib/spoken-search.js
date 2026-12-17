@@ -1,8 +1,8 @@
-import { records } from './search-titles.js'
+import { records, preparedTitleMatches, titleBucket } from './search-titles.js'
 import { language, asResult, orderMatches, planSearch } from './search-relevance-spoken.js'
 
-const manifest=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
-  ? import.meta.glob('../search-snapshot/subjects.json',{eager:true,import:'default'})['../search-snapshot/subjects.json'] : null
+const loadManifest=import.meta.env?.VITE_SEARCH_SNAPSHOT==='1'
+  ? import.meta.glob('../search-snapshot/subjects.json',{import:'default'})['../search-snapshot/subjects.json'] : null
 
 export function createSpokenIndex(index, read=records) {
   const recent=new Map()
@@ -43,6 +43,7 @@ export function createSpokenIndex(index, read=records) {
     return orderMatches(list,plan).slice(0,6).map(asResult)
   }
   function previewCards(plan) {
+    if(plan.names)return plan.names.slice(0,6).map(unit=>({...unit,tags:[],kind:'website-component',provisional:true}))
     if(!index.cardPreviews) return []
     return preview(plan).flatMap(unit=>{
       const fields=index.cardPreviews[unit.id]
@@ -53,7 +54,22 @@ export function createSpokenIndex(index, read=records) {
     })
   }
 
+  async function namedCards(plan,signal,filters) {
+    if(!index.prepared?.length)return null
+    const urls=new Set(plan.names.map(unit=>index.prepared[titleBucket(unit.id)%index.prepared.length]))
+    const parts=await Promise.all([...urls].map(url=>get(url,signal)))
+    if(parts.some(part=>part.topic!=='prepared'))throw Error('Wrong title group')
+    const byId=new Map(parts.flatMap(part=>part.details))
+    return plan.names.map(unit=>{
+      const card=byId.get(unit.id)
+      if(!card || card.id!==unit.id)throw Error('Missing named component')
+      return {...card,scope:'components'}
+    }).filter(card=>(!filters.source||card.codeResource?.sourceId===filters.source) &&
+      (!filters.type||filters.type===card.componentType))
+  }
+
   async function search(plan,signal,filters=null) {
+    if(plan.names) return namedCards(plan,signal,filters||{})
     const base=index.subjects[plan.subject]
     const detailed=Boolean(filters)
     const facets=base?.facets
@@ -104,7 +120,34 @@ export function createSpokenIndex(index, read=records) {
   return {search,preview,previewCards,size:index.size,topicSize:key=>index.subjects[key]?.count}
 }
 
-export const spokenIndex=manifest && typeof DecompressionStream==='function'?createSpokenIndex(manifest):null
+// Start reading the snapshot in parallel with the route. An immediate input
+// waits for the same promise, not a second copy or the legacy full search.
+export function deferSpokenIndex(load) {
+  let engine, pending
+  const prepare=()=>{
+    if (!pending) pending=load().then(value=>{engine=value;return value}).catch(error=>{
+      pending=undefined
+      throw error
+    })
+    return pending
+  }
+  return {
+    prepare,
+    ready:()=>Boolean(engine),
+    topicSize:key=>engine?.topicSize(key),
+    preview:plan=>engine?.preview(plan)??[],
+    previewCards:plan=>engine?.previewCards(plan)??[],
+    async search(plan,signal,filters){
+      const current=await prepare()
+      signal?.throwIfAborted()
+      return current.search(plan,signal,filters)
+    },
+  }
+}
+export const spokenIndex=loadManifest && typeof DecompressionStream==='function'
+  ? deferSpokenIndex(async()=>createSpokenIndex(await loadManifest())):null
+if (spokenIndex && typeof document!=='undefined') void spokenIndex.prepare().catch(()=>{})
+
 export function spokenPlan(query,scope,index=spokenIndex) {
   if(!index || query.trim().length<2 || query.length>320 || /^https?:/i.test(query.trim()))return null
   const plan=planSearch(query,scope)
@@ -114,7 +157,12 @@ export function spokenPlan(query,scope,index=spokenIndex) {
 
 export function cardPlan(query,scope,theme,index=spokenIndex) {
   const plan=spokenPlan(query,scope,index)
-  if(!plan || !index.topicSize(plan.subject))return null
+  if(!plan)return null
+  if(!plan.subject && !theme && !plan.negative.length && !Object.values(plan.needs).some(Boolean)) {
+    const names=preparedTitleMatches(query,scope,Number.MAX_SAFE_INTEGER)
+    if(names.length)return {...plan,names}
+  }
+  if(!index.topicSize(plan.subject))return null
   if(theme && theme!==plan.theme)return null
   // A bare channel with no object would rank a whole library on incidental
   // words. Leave those requests with the channel's own text search.
@@ -139,16 +187,18 @@ export function componentRequests(request,index=spokenIndex) {
     if(path==='/api/discovery/prepare' && !payload.allowedIds &&
        Object.keys(payload.filters||{}).every(k=>['kind','type','source'].includes(k)) &&
        (!payload.filters?.kind || (payload.scope==='components' && payload.filters.kind==='website-component'))) {
+      const start=performance.now()
+      if(index?.prepare)await index.prepare().catch(()=>{})
+      signal.throwIfAborted()
       const plan=cardPlan(payload.query,payload.scope,payload.theme,index)
       if(plan) {
         try {
-          const start=performance.now()
           const rows=await index.search(plan,signal,payload.filters||{})
           if(rows && (rows.length || payload.scope==='components')) {
             signal.throwIfAborted()
             session={scope:payload.scope,mode:'local',theme:payload.theme||'',query:payload.query,refineToken:'subject-'+(++serial),
               autoReview:false,remainingCount:0,matchCount:rows.length,lexicalMatchCount:rows.length,
-              totalIndexed:index.topicSize(plan.subject),searchElapsedMs:Math.round(performance.now()-start),
+              totalIndexed:plan.names?.length ?? index.topicSize(plan.subject),searchElapsedMs:Math.round(performance.now()-start),
               retrievalMode:'subject',units:rows}
             return {...session,units:rows.slice(0,payload.limit)}
           }

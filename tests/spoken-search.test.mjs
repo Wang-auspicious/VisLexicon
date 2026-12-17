@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { orderMatches, planSearch } from '../src/lib/search-relevance-spoken.js'
-import { componentRequests, createSpokenIndex } from '../src/lib/spoken-search.js'
+import { componentRequests, createSpokenIndex, deferSpokenIndex } from '../src/lib/spoken-search.js'
 
 const row=(id,title,overrides={})=>Object.assign([id,'components',title,'','','','Library','','website-component',600,0,'','',''],overrides)
 const rank=(q,rows,scope)=>orderMatches(rows,planSearch(q,scope)).map(r=>r[0])
@@ -130,4 +130,35 @@ test('natural formatting, controls and passive samples keep distinct meanings',(
   assert.equal(planSearch('手机下方的分享菜单里有取消选项').subject,'drawer')
   assert.equal(rank('想调颜色的透明度',[row('passive','Color Swatch Transparency'),row('input','Color Picker With Transparent Value')])[0],'input')
   assert.equal(rank('看包裹物流到哪一步',[row('order','AI Order Status'),row('delivery','Delivery Tracker')])[0],'delivery')
+})
+
+test('opening and an immediate input share one request and recover from a failed preload',async()=>{
+  let calls=0,resolve
+  const engine={preview:()=>['hit'],search:async()=>['result']}
+  const deferred=deferSpokenIndex(()=>{
+    calls++
+    if(calls===1)return Promise.reject(Error('retry'))
+    return new Promise(done=>{resolve=done})
+  })
+  await assert.rejects(deferred.prepare(),/retry/)
+  const warm=deferred.prepare(),ctrl=new AbortController()
+  const pending=deferred.search({})
+  const obsolete=deferred.search({},ctrl.signal)
+  assert.deepEqual(deferred.preview({}),[])
+  ctrl.abort()
+  resolve(engine)
+  await warm
+  assert.deepEqual(await pending,['result'])
+  await assert.rejects(obsolete,{name:'AbortError'})
+  assert.deepEqual(deferred.preview({}),['hit'])
+  assert.equal(calls,2)
+})
+
+test('named detail groups preserve IDs and cannot silently cross a source filter',async()=>{
+  const card={id:'sample',nameZh:'Example Item',codeResource:{id:'sample',sourceId:'sample-kit'}}
+  const index=createSpokenIndex({version:1,prepared:['named']},async()=>({version:1,topic:'prepared',details:[[card.id,card]]}))
+  const plan={names:[{id:card.id}]}
+  assert.equal((await index.search(plan,undefined,{source:'sample-kit'}))[0].id,card.id)
+  assert.deepEqual(await index.search(plan,undefined,{source:'other'}),[])
+  await assert.rejects(index.search({names:[{id:'missing'}]}),/Missing named/)
 })

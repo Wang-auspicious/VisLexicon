@@ -54,7 +54,7 @@ const signals = {
   drawer: [[/手机|底|下边|下方|下面|从下|取消|分享/, /bottom sheet|action sheet|bottom drawer|底部|动作面板/]],
   pagination: [[/跳|输入|直达|指定/, /jump|go to|input|quick|goto/]],
   order: [[/物流|快递|发货|包裹|运输/, /deliver|track|物流|配送|运输/]],
-  reorder: [[/清单|列表|任务|条目|一项/, /list|item|列表/]],
+  reorder: [[/清单|列表|任务|条目|一项/, /list|列表/]],
   reaction: [[/消息|气泡|对话|聊天|长按/, /message|bubble|chat/], [/表情|emoji/, /emoji/]],
   typingStatus: [[/消息|对方|聊天/, /chat|bubble/]],
   tour: [[/引导|高亮|压暗|分步|初次|刚进|一进/, /guided|feature|spotlight|product tour|overlay/]],
@@ -73,6 +73,25 @@ const signals = {
 }
 const decisive = new Set(['glass','logo','pause','auto','show','drink','magnet','project','flip','tilt'])
 const penalties = /(?:^| )(?:deprecated|broken|placeholder|test only|screenshots?|unstable)(?: |$)|已废弃|占位示例/
+// Project a small set of clean, concrete variants for the instant list.
+// Match the same control properties as final ranking, not popular queries.
+export function representativeVariants(topic, rows) {
+  const patterns=signals[topic]
+  if(!patterns)return []
+  const candidates=rows.filter(row=>row[1]==='components').map(row=>{
+    const title=normalizeText(row[2]+' '+row[3])
+    const score=Math.max(-2,Math.min(5,row[9]/160)) - title.length/120
+    return {row,title,score}
+  }).filter(({title})=>!penalties.test(title) && !/\b(?:disabled|dark|unstable|snapshot|demo only|no drag)\b|禁用|失效/.test(title))
+  const selected=new Set()
+  for(const [,evidence] of patterns) {
+    const matches=candidates.filter(({title})=>evidence.test(title))
+    matches.sort((a,b)=>b.score-a.score)
+    for(const entry of matches.slice(0,2))selected.add(entry.row)
+  }
+  return Array.from(selected)
+}
+
 export function scoreMatches(rows, plan) {
   const {positive, family, channel, theme, terms, wanted, negative, features, avoid, needs}=plan
   const cues=language.filter(([re])=>re.test(positive))
@@ -104,6 +123,8 @@ export function scoreMatches(rows, plan) {
       }
       if (family==='selectRows' && /几行|多行|多选|批量|同时/.test(positive) && /single|radio|no bulk|disable/.test(head)) score-=45
       if (family==='fileTree' && /拖|移动/.test(positive) && /no drag|disable|read only/.test(head))score-=45
+      if (family==='reorder' && /清单|列表|一项/.test(positive) && /column|table|form|grid/.test(head))score-=18
+      if (family==='selectRows' && /多行|几行|批量/.test(positive) && /pagination|column select/.test(head))score-=14
       if (family==='masonry' && /logo|icon/.test(head))score-=32
       if (group==='components' && !channel) score+=28
       for(const [,pattern] of wanted.slice(1)) if(pattern.test(head))score+=12

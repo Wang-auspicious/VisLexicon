@@ -1,5 +1,7 @@
 // Add the fields used by the search drawer to a verified subject snapshot.
 // Existing component cards retain the source and permission data of the release.
+import {titleBucket} from '../src/lib/search-titles.js'
+import {unitFileName} from '../src/lib/static-search-paths.js'
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
 import path from 'node:path'
 import {gunzipSync,gzipSync} from 'node:zlib'
@@ -69,5 +71,33 @@ for(const [topic,group] of Object.entries(index.subjects)){
 }
 assert.equal(previews.size,previewIds.size)
 index.cardPreviews=Object.fromEntries(previews)
+
+// Exact component names share the prepared manifest with the global bar.
+// Keep full details outside the entry module and validate all identifiers.
+const [prepared,cardRoot]=process.argv.slice(6)
+if(prepared && cardRoot){
+  const names=read(prepared).prepared
+  const buckets=Array.from({length:16},()=>[])
+  for(const [id,titles] of Object.entries(names)){
+    if(!Array.isArray(titles)||!titles.length)continue
+    const unit=corpus.get(id)
+    assert.ok(unit && unit.channel==='components',id)
+    const filename=path.join(cardRoot,unitFileName(id))
+    const source=existsSync(filename)?read(filename):unit
+    assert.equal(source.id,id)
+    assert.ok(source.codeResource,id)
+    buckets[titleBucket(id)%buckets.length].push([id,{
+      ...card(unit),id,nameZh:unit.nameZh,nameEn:unit.nameEn||unit.nameZh,
+      channel:unit.channel,kind:unit.kind,codeResource:source.codeResource
+    }])
+  }
+  index.prepared=buckets.map(details=>{
+    const raw=gzipSync(encode({version:index.version,topic:'prepared',details}),{level:6})
+    const file='names-'+sha(raw)+'.js'
+    writeFileSync(path.join(out,file),'export default '+JSON.stringify(raw.toString('base64')))
+    return '/assets/'+file
+  })
+  console.log('prepared',buckets.reduce((n,group)=>n+group.length,0))
+}
 writeFileSync(path.join(out,'subjects.json'),encode(index))
 console.log('related',count,total,'preview cards',previews.size,gzipSync(encode(index.cardPreviews)).length)

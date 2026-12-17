@@ -3,7 +3,7 @@ import path from 'node:path'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {families,effects,normalizeText} from '../src/lib/search-intent.js'
-import {language} from '../src/lib/search-relevance-spoken.js'
+import {language, representativeVariants} from '../src/lib/search-relevance-spoken.js'
 
 // Build projection lists from the exact same evidence as the parent subject.
 // A subject can choose a smaller posting only for a named object with proof.
@@ -55,6 +55,11 @@ for(const [key,group] of Object.entries(index.subjects)){
     map.set(key+'/'+channel,candidates.length?[...new Set([...candidates.slice(0,2),candidates.slice().sort((a,b)=>a[2].length-b[2].length)[0]])]:[])
   }
   if(rows.length<=12) index.preview[key]=rows.filter(r=>r[1]==='components')
+  const previews=index.preview[key]??=[]
+  const existing=new Set(previews.map(row=>row[0]))
+  for(const variant of representativeVariants(key,rows)) {
+    if(!existing.has(variant[0]))previews.push(variant)
+  }
   // Select the strongest published variant of the same named component,
   // keeping its rights and the evidence used during the full comparison.
   const byName=new Map()
