@@ -13,18 +13,22 @@ const number=s=>{
 }
 // Quantifiers inside the requested UI (columns, steps, digits, ...) do not
 // constrain the page size. Count a request at the head or an explicit limit.
-const quantity=/(?:找|来|给|推荐|列|只留|最多|一共|总共|留下?|换|挑|选|看|展示|返回|补|追加|新增|再加|增加|多加|添|还要|只要|想要|想看|我要|^要|保留|前|限制|精简|缩减|凑|扩充|显示|^)(?:给我|我|出|下|要|到|成|为|上|一下|几个里面的)?\s*(\d{1,2}|[一两二三四五六七八九十]{1,3})\s*(?:个|条|款|套|项|家|张|种|例|组|份|站|(?=$))|\b(?:top|only|give me|show(?: me)?|list|return|another|add|more|just|suggest|recommend|want|need|set of|limit to)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/giu
+const quantity=/(?:找|来|给|推荐|需要|想挑|希望有|有没有|帮忙选|麻烦给|列|只留|最多|一共|总共|留下?|换|挑|选|看|展示|返回|补|追加|新增|再加|增加|多加|添|还要|只要|想要|想看|我要|^要|保留|前|限制|精简|缩减|凑|扩充|显示|^)(?:给我|我|出|下|要|到|成|为|上|一下|几个里面的)?\s*(\d{1,2}|[一两二三四五六七八九十]{1,3})\s*(?:个|条|款|套|项|家|张|种|例|组|份|站|(?=$))|\b(?:top|only|give me|show(?: me)?|list|return|another|add|more|just|suggest|recommend|want|need|set of|limit to)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/giu
 const measure=/^(?:可见的?|不同的?)?(?:图片|照片|张图|阶段|节点|步骤|进度节点|文字|相片|页面|列|行|年|月份|分钟|元素|选项|状态|按钮|输入框|文件|颜色|数字|星星|字符|小格)/
 function counts(text){
   return [...text.matchAll(quantity)].filter(m=>{
     const tail=text.slice(m.index+m[0].length).trim()
     const left=text.slice(0,m.index)
+    if(/(?:不|并不|无须|别|不用|不想|不要|不必)\s*$/u.test(left))return false
     if(m[2])return !/^[- ]?(?:digits?|columns?|rows?|steps?|images?|photos?|items? per)\b/i.test(tail)
     if(/(?:点击后|单击后|按下后|界面里|里面|用来|之后|同时|弹出|中|每行|放入|一次|同时能|最多能|能够|可以|限选|多选|滑动|只能)$/u.test(left))return false
     // A leading count belongs to the requested collection when the
     // following noun modifies an explicit deliverable.
     if(!left&&/[个款套项例组家份]$/u.test(m[0])&&/(?:组件|控件|模板|布局|样例|示例|案例|网站|方案|选项|文档|清单|缩略图|入口|预览框|单元|样式)$/.test(tail)&&
         !/一起|同时|并排|同一|各自|每个|拼成|分别|组成|排成|轮流|之间/.test(tail))return true
+    if(/^(?:需要|希望有|有没有)/u.test(m[0])&&
+       /^(?:属于|不同的?|并排的?)?(?:数字|图像|图片|照片|文字|阶段|步骤|节点|列|行|颜色|状态|元素|字段|按键|选项|模块|用户|部门|人|销售额|月份|数据点)/u.test(tail)&&
+       !/(?:样例|组件|图表|模板|方案|图片处理|效果|控件|案例|网站|作法|做法|入口|工具)(?:$|[，。,.、；;])/u.test(tail))return false
     if(measure.test(tail)&&(!/^(?:找|推荐|挑|返回|只留|只要|列|补|新增|追加|给我)/u.test(m[0])||m.index>4))return false
     if(/^(?:\d|[一二三四五六七八九十两])/.test(m[0])&&/里|同时|展示|一次|一起|组成|排成|拼成|之间|并排|输入|同一|操作|轮流|各自|放在/.test(tail))return false
     return true
@@ -46,19 +50,34 @@ const punctuation=/[\s,，。!?？！;；、.]+/gu
 const opAmount=/(?:\d{1,2}(?![0-9a-zA-Z])|[一两二三四五六七八九十]{1,3}(?![些下点样批套波组轮共]))(?:\s*(?:个|条|款|种|套|家|份|例|项|张))?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b/iu
 const verbs=[
   ['limit',/(?:只(?:给|想|要|保留|留|需要|看)|仅(?:限|要|留)|总共|一共|最多|精简|缩减|保留|留下?|减(?:少)?到|限制|换成|前(?=\d)|够了|\b(?:top|limit|keep|total|only|just|maximum)\b)/gi],
-  ['replace',/(?:重新|换(?:掉|成)?|另(?:一批|一组|外的|来|换)|别的|另外的|其[他它]的?|不一样|不同|新(?:的|款|一批)|没(?:看|见|出现)过|(?:不(?:要)?|别)(?:再)?(?:跟|和)?(?:.{0,8})?(?:重复|一样|相同|看过|见过|出现过)|不要(?:之前|刚才|原来)|\b(?:different|another batch|others?|alternatives?|replace|instead|new|no repeats?)\b)/gi],
+  ['replace',/(?:重新|换(?:掉|成)?|另(?:一批|一组|外的|来|换)|别的|另外的|其[他它]的?|不一样|不同|新(?:的|款|一批)|没(?:看|见|展示|出现)过|(?:不(?:要)?|别)(?:再)?(?:跟|和)?(?:.{0,8})?(?:重复|一样|相同|看过|见过|出现过)|不要(?:之前|刚才|原来)|\b(?:different|another batch|others?|alternatives?|replace|instead|new|no repeats?)\b)/gi],
   ['add',/(?:再|多|更多|还(?:有|要)|增加|继续|接着|另(?:外)?|扩(?:充|展|大)|补充?|追加|加|添|新增|\b(?:more|another|expand|broaden|additional|continue|add|going)\b)/gi],
   ['distinct',/(?:去重|不重样|不重复|\b(?:no duplicates?|without repeating)\b)/gi],
 ]
-const commandWords=/(?:麻烦|请|一下|还是|还有|有没有|帮忙|除了|就行|只需|多点|除了|基础上|数量|在此|原来|之前|刚才|上次|上面|这些|那些|这样|几个|一些|不同的|可以|可否|推荐|挑选|能否|能不能|能不|可不可以|展示|看看|显示|列出|列举|结果|选择|备选|候选|选项|方案|类似|相近|相关|一样|搜索|检索|范围|相同|重新|更多|继续|想要|想看|没有|这么|口味|点儿|一下|不够|少点|一点|几|帮|给|我|想|要|找|整|看|提|列|挑|选|能|来|下|等|再|先|也|上|到|成|为|在|就|一|另|批|些|这|那|款|种|项|张|份|条|套|组|家|个|轮|波|点|只|吧|呢|了|啊|吗|还|不|和|的|新|\b(?:please|give|show|find|get|see|them|their|those|these|this|ones|me|something|as|that|like|similar|can|want|you|we|would|need|could|reference|for|it|i|by|to|look|search|of|some|the|same|a|few|batch|results?|items?|suggestions?|examples?|choices?|options?|matches|recommendations?)\b)/giu
+const commandWords=/(?:把|展示过|展示的|那批|留着|不要删|不删|\b(?:what we have|and|already seen|batch|with|we have)\b|麻烦|请|一下|还是|还有|有没有|帮忙|除了|就行|只需|多点|除了|基础上|数量|在此|原来|之前|刚才|上次|上面|这些|那些|这样|几个|一些|不同的|可以|可否|推荐|挑选|能否|能不能|能不|可不可以|展示|看看|显示|列出|列举|结果|选择|备选|候选|选项|方案|类似|相近|相关|一样|搜索|检索|范围|相同|重新|更多|继续|想要|想看|没有|这么|口味|点儿|一下|不够|少点|一点|几|帮|给|我|想|要|找|整|看|提|列|挑|选|能|来|下|等|再|先|也|上|到|成|为|在|就|一|另|批|些|这|那|款|种|项|张|份|条|套|组|家|个|轮|波|点|只|吧|呢|了|啊|吗|还|不|和|的|新|\b(?:please|give|show|find|get|see|them|their|those|these|this|ones|me|something|as|that|like|similar|can|want|you|we|would|need|could|reference|for|it|i|by|to|look|search|of|some|the|same|a|few|batch|results?|items?|suggestions?|examples?|choices?|options?|matches|recommendations?)\b)/giu
+
+// Keep a count separate from the operation it quantifies. A clause about
+// duplicates qualifies the edit and does not by itself clear an existing list.
+function composeEdits(commands){
+  if(!commands.length)return null
+  const lastCount=commands.findLast(row=>row.n)?.n||0
+  const active=commands.filter(x=>!x.amountOnly&&x.action!=='distinct')
+  const swap=active.findLast(x=>x.action==='replace')
+  const keep=active.findLast(x=>x.keep)
+  const add=active.findLast(x=>x.action==='add')
+  const chosen=keep&&add?add:swap||active.at(-1)||commands.find(x=>x.action==='distinct')||commands.at(-1)
+  return {...chosen,n:lastCount}
+}
 
 function command(clause){
   if(/^(?:多(?:选|列|项|轮|个)|更多选项|一(?:个|款|套|组|些|份))$/u.test(clause))return null
+  if(/^(?:其[他它余]|剩下|别的)(?:的)?(?:都|先)?(?:不要|不留|不看|不用)(?:了)?$/u.test(clause))return {action:'limit',n:0}
   const batch=/一(?:波|批|轮|组)/u.test(clause)
   const amount=clause.match(opAmount)
   const n=batch?0:Math.min(60,number(amount?.[0].replace(/\s*(?:个|条|款|种|套|家|份|例|项|张)$/u,'').toLowerCase()))
   let rest=clause.replace(opAmount,' ').replace(/^(只看|只要|保留|只保留|留下|限于|限制到|总共|只留|给我)?\s*前\s*$/u,'$1 ')
-  const distinct=/(?:去重|不重样|重复|without repeating|no duplicates?)/iu.test(clause)
+  const distinct=/(?:去重|不重样|重复|without repeating|no (?:duplicates?|repeats?))/iu.test(clause)
+  const keep=/(?:留着|保留|不(?:要)?删|保持|先放着|\b(?:keep|retain|include previous)\b)/iu.test(clause)
   const actions=new Set()
   for(const [name,pattern] of verbs){
     rest=rest.replace(pattern,()=>{
@@ -67,12 +86,13 @@ function command(clause){
     })
   }
   if(rest.replace(commandWords,'').replace(punctuation,''))return null
-  if(actions.has('limit')&&n)return {action:'limit',n}
-  if(distinct&&actions.has('add')&&!batch)return {action:'add',n}
+  if(distinct&&!actions.has('add')&&!batch&&!/换|重新|replace|swap/i.test(clause))return {action:'distinct',n}
+  if(actions.has('add')&&keep)return {action:'add',n,keep}
   if(actions.has('replace')||batch&&actions.has('add'))return {action:'replace',n}
+  if((actions.has('limit')||keep)&&n)return {action:'limit',n,keep}
   if(actions.has('add'))return {action:'add',n}
   if(actions.has('distinct'))return {action:'distinct',n}
-  return n?{action:'limit',n}:null
+  return n?{action:'limit',n,amountOnly:true}:null
 }
 
 const slots=[
@@ -115,7 +135,7 @@ function refine(previous,clause){
   const pure=updated.replace(/^(?:只要|只看|用|要|换|偏|有|选)\s*/,'')
   const short=kinds.length&&kinds.reduce((s,r)=>s.replace(r,''),pure).replace(/(?:框架|版本|协议|授权|许可|风格|主题|背景|的|一点|点|就行|吧|优先|款|only|please|\s+)/gi,'').length===0
   if(!leading&&!short)return null
-  if(isCorrection.test(clause)&&!short&&!kinds.length)return null
+  if(isCorrection.test(clause)&&!short&&!kinds.length&&!/^(?:可|能|带|有|支持|允许|不带).{1,18}的?$/u.test(updated))return null
   const replacement=short||isCorrection.test(clause)
   let base=previous
   if(replacement&&!/^(?:不|排除|别|without|exclude)/i.test(clause)){
@@ -216,7 +236,7 @@ export function conversation(input,previous) {
   if(cmds.some(row=>row.action==='limit'))for(let k=parts.length-1;k>=0;k--)
     if(/^(?:别这么多|不要那么多|少点|少一点|少一些|fewer|less)$/iu.test(parts[k]))parts.splice(k,1)
   let subject=cmds.length?(parts.join('，')||prev||text):text
-  let last=cmds.filter(c=>c.action!=='distinct').at(-1)||cmds.at(-1)
+  let last=composeEdits(cmds)
   if(!last&&prev&&text.startsWith(prev)&&text.length>prev.length){
     const tail=command(text.slice(prev.length).replace(/^[,; ]+/,''))
     if(tail){last=tail;subject=prev}
@@ -264,7 +284,7 @@ export function conversation(input,previous) {
   const amount=number((match?.[1]||match?.[2]||lead?.[1]||plural?.[1])?.toLowerCase())
   const n=last?.n||cmds.find(c=>c.n)?.n||0
   let desired=amount?Math.min(60,amount):null
-  if(action==='add')desired=Math.min(120,(shown||desired||0)+(n||6))
+  if(action==='add')desired=Math.min(120,(same?shown:(desired||0))+(n||6))
   if(action==='replace')desired=n||Math.max(3,Math.min(12,shown||6))
   if(action==='limit')desired=n||desired
   if(action==='narrow')desired=previous?.meta?.desiredCount||desired

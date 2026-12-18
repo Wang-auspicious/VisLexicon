@@ -1,7 +1,7 @@
 import {actionGroups} from './catalog-operations.js'
 import {parameterRequest,matchParameters} from './catalog-parameters.js'
 import {slot,traits,identity,identityKey,spellingKey,canonical} from './catalog-terms.js'
-import {rankResources} from './resource-search.js'
+import {rankResources,acceptsResource} from './resource-search.js'
 import {catalogFilter,permission,licence,needsAppearance} from './catalog-filter.js'
 import {routingWeights} from './catalog-intent.js'
 import {conceptGroups} from './catalog-concepts.js'
@@ -28,14 +28,14 @@ function unpack(text) {
   }
   return list
 }
-export function createCatalog(index,read) {
+export function createCatalog(index,read,{cacheSize=100}={}) {
   const cache=new Map()
   async function page(link,signal) {
     signal?.throwIfAborted()
     // Share in-flight downloads even when the user continues typing. Discard
     // an obsolete result at its consumer; never retain rejected requests.
     if(!cache.has(link)){
-      if(cache.size>=100){
+      if(cache.size>=cacheSize){
         for(const key of cache.keys())if(key!==index.lexicon&&key!==index.features){cache.delete(key);break}
       }
       const job=read(link).then(entry=>{
@@ -129,6 +129,17 @@ export function createCatalog(index,read) {
     return {dict,meta}
   }
   const prime=(signal,channel)=>Promise.all([vocabulary(signal,false,false),getMeta(signal,false,false,channel)])
+  // Only a long-lived server with a sufficiently large cache opts in.
+  // Warm partitions, never queries, answers, or candidate lists.
+  async function primeReview(){
+    const links=[...index.buckets,...Object.values(index.profiles||{}),
+      ...Object.values(index.facts||{}),index.properties].filter(Boolean)
+    if(links.length+2>cacheSize)return
+    for(let i=0;i<links.length;i+=24){
+      await Promise.all(links.slice(i,i+24).map(link=>page(link)))
+      await new Promise(resolve=>setTimeout(resolve,0))
+    }
+  }
   // Names and their source, if given, must refer to the same entry.
   async function named(plan,filters,signal){
     if(!index.revision||!plan.raw||plan.constraints||plan.excluded||
@@ -189,9 +200,9 @@ export function createCatalog(index,read) {
     return [...new Set([...exact,...others])]
   }
   const shelfCards=new Map()
-  async function resources(plan,categories,signal){
+  async function resourceRows(plan,categories,signal){
     const list=[...new Set(categories)].filter(key=>index.profiles?.[key])
-    if(!list.length)return null
+    if(!list.length)return {units:[],intent:plan.resource}
     const pages=await Promise.all(list.map(k=>page(index.profiles[k],signal)))
     const units=pages.length===1?pages[0].entries:pages.flatMap(s=>s.entries)
     if(pages.some((p,i)=>p.type!==list[i]||!p.entries?.length))throw Error('Incomplete resource profiles')
@@ -213,7 +224,11 @@ export function createCatalog(index,read) {
         return [...new Set([...group,...options.filter(([,n])=>n>=80).map(([term])=>term)])]
       })
     }
-    return rankResources(wanted,plan.text,wanted.length,intent).map(hit=>hit.unit.i)
+    return {units:wanted,intent}
+  }
+  async function resources(plan,categories,signal){
+    const {units,intent}=await resourceRows(plan,categories,signal)
+    return rankResources(units,plan.text,units.length,intent).map(hit=>hit.unit.i)
   }
   const resourceTypes=ch=>ch==='skills'?['design','image']:index.profiles?.[ch]?[ch]:[]
   async function related(plan,filters={},signal){
@@ -238,7 +253,7 @@ export function createCatalog(index,read) {
     const refined=await resources(plan,resourceTypes(media),signal)
     return refined?.length?[...new Set([...refined,...order])]:order
   }
-  async function lexical(plan,filters={},signal){
+  async function eligible(plan,filters,signal,review=false){
     // The vocabulary is enough to start the term requests. Only eligibility
     // and scoring wait for metadata, in parallel with those requests.
     const lists=new Map()
@@ -273,10 +288,13 @@ export function createCatalog(index,read) {
     const wantedSource=target?new Set(target.slice(1)):null
     const enforceVendor=Boolean(wantedSource&&plan.channel==='components'&&
       /来自|出自|只要|仅限|指定|只用|我想用|自带的|\b(?:from|using|only|built with)\b/.test(plan.positive))
-    const route=plan.channel?{}:routingWeights(plan.positive,dict.routing)
     const allowed=new Uint8Array(index.size)
     const common=new Set(include.flatMap(g=>g.options.map(([t])=>t)))
     for(const group of exclude)for(const [key,strength]of group.options){
+      // A descriptive clause can forbid an operation that the candidate
+      // explicitly prevents. A fragment alone cannot establish its polarity.
+      // Leave these multi-part descriptions for full-text adjudication.
+      if(review&&exclude.length>1&&group.kind!=='capability'&&!group.required)continue
       if(strength<.78||common.has(key)&&exclude.length>1)continue
       for(const packed of lists.get(key))if((packed&7)>=4)allowed[packed>>>3]=2
     }
@@ -293,6 +311,53 @@ export function createCatalog(index,read) {
     for(let i=lo;i<hi;i++)if(!allowed[i]&&check.allow(i)&&
         (!enforceVendor||wantedSource.has(meta.source[i]))&&
         (!control?.required||control.meets(i))&&facts.every(ids=>ids.has(i)))allowed[i]=1
+    return {meta,dict,include,lists,check,allowed,wantedSource,control,facts,lo,hi}
+  }
+
+  // A semantic neighbour is a suggestion, never proof of a licence, property
+  // or exclusion. Reuse the exact same gates as the inverted index.
+  async function qualify(plan,positions,signal){
+    if(!positions.length||plan.resource?.transactions||plan.resource?.quote)return {positions:[],support:new Map()}
+    const {meta,allowed,include,lists}=await eligible(plan,{},signal,true)
+    const ids=positions.filter(i=>Number.isSafeInteger(i)&&allowed[i]===1)
+    // Use the same postings to distinguish near neighbours which share a
+    // label but differ on one or several specific parts of the request.
+    const support=new Map(ids.map(i=>[i,0]))
+    let norm=0
+    for(const group of include){
+      const best=new Map()
+      for(const [key,weight]of group.options){
+        for(const packed of lists.get(key)){
+          const i=packed>>>3
+          if(!support.has(i))continue
+          const strength=(packed&7)>=4?1:.35
+          best.set(i,Math.max(best.get(i)||0,strength*weight))
+        }
+      }
+      if(best.size){
+        norm+=group.weight
+        for(const [i,score]of best)support.set(i,support.get(i)+group.weight*Math.min(1,score))
+      }
+    }
+    if(norm)for(const [i,n]of support)support.set(i,n/norm)
+    const passed=values=>({positions:values,support})
+    const types=new Set()
+    const kind=i=>meta.kind[i]==='image-prompt'?'image':meta.kind[i]==='design-document'?'design':
+      Object.keys(index.profiles||{}).find(key=>{
+        const range=index.ranges[key]
+        return range&&i>=range[0]&&i<range[1]
+      })
+    for(const i of ids)if(kind(i))types.add(kind(i))
+    if(!types.size)return passed(ids)
+    const {units,intent}=await resourceRows(plan,[...types],signal)
+    const wanted=new Set(ids)
+    const ok=new Set(units.filter(row=>wanted.has(row.i)&&acceptsResource(row,intent)).map(row=>row.i))
+    return passed(ids.filter(i=>!kind(i)||ok.has(i)))
+  }
+
+  async function lexical(plan,filters={},signal){
+    const {meta,dict,include,lists,check,allowed,wantedSource,control,facts,lo,hi}=await eligible(plan,filters,signal)
+    const route=plan.channel?{}:routingWeights(plan.positive,dict.routing)
     const accum=new Float32Array(index.size)
     const best=new Float32Array(index.size)
     const precision=new Uint8Array(index.size)
@@ -468,5 +533,5 @@ export function createCatalog(index,read) {
     }
     return {aliases:vocab?.aliases,tones}
   }
-  return {rank,cards,core,prime,sites,librarySignals,size:index.size,revision:index.revision}
+  return {rank,qualify,cards,core,prime,primeReview,sites,librarySignals,size:index.size,revision:index.revision}
 }

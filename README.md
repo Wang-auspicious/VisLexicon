@@ -139,13 +139,24 @@ npm run preview
 
 ### 🔎 启用自然语言检索
 
-检索由 Jev 提供，运行前配置：
+公开样本可直接在本地检索。启动 `node mcp/server.mjs` 后，Agent 可以调用 `taste_smart_search`，保留完整原话和用户选定的范围。
 
-```bash
-OPENCODE_API_KEY=<your-key>
+```json
+{
+  "query": "我想在表单里放一个能提示错误的输入框",
+  "scope": "components",
+  "retrieval_mode": "llm_candidates",
+  "limit": 3
+}
 ```
 
-未配置或 Jev 暂不可用时，已发布内容仍可正常浏览，界面会明确提示检索不可用。
+- `llm_candidates` 把候选证据交给当前 Agent 判断。逐项核对用途、操作、示例状态和许可，允许返回空结果。
+- `fast` 由服务端把原话和简短候选摘要发给已配置的模型，最多一次请求。模型只能从本次候选中选择。下一轮修改条件时带上 `continuation`，新话题省略它。
+- 只有在允许外部处理时才为 MCP 进程设置 `TASTE_REVIEW_API_KEY`。缺少配置、超时或额度用完时，检查返回的 `mode_used` 和 `review_error`。只有明确标为已筛选的结果才代表模型判断。原 Jev 服务的配置仍使用 `OPENCODE_API_KEY`。
+
+默认每个 UTC 日最多发起 60 次请求，最多预留 120,000 个 token。可通过 `TASTE_REVIEW_DAILY_CALLS` 和 `TASTE_REVIEW_DAILY_TOKENS` 调低上限。多个本机进程可用 `TASTE_REVIEW_DB` 指向同一个持久化数据库。超时未收到用量时保留预扣。
+
+静态样本站不会自动启用外部模型。自行接入网页时，在服务端用 `server/review-endpoint.mjs` 校验来源和访问权限，并从自己的目录选取候选。密钥只能留在服务端。不要将客户材料、凭证或私有文件贴进外部检索请求。
 
 ### ✅ 质量命令
 

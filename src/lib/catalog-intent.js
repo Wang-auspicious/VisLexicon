@@ -58,6 +58,7 @@ export function catalogPlan(raw,scope='all',theme='',libraries=true){
   const parsed=planSearch(query,scope)
   const resource=resourceIntent(query)
   const explicit=medium(parsed.positive)
+  const directMedium=explicit==='curation'?website.test(parsed.positive)||toolkit.test(parsed.positive):Boolean(explicit)
   const described=directAction.test(parsed.positive)||parsed.variants.length>0
   const action=described||interaction.test(parsed.positive)
   const intention=resource.preferred.length===1?resource.preferred[0]:''
@@ -71,7 +72,7 @@ export function catalogPlan(raw,scope='all',theme='',libraries=true){
   const subject=theme||(['image','design'].includes(explicit)&&channel==='skills'?explicit:'')
   const preference=parsed.channel||(!parsed.family&&resource.preferred.length===1?asChannel(resource.preferred[0]):'')
   const controls=parameterRequest({...parsed,channel})
-  const base={...parsed,raw,scope,requirementText:parsed.positive,resource,channel,theme:subject,preference,interactive,explicit,catalog:true,controls}
+  const base={...parsed,raw,scope,requirementText:parsed.positive,resource,channel,theme:subject,preference,interactive,explicit,directMedium,catalog:true,controls}
   if(controls?.strict&&controls.items.length&&channel==='components'){
     const target=planSearch(controls.subject,'components')
     return {...base,positive:target.positive,wanted:target.wanted,variants:target.variants,family:target.family,subject:target.subject}

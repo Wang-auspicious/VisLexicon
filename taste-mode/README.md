@@ -20,3 +20,7 @@ Use an empty folder for every export. A photo operation needs Playwright Core an
 Preview the files with `node taste-mode/scripts/install-codex.mjs --dry-run`. Remove the flag to install into the skills folder of your Codex home. A name collision with another skill or a manual edit stops the install. Keep the checkout at the same path, since the installed bridge reads it directly. Use `--dest` to test an isolated skills directory.
 
 The stdio server uses `node mcp/server.mjs`. It exposes the library map, search, plan and get tools plus a small sample of site, component and visual vocabulary searches. File generation is a local CLI operation. The hosted site's data, unrelated desktop integrations and private ranking credentials are excluded.
+
+For a design request, call `taste_smart_search` with the original sentence, the selected `scope` and `retrieval_mode: llm_candidates`. Check the actual evidence on each item. A control's existence does not prove that the example enables it.
+
+Use `fast` only with permission to send the query and short candidate excerpts to the configured model. Keep `TASTE_REVIEW_API_KEY` on the server. Use the returned `continuation` for follow-ups. If the service returns local candidates, judge them in the current agent without retrying the paid request. See [setup and limits](../README.md#-启用自然语言检索).

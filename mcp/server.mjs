@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Local stdio entrypoint for the standalone distribution. Its inventory is
 // exactly the sample included with this checkout.
+import {mcpReview, mcpFailure, agentCandidates} from './catalog-review.mjs'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { libraryCall, libraryTools, resourceDetail, searchLibrary } from './resource-tools.mjs'
@@ -15,9 +16,9 @@ const root=fileURLToPath(new URL('..',import.meta.url))
 const scopeFor = {vislexicon_search_sites:'curation',vislexicon_search_components:'components',vislexicon_search_atlas:'atlas'}
 const released=openCatalog(root)
 const channels=['all','components','curation','atlas','skills','graphics','ppt','science']
-const searchTool={name:'taste_smart_search',description:'Get compact candidate evidence for review by the calling model. Keep the original query and supply optional alternate phrases.',
+const searchTool={name:'taste_smart_search',description:'Use fast for explicit model review when configured. Otherwise inspect the returned evidence yourself. Keep the original query.',
   inputSchema:{type:'object',required:['query'],properties:{query:{type:'string'},queries:{type:'array',items:{type:'string'},maxItems:4},scope:{type:'string',enum:channels},
-    retrieval_mode:{type:'string',enum:['llm_candidates','auto']},limit:{type:'integer',minimum:1,maximum:60}}}}
+    retrieval_mode:{type:'string',enum:['llm_candidates','auto','fast']},continuation:{type:'string'},limit:{type:'integer',minimum:1,maximum:60}}}}
 const tools = [searchTool,...libraryTools, ...Object.entries(scopeFor).map(([name,kind])=>({
   name,description:'Search the '+kind+' samples in this checkout.',
   inputSchema:{type:'object',properties:{query:{type:'string'},queries:{type:'array',items:{type:'string'}},limit:{type:'integer',minimum:1,maximum:30}}},
@@ -27,12 +28,42 @@ async function searchEvidence(args){
   if(!query)throw Error('Query is required')
   const scope=channels.includes(args.scope)?args.scope:'all'
   const terms=Array.isArray(args.queries)?args.queries.filter(x=>typeof x==='string'&&x.trim()).slice(0,4):[]
-  const target=Math.min(requestedCount(query)||60,Math.max(1,Number(args.limit)||12))
+  if(args.scope!=null&&scope!==args.scope||args.limit!=null&&(!Number.isInteger(args.limit)||args.limit<1||args.limit>60))throw Error('INVALID_SEARCH')
+  const target=Math.min(requestedCount(query)||60,Math.max(1,Number(args.limit)||6))
   const count=Math.min(60,Math.max(20,target*2))
-  let rows
-  if(released)rows=await released(query,terms,scope,count)
-  else {
-    const channel=planSearch(query,scope).channel
+  let reviewError,unreviewed
+  if(args.retrieval_mode==='fast'){
+    if(query.length>384)throw Error('INVALID_SEARCH')
+    try{
+      if(!process.env.TASTE_REVIEW_API_KEY)throw Error('REVIEW_DISABLED')
+      review ||= mcpReview({catalogue:released||sampleCatalogue,key:process.env.TASTE_REVIEW_API_KEY})
+      if(!review)throw Error('REVIEW_DISABLED')
+      return await review.run({...args,query,queries:terms},present)
+    }catch(error){
+      reviewError=mcpFailure(error)
+      if(args.continuation)throw Error(reviewError)
+      unreviewed=error.pool
+    }
+  }
+  const {items,semanticState}=await agentCandidates({
+    catalogue:released||sampleCatalogue,rows:unreviewed,query,scope,alternatives:terms,limit:count,present,
+    signal:AbortSignal.timeout(3940),
+  })
+  return {mode_used:'llm_candidates',scope,query,target_count:target,pool_size:items.length,
+    review_error:reviewError,semantic_state:semanticState,
+    agent_selection_instruction:'Read the complete request. Verify all requirements on the same example, including false values and licensing. Omit unsupported items.',
+    candidates:items}
+}
+let review
+const sampleCatalogue={
+  warm:async()=>{},
+  async reviewPool({query,scope,alternatives,limit,exclude}){
+    const rows=await sampleRows(query,scope,alternatives,limit+exclude.length)
+    return {rows:rows.filter(hit=>!exclude.includes(hit.unit.id)).slice(0,limit)}
+  },
+}
+async function sampleRows(query,scope,terms,count){
+    const channel=scope==='all'?planSearch(query,scope).channel:scope
     const index=await loadDiscoveryIndex(root,'all')
     const eligible=index.units.filter(u=>(!channel||u.channel===channel)&&matchesRequirements(query,u))
     const choices=new Map()
@@ -41,13 +72,12 @@ async function searchEvidence(args){
       const hit=list[i]
       if(hit)choices.set(hit.unit.id,hit)
     }
-    rows=[...choices.values()].slice(0,count)
-  }
-  return {mode_used:'llm_candidates',scope,query,target_count:target,pool_size:rows.length,
-    agent_selection_instruction:'Review each item against the complete request. Only return supported matches. The limit is a maximum.',
-    candidates:rows.map(({unit:u})=>({id:u.id,scope:u.channel,nameZh:u.nameZh,nameEn:u.nameEn,
-      definitionZh:u.descriptionZh,definitionEn:u.descriptionEn,detailUrl:u.detailUrl,previewUrl:u.previewUrl,offers:u.offers,
-      params:u.codeResource?.id===u.id && u.codeResource.controlsReady ? u.codeResource.controls||[] : []}))}
+    return [...choices.values()].slice(0,count)
+}
+function present(rows){
+  return rows.map(({unit:u})=>({id:u.id,scope:u.channel,nameZh:u.nameZh,nameEn:u.nameEn,
+    definitionZh:u.descriptionZh,definitionEn:u.descriptionEn,detailUrl:u.detailUrl,previewUrl:u.previewUrl,offers:u.offers,
+    params:u.codeResource?.id===u.id && u.codeResource.controlsReady ? u.codeResource.controls||[] : []}))
 }
 async function invoke(name,args={}){
   if(name==='taste_smart_search')return searchEvidence(args)
@@ -87,3 +117,5 @@ if(process.argv[2]==='--call') {
     try{await handle(JSON.parse(line))}catch{process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}})+'\n')}
   }
 }
+review?.close()
+released?.close()

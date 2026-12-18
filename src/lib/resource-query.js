@@ -354,6 +354,17 @@ function depictedSubjects(text) {
   return subjects
 }
 
+const serviceRequest = /(?:多少钱|几块钱|客服电话|保修电话|(?:昨天|今天|明天|后天).{0,12}(?:天气|降雨|下雨|气温)|今日.{1,12}(?:价格|行情)|(?:电话|联系方式)$|(?:我要|帮我|可以)?预约.{0,12}(?:车票|火车|航班|票)|怎么(?:预约|报销|购买|退款|退货|付款|维修)|在线下单|附近.*(?:银行|餐厅|医院))/u
+const referenceContext = /页面|网页|网站|界面|设计|排版|展示|可视化|数据|图片|海报|插画|截图|教程|广告|布局|原型|模板|示例|控件|表单|组件|按钮|幻灯片|演示稿|文案|镜头|字样/u
+const placement = /(?:顶|中|底|尾|首|末|左|右|上|下)(?:部|角|栏|方|面|边|侧|行|页|区).{0,18}(?:放|排|留|写|标|显示|添加|填|插入|突出)|(?:放|排|留|写|标|显示|添加|填|插入|突出).{0,18}(?:角落|位置|一行|一页|一栏|空白|留白)/u
+
+// A service request is outside the catalog. A field label, quoted copy
+// or instructions for placing it inside an example are still design work.
+function unrelatedService(text, preferred, quote) {
+  return !quote && !preferred.length && serviceRequest.test(text) &&
+    !referenceContext.test(text) && !placement.test(text)
+}
+
 export function resourceIntent(raw, chartStyles = true) {
   const query = normalize(raw)
   const quote = query.match(/^(?:“([^”]+)”|"([^"]+)"|「([^」]+)」)$/u)?.slice(1).find(Boolean)
@@ -408,7 +419,7 @@ export function resourceIntent(raw, chartStyles = true) {
     requirements, restricted, motion, medium, repair: repairDirection(text),
     lettering: /(?:文字|字体|字样|字形|标题|大字|字幕|字母|排字|字(?:排|体|在|绕|转|做)|\b(?:type|text|letters|headline|title|lettering|typography)\b)/u.test(text),
     rejectPhoto, rejectMovie, rejected, negatives, preferred, explicit, ...terms(positive, topic),
-    transactions: /(?:多少钱|几块钱|客服电话|保修电话|(?:昨天|今天|明天|后天).{0,12}(?:天气|降雨|下雨|气温)|今日.{1,12}(?:价格|行情)|(?:电话|联系方式)$|(?:我要|帮我|可以)?预约.{0,12}(?:车票|火车|航班|票)|怎么(?:预约|报销|购买|退款|退货|付款|维修)|在线下单|附近.*(?:银行|餐厅|医院))/u.test(text) && !preferred.length && !/(?:页面|网页|网站|界面|设计|排版|展示|可视化|数据|图片|海报|插画|截图|教程|广告)/u.test(text),
+    transactions: unrelatedService(text, preferred, quote),
     documentOnly: /\b(?:design\.md|skill\.md)\b/.test(text),
     studioOnly: /可调参数|调参数|在线调|可调节|能调节|可调的|可调试|在线试|实时调/u.test(text),
     beforeAfter: /(?:前后对比|原图对比|改前改后|原图和效果图|before\s*(?:and|\/|&)\s*after)/iu.test(text),

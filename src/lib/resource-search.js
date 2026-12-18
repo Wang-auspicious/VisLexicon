@@ -121,6 +121,16 @@ function eligible(row, intent) {
   return true
 }
 
+// Direct matches from other retrieval methods must pass the same medium,
+// exclusion and depicted-object checks as the text search.
+export function acceptsResource(unit, intent) {
+  if (intent.transactions) return false
+  const row = { ...rowOf(unit), unit }
+  if (intent.quote) return row.field.includes(intent.quote) || row.p.passage.includes(intent.quote)
+  return eligible(row, intent) &&
+    (!intent.explicit || !intent.preferred.length || intent.preferred.includes(row.p.category))
+}
+
 // One small two-character bitmap per text. It can rule out a phrase cheaply,
 // but every possible match is still checked against the actual text.
 function signature(text) {

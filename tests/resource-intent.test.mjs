@@ -138,3 +138,13 @@ test('a long unrelated request cannot be satisfied by an incidental two-letter m
   assert.equal(ids(rows,'地铁路线图')[0],'one')
   assert.equal(ids(rows,'"列车到站时刻"')[0],'one')
 })
+
+
+test('an ordinary transaction is different from quoted copy or a control in a design',()=>{
+  for(const question of ['附近的医院','怎么退款','这款耳机多少钱','查一下明天成都的天气','服务中心的电话']){
+    assert.equal(resourceIntent(question).transactions,true,question)
+  }
+  for(const brief of ['想看在线下单按钮的禁用状态','右侧留一行填保修电话','“怎么退款”','在底部加个区域放客服电话','上方显示今日黄金价格','预约机票的表单示例']){
+    assert.equal(resourceIntent(brief).transactions,false,brief)
+  }
+})
